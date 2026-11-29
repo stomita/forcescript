@@ -96,7 +96,11 @@ public with sharing class FjsRecords {
         if (ti.childRelationships.contains(name)) {
             try {
                 List<SObject> children = rec.getSObjects(name);
-                FjsBudget.step(children == null ? 1 : children.size());
+                if (children == null) {
+                    // Queried but empty (the same for newly created records). Returns an immutable empty array
+                    return new List<SObject>();
+                }
+                FjsBudget.step(children.size());
                 return children;
             } catch (SObjectException e) {
                 if (strictRead) {
