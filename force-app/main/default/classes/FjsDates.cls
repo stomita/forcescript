@@ -69,10 +69,13 @@ public with sharing class FjsDates {
         if (k != kind(b)) {
             return false;
         }
+        if (k == K_DATE) {
+            return (Date) a == (Date) b;
+        }
         if (k == K_DATETIME) {
             return ((Datetime) a).getTime() == ((Datetime) b).getTime();
         }
-        return toStr(a).equals(toStr(b));
+        return (Time) a == (Time) b;
     }
 
     /** Compares only values of the same kind. Returns -1, 0 or 1. */
@@ -81,14 +84,19 @@ public with sharing class FjsDates {
         if (k == K_NONE || k != kind(b)) {
             throw FjsError.typeError('To compare dates with the operator "' + op + '", both sides must be the same kind (Date, Datetime or Time) (to compare with a string, convert it with Date.parse(...))');
         }
+        if (k == K_DATE) {
+            Date x = (Date) a;
+            Date y = (Date) b;
+            return x < y ? -1 : (x > y ? 1 : 0);
+        }
         if (k == K_DATETIME) {
             Long x = ((Datetime) a).getTime();
             Long y = ((Datetime) b).getTime();
             return x < y ? -1 : (x > y ? 1 : 0);
         }
-        // Date and Time strings have a fixed width, so string order is value order
-        Integer c = toStr(a).compareTo(toStr(b));
-        return c < 0 ? -1 : (c > 0 ? 1 : 0);
+        Time x = (Time) a;
+        Time y = (Time) b;
+        return x < y ? -1 : (x > y ? 1 : 0);
     }
 
     // ---- Properties and methods ----
