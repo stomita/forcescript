@@ -1,59 +1,82 @@
 /**
- * Budget checks. The budget of the current run is kept in a transaction static. Besides VM instructions,
- * long loops inside builtins and conversions at the boundary also check every fixed number of items.
+ * The entry point for budget checks. The actual decision is delegated to the FjsBudgetPolicy passed by the runtime.
+ * Besides VM instructions, long loops inside builtins and conversions at the boundary also check every fixed number
+ * of items.
  * Running out of budget is an FjsException (errorKind 'BudgetExceeded') that scripts cannot catch.
  */
 public with sharing class FjsBudget {
     public static final Integer INTERVAL = 1024;
 
-    private static Boolean active = false;
-    private static Long cpuDeadline;
-    private static Long heapLimit;
-    private static Integer counter = 0;
-    // Whether this run has passed control to an external function at least once
-    public static Boolean externalCalled = false;
-    // The name of the external function currently running
-    public static String currentExternal;
-
-    public static void start(Integer reserveCpuMs, Integer reserveHeapBytes) {
-        active = true;
-        cpuDeadline = Limits.getLimitCpuTime() - reserveCpuMs;
-        heapLimit = Limits.getLimitHeapSize() - reserveHeapBytes;
-        counter = 0;
-        externalCalled = false;
-        currentExternal = null;
+    // Per-run state. Can be nested with save and restore, in case an external function starts another run
+    public class State {
+        FjsBudgetPolicy policy;
+        Integer counter = 0;
+        Boolean externalCalled = false;
+        String currentExternal;
     }
 
-    public static void stop() {
-        active = false;
+    private static State current;
+
+    // Whether this run has passed control to an external function at least once
+    public static Boolean externalCalled {
+        get {
+            return current != null && current.externalCalled;
+        }
+        set {
+            if (current != null) {
+                current.externalCalled = value;
+            }
+        }
+    }
+
+    // The name of the external function currently running
+    public static String currentExternal {
+        get {
+            return current == null ? null : current.currentExternal;
+        }
+        set {
+            if (current != null) {
+                current.currentExternal = value;
+            }
+        }
+    }
+
+    /** Starts a run. Returns the previous state, to be passed to restore when done. */
+    public static State begin(FjsBudgetPolicy policy) {
+        State previous = current;
+        current = new State();
+        current.policy = policy;
+        if (policy != null) {
+            policy.begin();
+        }
+        return previous;
+    }
+
+    public static void restore(State previous) {
+        current = previous;
     }
 
     /** Records that n items of work were done, and checks the budget every fixed number of items. */
     public static void step(Integer n) {
-        if (!active) {
+        if (current == null) {
             return;
         }
-        counter += n;
-        if (counter >= INTERVAL) {
-            counter = 0;
+        current.counter += n;
+        if (current.counter >= INTERVAL) {
+            current.counter = 0;
             check();
         }
     }
 
     public static void check() {
-        if (!active) {
-            return;
-        }
-        if (Limits.getCpuTime() > cpuDeadline) {
-            throw exceeded('Exceeded the CPU time budget');
-        }
-        if (Limits.getHeapSize() > heapLimit) {
-            throw exceeded('Exceeded the heap budget');
+        if (current != null && current.policy != null) {
+            current.policy.check();
         }
     }
 
     public static FjsException exceeded(String message) {
-        FjsException e = new FjsException(message + (currentExternal != null ? ' (while running external function ' + currentExternal + ')' : ''));
+        String ext = currentExternal;
+        FjsException e = new FjsException(message + (ext != null ? ' (while running external function ' + ext + ')' : ''));
         e.errorKind = 'BudgetExceeded';
         e.externalCalled = externalCalled;
         return e;

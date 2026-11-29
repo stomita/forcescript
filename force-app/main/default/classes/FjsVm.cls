@@ -74,6 +74,7 @@ public with sharing class FjsVm {
     private List<Frame> frames = new List<Frame>();
     private List<Handler> handlers = new List<Handler>();
     private Integer steps = 0;
+    private FjsHostAdapter lastAdapter;
     private Integer nextCheck = CHECK_INTERVAL;
     private Integer maxSteps;
     private Integer maxDepth;
@@ -413,9 +414,16 @@ public with sharing class FjsVm {
                                     v = FjsValues.UNDEFINED;
                                 }
                                 stack[sp - 1] = v;
-                            } else if (o instanceof SObject && !(o instanceof List<Object>)) {
-                                stack[sp - 1] = FjsRecords.get((SObject) o, key);
+                            } else if (lastAdapter != null && lastAdapter.handles(o)) {
+                                // Tries the most recently used host object adapter first (reading a list of records uses the same adapter repeatedly)
+                                stack[sp - 1] = lastAdapter.get(o, key);
                             } else {
+                                if (!(o instanceof List<Object>) && !(o instanceof String)) {
+                                    FjsHostAdapter ad = FjsValues.adapterFor(o);
+                                    if (ad != null) {
+                                        lastAdapter = ad;
+                                    }
+                                }
                                 stack[sp - 1] = FjsValues.getProp(o, key);
                             }
                         }
@@ -486,6 +494,8 @@ public with sharing class FjsVm {
                                 }
                             } else if (callee instanceof FjsMarshal.HostFn) {
                                 push(FjsMarshal.callHost((FjsMarshal.HostFn) callee, args));
+                            } else if (callee instanceof FjsHostConstructor) {
+                                throw FjsError.typeError(((FjsHostConstructor) callee).constructorName() + ' must be called with new');
                             } else {
                                 throw FjsError.typeError('Called a value that is not a function (' + FjsValues.typeOf(callee) + ')');
                             }
@@ -899,8 +909,6 @@ public with sharing class FjsVm {
         }
         if (src instanceof Map<String, Object>) {
             target.putAll((Map<String, Object>) src);
-        } else if (FjsValues.isRecord(src)) {
-            target.putAll(FjsRecords.toPlain((SObject) src));
         } else if (src instanceof List<Object>) {
             List<Object> l = (List<Object>) src;
             for (Integer i = 0; i < l.size(); i++) {
@@ -913,6 +921,11 @@ public with sharing class FjsVm {
             }
         } else if (src instanceof FjsError) {
             target.putAll(((FjsError) src).props);
+        } else {
+            FjsHostAdapter a = FjsValues.adapterFor(src);
+            if (a != null) {
+                target.putAll(FjsValues.hostEntries(a, src));
+            }
         }
     }
 }

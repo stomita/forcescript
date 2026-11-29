@@ -15,12 +15,9 @@ public with sharing class FjsRecords {
     }
 
     private static Map<Schema.SObjectType, TypeInfo> infoByType = new Map<Schema.SObjectType, TypeInfo>();
-    private static Map<String, Object> typeByName = new Map<String, Object>();
     // The exact field names of every type described so far. Used for the fast read path
     private static Set<String> knownFieldNames = new Set<String>();
 
-    // How scripts read records directly (the host decides for each run)
-    public static Boolean strictRead = false;
 
     public static TypeInfo info(Schema.SObjectType t) {
         TypeInfo ti = infoByType.get(t);
@@ -49,34 +46,11 @@ public with sharing class FjsRecords {
         return ti;
     }
 
-    /** The constructor for an SObject type in the org (SObject.Account and so on). undefined for names not in the org. */
-    public static Object constructorFor(String name) {
-        if (typeByName.containsKey(name)) {
-            return typeByName.get(name);
-        }
-        Object result = FjsValues.UNDEFINED;
-        if (Pattern.matches('[A-Za-z][A-Za-z0-9_]*', name)) {
-            try {
-                List<Schema.DescribeSObjectResult> ds = Schema.describeSObjects(new List<String>{ name });
-                if (!ds.isEmpty() && ds[0].getName().equals(name)) {
-                    FjsBuiltins.Fn ctor = new FjsBuiltins.Fn(name, FjsBuiltins.F_SOBJECT);
-                    ctor.isConstructorLike = true;
-                    ctor.sobjectType = ds[0].getSObjectType();
-                    result = ctor;
-                }
-            } catch (Exception e) {
-                result = FjsValues.UNDEFINED;
-            }
-        }
-        typeByName.put(name, result);
-        return result;
-    }
-
     private static FjsError.ThrowException strictError(TypeInfo ti, String name, String why) {
         return FjsError.typeError(ti.name + '.' + name + ' is ' + why + ' (strict record reads)');
     }
 
-    public static Object get(SObject rec, String name) {
+    public static Object get(SObject rec, String name, Boolean strictRead) {
         // Fast path: if the name is an exact field name of some type, read it without looking up the type (getSObjectType and isSet each take about 5µs per call).
         // Only when the value is null, isSet tells "queried and empty" from "not queried". A name that is not a field of this type throws, so it goes to the regular path
         if (knownFieldNames.contains(name)) {
@@ -95,10 +69,10 @@ public with sharing class FjsRecords {
                 // Decided by the regular path
             }
         }
-        return getSlow(rec, name);
+        return getSlow(rec, name, strictRead);
     }
 
-    private static Object getSlow(SObject rec, String name) {
+    private static Object getSlow(SObject rec, String name, Boolean strictRead) {
         TypeInfo ti = info(rec.getSObjectType());
         if (ti.fields.containsKey(name)) {
             if (!rec.isSet(name)) {
@@ -195,18 +169,9 @@ public with sharing class FjsRecords {
         return out;
     }
 
-    /** The plain object produced by spreading. */
-    public static Map<String, Object> toPlain(SObject rec) {
-        Map<String, Object> out = new Map<String, Object>();
-        for (String k : keys(rec)) {
-            out.put(k, get(rec, k));
-        }
-        return out;
-    }
-
     // ---- new SObject.Account(...) ----
 
-    public static SObject construct(FjsBuiltins.Fn ctor, List<Object> args) {
+    public static SObject construct(FjsSalesforce.SObjectConstructor ctor, List<Object> args) {
         Object first = args.isEmpty() ? FjsValues.UNDEFINED : args[0];
         SObject rec;
         Object overrides = args.size() > 1 ? args[1] : FjsValues.UNDEFINED;

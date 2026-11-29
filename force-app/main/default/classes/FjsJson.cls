@@ -61,14 +61,17 @@ public with sharing class FjsJson {
             out.add(']');
         } else if (v instanceof Map<String, Object>) {
             writeObject((Map<String, Object>) v, out, indent, current, level);
-        } else if (FjsValues.isRecord(v)) {
-            writeObject(FjsRecords.toPlain((SObject) v), out, indent, current, level);
         } else if (v instanceof Date || v instanceof Datetime) {
             out.add(JSON.serialize(v));
         } else if (v instanceof FjsError) {
             writeObject(((FjsError) v).props, out, indent, current, level);
         } else {
-            out.add('{}');
+            FjsHostAdapter a = FjsValues.adapterFor(v);
+            if (a != null) {
+                writeObject(FjsValues.hostEntries(a, v), out, indent, current, level);
+            } else {
+                out.add('{}');
+            }
         }
         return true;
     }

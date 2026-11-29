@@ -23,6 +23,9 @@ public with sharing class FjsValues {
         }
     }
 
+    // The host object adapters registered in the runtime (FjsRuntime sets them for each run)
+    public static List<FjsHostAdapter> adapters = new List<FjsHostAdapter>();
+
     public static final Undefined UNDEFINED = new Undefined();
     public static final Uninitialized TDZ = new Uninitialized();
     public static final NonFinite INFINITY = new NonFinite(1);
@@ -37,6 +40,25 @@ public with sharing class FjsValues {
      */
     public static Boolean isRecord(Object v) {
         return v instanceof SObject && !(v instanceof List<Object>);
+    }
+
+    /** The host object adapter that handles this value, or null. */
+    public static FjsHostAdapter adapterFor(Object v) {
+        for (FjsHostAdapter a : adapters) {
+            if (a.handles(v)) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    /** Turns a host object into a plain object of names and values (used by spread and JSON.stringify). */
+    public static Map<String, Object> hostEntries(FjsHostAdapter a, Object v) {
+        Map<String, Object> out = new Map<String, Object>();
+        for (String k : a.keys(v)) {
+            out.put(k, a.get(v, k));
+        }
+        return out;
     }
 
     public static Boolean isUndefined(Object v) {
@@ -56,7 +78,7 @@ public with sharing class FjsValues {
     }
 
     public static Boolean isCallable(Object v) {
-        return v instanceof FjsVm.Closure || v instanceof FjsBuiltins.Fn || v instanceof FjsMarshal.HostFn;
+        return v instanceof FjsVm.Closure || v instanceof FjsBuiltins.Fn || v instanceof FjsMarshal.HostFn || v instanceof FjsHostConstructor;
     }
 
     public static String typeOf(Object v) {
@@ -387,9 +409,6 @@ public with sharing class FjsValues {
     // ---- Properties ----
 
     public static Object getProp(Object obj, Object key) {
-        if (FjsValues.isRecord(obj)) {
-            return FjsRecords.get((SObject) obj, toKey(key));
-        }
         if (obj instanceof Map<String, Object>) {
             Map<String, Object> m = (Map<String, Object>) obj;
             String k = toKey(key);
@@ -435,13 +454,14 @@ public with sharing class FjsValues {
         if (obj instanceof FjsBuiltins.Namespace) {
             return ((FjsBuiltins.Namespace) obj).get(toKey(key));
         }
+        FjsHostAdapter a = adapterFor(obj);
+        if (a != null) {
+            return a.get(obj, toKey(key));
+        }
         return UNDEFINED;
     }
 
     public static Object setProp(Object obj, Object key, Object value) {
-        if (FjsValues.isRecord(obj)) {
-            throw FjsError.typeError('Cannot assign to a record (copy it with changes, as in new SObject.' + FjsRecords.info(((SObject) obj).getSObjectType()).name + '(rec, { ... }))');
-        }
         if (obj instanceof List<SObject>) {
             throw FjsError.typeError('Arrays of child relationships cannot be modified');
         }
@@ -483,6 +503,9 @@ public with sharing class FjsValues {
         if (isNullish(obj)) {
             throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + toStr(obj));
         }
+        if (adapterFor(obj) != null) {
+            throw FjsError.typeError('Cannot assign to a host object such as a record (for a record, copy it with changes, as in new SObject.Account(rec, { ... }))');
+        }
         throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + typeOf(obj));
     }
 
@@ -510,9 +533,6 @@ public with sharing class FjsValues {
     }
 
     public static Boolean hasProperty(Object obj, Object key) {
-        if (FjsValues.isRecord(obj)) {
-            return FjsRecords.has((SObject) obj, toKey(key));
-        }
         if (obj instanceof Map<String, Object>) {
             return ((Map<String, Object>) obj).containsKey(toKey(key));
         }
@@ -527,8 +547,12 @@ public with sharing class FjsValues {
             String k = toKey(key);
             return k.equals('name') || k.equals('message') || ((FjsError) obj).props.containsKey(k);
         }
-        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn) {
+        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn || obj instanceof FjsHostConstructor) {
             return !(getProp(obj, key) instanceof Undefined);
+        }
+        FjsHostAdapter a = adapterFor(obj);
+        if (a != null) {
+            return a.has(obj, toKey(key));
         }
         throw FjsError.typeError('The right side of in must be an object');
     }
@@ -539,6 +563,9 @@ public with sharing class FjsValues {
         }
         if (v == null || v instanceof Undefined || v instanceof String || v instanceof Boolean || isNumber(v)) {
             return false;
+        }
+        if (ctor instanceof FjsHostConstructor) {
+            return ((FjsHostConstructor) ctor).isInstance(v);
         }
         if (!(ctor instanceof FjsBuiltins.Fn) || !((FjsBuiltins.Fn) ctor).isConstructorLike) {
             throw FjsError.typeError('The right side of instanceof can only be a builtin constructor');

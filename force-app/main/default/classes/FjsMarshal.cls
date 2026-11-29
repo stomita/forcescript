@@ -73,6 +73,10 @@ public with sharing class FjsMarshal {
         if (v instanceof Date || v instanceof Datetime || v instanceof Time) {
             return v;
         }
+        if (FjsValues.adapterFor(v) != null) {
+            // Values handled by a registered host object adapter are passed as they are
+            return v;
+        }
         throw new FjsException('A value of a type ForceScript cannot handle was passed (' + describe(v) + ')');
     }
 
@@ -294,6 +298,9 @@ public with sharing class FjsMarshal {
                 out.put(k, toHostDeep(m.get(k), where0, level + 1));
             }
             return out;
+        }
+        if (FjsValues.adapterFor(v) != null) {
+            return v;
         }
         throw FjsError.typeError('Cannot pass a ' + FjsValues.typeOf(v) + ' value (a function, an error value, a builtin object and so on) to ' + where0);
     }

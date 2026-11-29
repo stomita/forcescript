@@ -9,8 +9,6 @@ public with sharing class FjsBuiltins {
         public Integer id;
         public Boolean isConstructorLike = false;
         public Map<String, Object> statics;
-        // For constructors such as SObject.Account, the type
-        public Schema.SObjectType sobjectType;
         public Fn(String name, Integer id) {
             this.name = name;
             this.id = id;
@@ -30,9 +28,6 @@ public with sharing class FjsBuiltins {
             this.name = name;
         }
         public Object get(String key) {
-            if (name.equals('SObject')) {
-                return FjsRecords.constructorFor(key);
-            }
             return members.containsKey(key) ? members.get(key) : FjsValues.UNDEFINED;
         }
     }
@@ -49,9 +44,7 @@ public with sharing class FjsBuiltins {
     private static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
         M_SQRT = 67, F_NUMBER = 70, F_STRING = 71, F_BOOLEAN = 72, N_ISNAN = 73, N_ISFINITE = 74,
         F_OBJECT = 80, O_KEYS = 81, O_VALUES = 82, O_ENTRIES = 83, O_ISFROZEN = 84,
-        F_ARRAY = 90, AR_ISARRAY = 91, AR_FROM = 92, J_STRINGIFY = 100, J_PARSE = 101, F_ERROR = 110,
-        R_ISRECORD = 120, R_RECORDTYPE = 121;
-    public static final Integer F_SOBJECT = 130;
+        F_ARRAY = 90, AR_ISARRAY = 91, AR_FROM = 92, J_STRINGIFY = 100, J_PARSE = 101, F_ERROR = 110;
 
     private static Map<String, Fn> arrayMethods;
     private static Map<String, Fn> stringMethods;
@@ -120,8 +113,7 @@ public with sharing class FjsBuiltins {
         globals.putAll(new Map<String, Object>{
             'Math' => mathNs, 'JSON' => jsonNs, 'Number' => numberFn, 'String' => ctorLike('String', F_STRING),
             'Boolean' => ctorLike('Boolean', F_BOOLEAN), 'Object' => objectFn, 'Array' => arrayFn,
-            'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED,
-            'SObject' => new Namespace('SObject'), 'isRecord' => fn('isRecord', R_ISRECORD), 'recordType' => fn('recordType', R_RECORDTYPE)
+            'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED
         });
         for (String errName : new List<String>{ 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError' }) {
             globals.put(errName, ctorLike(errName, F_ERROR));
@@ -147,17 +139,15 @@ public with sharing class FjsBuiltins {
         if (ctor.id == F_ERROR) {
             return v instanceof FjsError && ((FjsError) v).isKindOf(n);
         }
-        if (ctor.id == F_SOBJECT) {
-            return FjsValues.isRecord(v) && ((SObject) v).getSObjectType() == ctor.sobjectType;
-        }
+
         return false;
     }
 
     // ---- new ----
 
     public static Object construct(Object callee, List<Object> args) {
-        if (callee instanceof Fn && ((Fn) callee).id == F_SOBJECT) {
-            return FjsRecords.construct((Fn) callee, args);
+        if (callee instanceof FjsHostConstructor) {
+            return ((FjsHostConstructor) callee).construct(args);
         }
         if (callee instanceof Fn && ((Fn) callee).id == F_ERROR) {
             Fn f = (Fn) callee;
@@ -348,27 +338,25 @@ public with sharing class FjsBuiltins {
                     for (Integer i = 0; i < l.size(); i++) {
                         out.add(id == 81 ? (Object) String.valueOf(i) : (id == 82 ? l[i] : (Object) new List<Object>{ String.valueOf(i), l[i] }));
                     }
-                } else if (FjsValues.isRecord(v)) {
-                    SObject rec = (SObject) v;
-                    for (String k : FjsRecords.keys(rec)) {
-                        Object fv = FjsRecords.get(rec, k);
-                        out.add(id == 81 ? (Object) k : (id == 82 ? fv : (Object) new List<Object>{ k, fv }));
-                    }
                 } else if (FjsValues.isNullish(v)) {
                     throw FjsError.typeError('Cannot convert null or undefined to an object');
+                } else {
+                    FjsHostAdapter ad = FjsValues.adapterFor(v);
+                    if (ad != null) {
+                        for (String k : ad.keys(v)) {
+                            Object fv = ad.get(v, k);
+                            out.add(id == 81 ? (Object) k : (id == 82 ? fv : (Object) new List<Object>{ k, fv }));
+                        }
+                    }
                 }
                 return out;
             }
             when 84 {
                 Object v = arg(args, 0);
-                return FjsValues.isRecord(v) || v instanceof List<SObject> || !(v instanceof Map<String, Object> || v instanceof List<Object> || v instanceof FjsError);
-            }
-            when 120 {
-                return FjsValues.isRecord(arg(args, 0));
-            }
-            when 121 {
-                Object v = arg(args, 0);
-                return FjsValues.isRecord(v) ? (Object) FjsRecords.info(((SObject) v).getSObjectType()).name : FjsValues.UNDEFINED;
+                if (v instanceof List<SObject> || FjsValues.adapterFor(v) != null) {
+                    return true;
+                }
+                return !(v instanceof Map<String, Object> || v instanceof List<Object> || v instanceof FjsError);
             }
             when 90 {
                 throw FjsError.typeError('Array(...) is not supported (use an array literal)');

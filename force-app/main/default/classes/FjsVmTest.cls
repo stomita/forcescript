@@ -179,4 +179,86 @@ private class FjsVmTest {
         System.assert(a !== c, 'A different mode gives a different program');
         System.assertEquals(new Set<String>{ 'rows' }, FjsScript.compile('return rows.length').freeNames);
     }
+
+    // ---- Replaceable components ----
+
+    private class StepOnlyBudget implements FjsBudgetPolicy {
+        public Integer checks = 0;
+        public Integer limitChecks;
+        StepOnlyBudget(Integer limitChecks) {
+            this.limitChecks = limitChecks;
+        }
+        public void begin() {
+            checks = 0;
+        }
+        public void check() {
+            checks++;
+            if (checks > limitChecks) {
+                throw FjsBudget.exceeded('Exceeded the custom budget');
+            }
+        }
+    }
+
+    /** An example adapter that exposes instances of a host Apex class as read-only objects. */
+    public class Point {
+        public Integer x;
+        public Integer y;
+        Point(Integer x, Integer y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    private class PointAdapter implements FjsHostAdapter {
+        public Boolean handles(Object value) {
+            return value instanceof Point;
+        }
+        public Object get(Object value, String name) {
+            Point p = (Point) value;
+            if (name.equals('x')) {
+                return p.x;
+            }
+            if (name.equals('y')) {
+                return p.y;
+            }
+            return FjsValues.UNDEFINED;
+        }
+        public Boolean has(Object value, String name) {
+            return name.equals('x') || name.equals('y');
+        }
+        public List<String> keys(Object value) {
+            return new List<String>{ 'x', 'y' };
+        }
+    }
+
+    @IsTest
+    static void coreRuntimeHasNoSalesforceParts() {
+        FjsRuntime core = FjsRuntime.core();
+        System.assertEquals(new List<Object>{ 'undefined', 'undefined', 'object' }, core.run('return [typeof SObject, typeof isRecord, typeof Math]', null));
+        System.assertEquals(new List<Object>{ 'object', 'function' }, new FjsRuntime().run('return [typeof SObject, typeof isRecord]', null));
+    }
+
+    @IsTest
+    static void usesCustomBudgetPolicy() {
+        StepOnlyBudget policy = new StepOnlyBudget(3);
+        FjsRuntime rt = FjsRuntime.core().budget(policy);
+        System.assertEquals(3, rt.run('return 1 + 2', null));
+        try {
+            rt.run('let i = 0\nwhile (true) { i++ }', null);
+            System.assert(false, 'Expected the budget to run out');
+        } catch (FjsException e) {
+            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assert(e.getMessage().contains('custom budget'), e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void usesCustomHostAdapter() {
+        FjsRuntime rt = FjsRuntime.core().hostAdapter(new PointAdapter());
+        Map<String, Object> inputs = new Map<String, Object>{ 'p' => new Point(3, 4) };
+        System.assertEquals(5, rt.run('return Math.sqrt(p.x ** 2 + p.y ** 2)', inputs));
+        System.assertEquals(new List<Object>{ true, false, 'x,y' }, rt.run('return ["x" in p, "z" in p, Object.keys(p).join()]', inputs));
+        System.assertEquals('{"x":3,"y":4,"z":1}', rt.run('return JSON.stringify({ ...p, z: 1 })', inputs));
+        System.assertEquals('TypeError', rt.run('try { p.x = 1 } catch (e) { return e.name }', inputs));
+    }
 }
