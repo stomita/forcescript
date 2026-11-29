@@ -1,0 +1,4874 @@
+[
+ {
+  "mode": "program",
+  "src": "let x = 1",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "x"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 1
+      }
+     }
+    ],
+    "kind": "let"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const a = 1, b = 'x'",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 1
+      }
+     },
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "b"
+      },
+      "init": {
+       "type": "Literal",
+       "value": "x"
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let y",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "y"
+      },
+      "init": null
+     }
+    ],
+    "kind": "let"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let x\nx = 1; x += 2; x -= 1; x *= 3; x /= 2; x %= 5; x **= 2; x ??= 1; x ||= 2; x &&= 3",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "x"
+      },
+      "init": null
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 1
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "+=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 2
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "-=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 1
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "*=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 3
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "/=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 2
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "%=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 5
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "**=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 2
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "??=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 1
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "||=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 2
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "&&=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let x = y = 1",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "x"
+      },
+      "init": {
+       "type": "AssignmentExpression",
+       "operator": "=",
+       "left": {
+        "type": "Identifier",
+        "name": "y"
+       },
+       "right": {
+        "type": "Literal",
+        "value": 1
+       }
+      }
+     }
+    ],
+    "kind": "let"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let $ = 1, _a = 2, ü = 3",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "$"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 1
+      }
+     },
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "_a"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 2
+      }
+     },
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "ü"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 3
+      }
+     }
+    ],
+    "kind": "let"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "{ let a = 1 } { let a = 2 }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "BlockStatement",
+    "body": [
+     {
+      "type": "VariableDeclaration",
+      "declarations": [
+       {
+        "type": "VariableDeclarator",
+        "id": {
+         "type": "Identifier",
+         "name": "a"
+        },
+        "init": {
+         "type": "Literal",
+         "value": 1
+        }
+       }
+      ],
+      "kind": "let"
+     }
+    ]
+   },
+   {
+    "type": "BlockStatement",
+    "body": [
+     {
+      "type": "VariableDeclaration",
+      "declarations": [
+       {
+        "type": "VariableDeclarator",
+        "id": {
+         "type": "Identifier",
+         "name": "a"
+        },
+        "init": {
+         "type": "Literal",
+         "value": 2
+        }
+       }
+      ],
+      "kind": "let"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let a = 1\nlet b = 2",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 1
+      }
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "b"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 2
+      }
+     }
+    ],
+    "kind": "let"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let s = 1 // trailing comment\n/* block\n comment */ let t = 2",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "s"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 1
+      }
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "t"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 2
+      }
+     }
+    ],
+    "kind": "let"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a + b * c - d / e % f",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "operator": "+",
+      "right": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "Identifier",
+        "name": "b"
+       },
+       "operator": "*",
+       "right": {
+        "type": "Identifier",
+        "name": "c"
+       }
+      }
+     },
+     "operator": "-",
+     "right": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "Identifier",
+        "name": "d"
+       },
+       "operator": "/",
+       "right": {
+        "type": "Identifier",
+        "name": "e"
+       }
+      },
+      "operator": "%",
+      "right": {
+       "type": "Identifier",
+       "name": "f"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return 2 ** 3 ** 2",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "Literal",
+      "value": 2
+     },
+     "operator": "**",
+     "right": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "Literal",
+       "value": 3
+      },
+      "operator": "**",
+      "right": {
+       "type": "Literal",
+       "value": 2
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return (-2) ** 2",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "UnaryExpression",
+      "operator": "-",
+      "prefix": true,
+      "argument": {
+       "type": "Literal",
+       "value": 2
+      }
+     },
+     "operator": "**",
+     "right": {
+      "type": "Literal",
+      "value": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a < b && c >= d || !e",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "LogicalExpression",
+     "left": {
+      "type": "LogicalExpression",
+      "left": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "operator": "<",
+       "right": {
+        "type": "Identifier",
+        "name": "b"
+       }
+      },
+      "operator": "&&",
+      "right": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "Identifier",
+        "name": "c"
+       },
+       "operator": ">=",
+       "right": {
+        "type": "Identifier",
+        "name": "d"
+       }
+      }
+     },
+     "operator": "||",
+     "right": {
+      "type": "UnaryExpression",
+      "operator": "!",
+      "prefix": true,
+      "argument": {
+       "type": "Identifier",
+       "name": "e"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a ?? b",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "LogicalExpression",
+     "left": {
+      "type": "Identifier",
+      "name": "a"
+     },
+     "operator": "??",
+     "right": {
+      "type": "Identifier",
+      "name": "b"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return (a || b) ?? c",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "LogicalExpression",
+     "left": {
+      "type": "LogicalExpression",
+      "left": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "operator": "||",
+      "right": {
+       "type": "Identifier",
+       "name": "b"
+      }
+     },
+     "operator": "??",
+     "right": {
+      "type": "Identifier",
+      "name": "c"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a ?? (b && c)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "LogicalExpression",
+     "left": {
+      "type": "Identifier",
+      "name": "a"
+     },
+     "operator": "??",
+     "right": {
+      "type": "LogicalExpression",
+      "left": {
+       "type": "Identifier",
+       "name": "b"
+      },
+      "operator": "&&",
+      "right": {
+       "type": "Identifier",
+       "name": "c"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a === b !== c == d != e",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "BinaryExpression",
+        "left": {
+         "type": "Identifier",
+         "name": "a"
+        },
+        "operator": "===",
+        "right": {
+         "type": "Identifier",
+         "name": "b"
+        }
+       },
+       "operator": "!==",
+       "right": {
+        "type": "Identifier",
+        "name": "c"
+       }
+      },
+      "operator": "==",
+      "right": {
+       "type": "Identifier",
+       "name": "d"
+      }
+     },
+     "operator": "!=",
+     "right": {
+      "type": "Identifier",
+      "name": "e"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return typeof x === 'string'",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "UnaryExpression",
+      "operator": "typeof",
+      "prefix": true,
+      "argument": {
+       "type": "Identifier",
+       "name": "x"
+      }
+     },
+     "operator": "===",
+     "right": {
+      "type": "Literal",
+      "value": "string"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return 'a' in o && o instanceof Map",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "LogicalExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "Literal",
+       "value": "a"
+      },
+      "operator": "in",
+      "right": {
+       "type": "Identifier",
+       "name": "o"
+      }
+     },
+     "operator": "&&",
+     "right": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "Identifier",
+       "name": "o"
+      },
+      "operator": "instanceof",
+      "right": {
+       "type": "Identifier",
+       "name": "Map"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a ? b : c ? d : e",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ConditionalExpression",
+     "test": {
+      "type": "Identifier",
+      "name": "a"
+     },
+     "consequent": {
+      "type": "Identifier",
+      "name": "b"
+     },
+     "alternate": {
+      "type": "ConditionalExpression",
+      "test": {
+       "type": "Identifier",
+       "name": "c"
+      },
+      "consequent": {
+       "type": "Identifier",
+       "name": "d"
+      },
+      "alternate": {
+       "type": "Identifier",
+       "name": "e"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a\n  ? b\n  : c",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ConditionalExpression",
+     "test": {
+      "type": "Identifier",
+      "name": "a"
+     },
+     "consequent": {
+      "type": "Identifier",
+      "name": "b"
+     },
+     "alternate": {
+      "type": "Identifier",
+      "name": "c"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return !(a && b)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "UnaryExpression",
+     "operator": "!",
+     "prefix": true,
+     "argument": {
+      "type": "LogicalExpression",
+      "left": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "operator": "&&",
+      "right": {
+       "type": "Identifier",
+       "name": "b"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return -x + +y - -z",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "UnaryExpression",
+       "operator": "-",
+       "prefix": true,
+       "argument": {
+        "type": "Identifier",
+        "name": "x"
+       }
+      },
+      "operator": "+",
+      "right": {
+       "type": "UnaryExpression",
+       "operator": "+",
+       "prefix": true,
+       "argument": {
+        "type": "Identifier",
+        "name": "y"
+       }
+      }
+     },
+     "operator": "-",
+     "right": {
+      "type": "UnaryExpression",
+      "operator": "-",
+      "prefix": true,
+      "argument": {
+       "type": "Identifier",
+       "name": "z"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let a, i\ni++; --i; a.b++; a[0]--",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "init": null
+     },
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "i"
+      },
+      "init": null
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "UpdateExpression",
+     "operator": "++",
+     "prefix": false,
+     "argument": {
+      "type": "Identifier",
+      "name": "i"
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "UpdateExpression",
+     "operator": "--",
+     "prefix": true,
+     "argument": {
+      "type": "Identifier",
+      "name": "i"
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "UpdateExpression",
+     "operator": "++",
+     "prefix": false,
+     "argument": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "b"
+      },
+      "computed": false,
+      "optional": false
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "UpdateExpression",
+     "operator": "--",
+     "prefix": false,
+     "argument": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "property": {
+       "type": "Literal",
+       "value": 0
+      },
+      "computed": true,
+      "optional": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "xs[i++]++",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "UpdateExpression",
+     "operator": "++",
+     "prefix": false,
+     "argument": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "xs"
+      },
+      "property": {
+       "type": "UpdateExpression",
+       "operator": "++",
+       "prefix": false,
+       "argument": {
+        "type": "Identifier",
+        "name": "i"
+       }
+      },
+      "computed": true,
+      "optional": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a.b = c",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "AssignmentExpression",
+     "operator": "=",
+     "left": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "b"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "right": {
+      "type": "Identifier",
+      "name": "c"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let x\nreturn (x = 1)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "x"
+      },
+      "init": null
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "AssignmentExpression",
+     "operator": "=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a.b.c[d](e, ...f)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "MemberExpression",
+        "object": {
+         "type": "Identifier",
+         "name": "a"
+        },
+        "property": {
+         "type": "Identifier",
+         "name": "b"
+        },
+        "computed": false,
+        "optional": false
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "c"
+       },
+       "computed": false,
+       "optional": false
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "d"
+      },
+      "computed": true,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "Identifier",
+       "name": "e"
+      },
+      {
+       "type": "SpreadElement",
+       "argument": {
+        "type": "Identifier",
+        "name": "f"
+       }
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a?.b?.[c]?.(d)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ChainExpression",
+     "expression": {
+      "type": "CallExpression",
+      "callee": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "MemberExpression",
+        "object": {
+         "type": "Identifier",
+         "name": "a"
+        },
+        "property": {
+         "type": "Identifier",
+         "name": "b"
+        },
+        "computed": false,
+        "optional": true
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "c"
+       },
+       "computed": true,
+       "optional": true
+      },
+      "arguments": [
+       {
+        "type": "Identifier",
+        "name": "d"
+       }
+      ],
+      "optional": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a?.b.c.d()",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ChainExpression",
+     "expression": {
+      "type": "CallExpression",
+      "callee": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "MemberExpression",
+        "object": {
+         "type": "MemberExpression",
+         "object": {
+          "type": "Identifier",
+          "name": "a"
+         },
+         "property": {
+          "type": "Identifier",
+          "name": "b"
+         },
+         "computed": false,
+         "optional": true
+        },
+        "property": {
+         "type": "Identifier",
+         "name": "c"
+        },
+        "computed": false,
+        "optional": false
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "d"
+       },
+       "computed": false,
+       "optional": false
+      },
+      "arguments": [],
+      "optional": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return (a?.b).c",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "MemberExpression",
+     "object": {
+      "type": "ChainExpression",
+      "expression": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "b"
+       },
+       "computed": false,
+       "optional": true
+      }
+     },
+     "property": {
+      "type": "Identifier",
+      "name": "c"
+     },
+     "computed": false,
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a?.[0]",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ChainExpression",
+     "expression": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "property": {
+       "type": "Literal",
+       "value": 0
+      },
+      "computed": true,
+      "optional": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return f()()",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "CallExpression",
+      "callee": {
+       "type": "Identifier",
+       "name": "f"
+      },
+      "arguments": [],
+      "optional": false
+     },
+     "arguments": [],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return (x => x)(1)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "ArrowFunctionExpression",
+      "id": null,
+      "expression": true,
+      "generator": false,
+      "async": false,
+      "params": [
+       {
+        "type": "Identifier",
+        "name": "x"
+       }
+      ],
+      "body": {
+       "type": "Identifier",
+       "name": "x"
+      }
+     },
+     "arguments": [
+      {
+       "type": "Literal",
+       "value": 1
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return o.if + o.class + o.new",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "Identifier",
+        "name": "o"
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "if"
+       },
+       "computed": false,
+       "optional": false
+      },
+      "operator": "+",
+      "right": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "Identifier",
+        "name": "o"
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "class"
+       },
+       "computed": false,
+       "optional": false
+      }
+     },
+     "operator": "+",
+     "right": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "o"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "new"
+      },
+      "computed": false,
+      "optional": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return foo(a\n(b))",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "Identifier",
+      "name": "foo"
+     },
+     "arguments": [
+      {
+       "type": "CallExpression",
+       "callee": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "arguments": [
+        {
+         "type": "Identifier",
+         "name": "b"
+        }
+       ],
+       "optional": false
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const xs = rows\n  .filter(r => r.ok)\n  .map(r => r.v)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "xs"
+      },
+      "init": {
+       "type": "CallExpression",
+       "callee": {
+        "type": "MemberExpression",
+        "object": {
+         "type": "CallExpression",
+         "callee": {
+          "type": "MemberExpression",
+          "object": {
+           "type": "Identifier",
+           "name": "rows"
+          },
+          "property": {
+           "type": "Identifier",
+           "name": "filter"
+          },
+          "computed": false,
+          "optional": false
+         },
+         "arguments": [
+          {
+           "type": "ArrowFunctionExpression",
+           "id": null,
+           "expression": true,
+           "generator": false,
+           "async": false,
+           "params": [
+            {
+             "type": "Identifier",
+             "name": "r"
+            }
+           ],
+           "body": {
+            "type": "MemberExpression",
+            "object": {
+             "type": "Identifier",
+             "name": "r"
+            },
+            "property": {
+             "type": "Identifier",
+             "name": "ok"
+            },
+            "computed": false,
+            "optional": false
+           }
+          }
+         ],
+         "optional": false
+        },
+        "property": {
+         "type": "Identifier",
+         "name": "map"
+        },
+        "computed": false,
+        "optional": false
+       },
+       "arguments": [
+        {
+         "type": "ArrowFunctionExpression",
+         "id": null,
+         "expression": true,
+         "generator": false,
+         "async": false,
+         "params": [
+          {
+           "type": "Identifier",
+           "name": "r"
+          }
+         ],
+         "body": {
+          "type": "MemberExpression",
+          "object": {
+           "type": "Identifier",
+           "name": "r"
+          },
+          "property": {
+           "type": "Identifier",
+           "name": "v"
+          },
+          "computed": false,
+          "optional": false
+         }
+        }
+       ],
+       "optional": false
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return new Map()",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "NewExpression",
+     "callee": {
+      "type": "Identifier",
+      "name": "Map"
+     },
+     "arguments": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return new SObject.Account({ Name: 'x' })",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "NewExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "SObject"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "Account"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "ObjectExpression",
+       "properties": [
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": false,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "Name"
+         },
+         "value": {
+          "type": "Literal",
+          "value": "x"
+         },
+         "kind": "init"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return new SObject[t]({})",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "NewExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "SObject"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "t"
+      },
+      "computed": true,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "ObjectExpression",
+       "properties": []
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return new Error",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "NewExpression",
+     "callee": {
+      "type": "Identifier",
+      "name": "Error"
+     },
+     "arguments": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return new a.b.C(1).d",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "MemberExpression",
+     "object": {
+      "type": "NewExpression",
+      "callee": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "MemberExpression",
+        "object": {
+         "type": "Identifier",
+         "name": "a"
+        },
+        "property": {
+         "type": "Identifier",
+         "name": "b"
+        },
+        "computed": false,
+        "optional": false
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "C"
+       },
+       "computed": false,
+       "optional": false
+      },
+      "arguments": [
+       {
+        "type": "Literal",
+        "value": 1
+       }
+      ]
+     },
+     "property": {
+      "type": "Identifier",
+      "name": "d"
+     },
+     "computed": false,
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return [1, 'two', [3], ...xs]",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrayExpression",
+     "elements": [
+      {
+       "type": "Literal",
+       "value": 1
+      },
+      {
+       "type": "Literal",
+       "value": "two"
+      },
+      {
+       "type": "ArrayExpression",
+       "elements": [
+        {
+         "type": "Literal",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "type": "SpreadElement",
+       "argument": {
+        "type": "Identifier",
+        "name": "xs"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return { a: 1, 'b': 2, 3: 3, [k]: v, c, ...d }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ObjectExpression",
+     "properties": [
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": false,
+       "computed": false,
+       "key": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "value": {
+        "type": "Literal",
+        "value": 1
+       },
+       "kind": "init"
+      },
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": false,
+       "computed": false,
+       "key": {
+        "type": "Literal",
+        "value": "b"
+       },
+       "value": {
+        "type": "Literal",
+        "value": 2
+       },
+       "kind": "init"
+      },
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": false,
+       "computed": false,
+       "key": {
+        "type": "Literal",
+        "value": 3
+       },
+       "value": {
+        "type": "Literal",
+        "value": 3
+       },
+       "kind": "init"
+      },
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": false,
+       "computed": true,
+       "key": {
+        "type": "Identifier",
+        "name": "k"
+       },
+       "value": {
+        "type": "Identifier",
+        "name": "v"
+       },
+       "kind": "init"
+      },
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": true,
+       "computed": false,
+       "key": {
+        "type": "Identifier",
+        "name": "c"
+       },
+       "kind": "init",
+       "value": {
+        "type": "Identifier",
+        "name": "c"
+       }
+      },
+      {
+       "type": "SpreadElement",
+       "argument": {
+        "type": "Identifier",
+        "name": "d"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return {}",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ObjectExpression",
+     "properties": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return { if: 1, class: 2 }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ObjectExpression",
+     "properties": [
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": false,
+       "computed": false,
+       "key": {
+        "type": "Identifier",
+        "name": "if"
+       },
+       "value": {
+        "type": "Literal",
+        "value": 1
+       },
+       "kind": "init"
+      },
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": false,
+       "computed": false,
+       "key": {
+        "type": "Identifier",
+        "name": "class"
+       },
+       "value": {
+        "type": "Literal",
+        "value": 2
+       },
+       "kind": "init"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return [1, 2,]",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrayExpression",
+     "elements": [
+      {
+       "type": "Literal",
+       "value": 1
+      },
+      {
+       "type": "Literal",
+       "value": 2
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return { a: 1, }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ObjectExpression",
+     "properties": [
+      {
+       "type": "Property",
+       "method": false,
+       "shorthand": false,
+       "computed": false,
+       "key": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "value": {
+        "type": "Literal",
+        "value": 1
+       },
+       "kind": "init"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return 0x1F + 0o17 + 0b101 + 1_000 + 1.5e3 + .5 + 5. + 0",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "BinaryExpression",
+        "left": {
+         "type": "BinaryExpression",
+         "left": {
+          "type": "BinaryExpression",
+          "left": {
+           "type": "BinaryExpression",
+           "left": {
+            "type": "Literal",
+            "value": 31
+           },
+           "operator": "+",
+           "right": {
+            "type": "Literal",
+            "value": 15
+           }
+          },
+          "operator": "+",
+          "right": {
+           "type": "Literal",
+           "value": 5
+          }
+         },
+         "operator": "+",
+         "right": {
+          "type": "Literal",
+          "value": 1000
+         }
+        },
+        "operator": "+",
+        "right": {
+         "type": "Literal",
+         "value": 1500
+        }
+       },
+       "operator": "+",
+       "right": {
+        "type": "Literal",
+        "value": 0.5
+       }
+      },
+      "operator": "+",
+      "right": {
+       "type": "Literal",
+       "value": 5
+      }
+     },
+     "operator": "+",
+     "right": {
+      "type": "Literal",
+      "value": 0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return 0.1 + 1e-7 + 1E3",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "Literal",
+       "value": 0.1
+      },
+      "operator": "+",
+      "right": {
+       "type": "Literal",
+       "value": 1e-7
+      }
+     },
+     "operator": "+",
+     "right": {
+      "type": "Literal",
+      "value": 1000
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return 2147483647 + 2147483648",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "Literal",
+      "value": 2147483647
+     },
+     "operator": "+",
+     "right": {
+      "type": "Literal",
+      "value": 2147483648
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return 'esc \\n\\t\\r\\b\\f\\v\\0 \\' \\\" \\\\ \\u0041\\x42\\u{1F600} \\q'",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "Literal",
+     "value": "esc \n\t\r\b\f\u000b\u0000 ' \" \\ AB😀 q"
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return \"dq\"",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "Literal",
+     "value": "dq"
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return '\\\\u0041 \\\\n \\\\u{1F600}'",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "Literal",
+     "value": "\\u0041 \\n \\u{1F600}"
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `\\\\u0041 \\\\n`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "\\\\u0041 \\\\n",
+        "cooked": "\\u0041 \\n"
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return 'line\\\ncontinued'",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "Literal",
+     "value": "linecontinued"
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `plain`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "plain",
+        "cooked": "plain"
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `a${b}c${d}`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [
+      {
+       "type": "Identifier",
+       "name": "b"
+      },
+      {
+       "type": "Identifier",
+       "name": "d"
+      }
+     ],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "a",
+        "cooked": "a"
+       },
+       "tail": false
+      },
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "c",
+        "cooked": "c"
+       },
+       "tail": false
+      },
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "",
+        "cooked": ""
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `${a}${b}`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [
+      {
+       "type": "Identifier",
+       "name": "a"
+      },
+      {
+       "type": "Identifier",
+       "name": "b"
+      }
+     ],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "",
+        "cooked": ""
+       },
+       "tail": false
+      },
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "",
+        "cooked": ""
+       },
+       "tail": false
+      },
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "",
+        "cooked": ""
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `line1\nline2`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "line1\nline2",
+        "cooked": "line1\nline2"
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `esc \\n \\u0041 \\${x} \\` $ {`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "esc \\n \\u0041 \\${x} \\` $ {",
+        "cooked": "esc \n A ${x} ` $ {"
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `outer ${ `inner ${x}` } ${ {a: 1}.a }`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [
+      {
+       "type": "TemplateLiteral",
+       "expressions": [
+        {
+         "type": "Identifier",
+         "name": "x"
+        }
+       ],
+       "quasis": [
+        {
+         "type": "TemplateElement",
+         "value": {
+          "raw": "inner ",
+          "cooked": "inner "
+         },
+         "tail": false
+        },
+        {
+         "type": "TemplateElement",
+         "value": {
+          "raw": "",
+          "cooked": ""
+         },
+         "tail": true
+        }
+       ]
+      },
+      {
+       "type": "MemberExpression",
+       "object": {
+        "type": "ObjectExpression",
+        "properties": [
+         {
+          "type": "Property",
+          "method": false,
+          "shorthand": false,
+          "computed": false,
+          "key": {
+           "type": "Identifier",
+           "name": "a"
+          },
+          "value": {
+           "type": "Literal",
+           "value": 1
+          },
+          "kind": "init"
+         }
+        ]
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "computed": false,
+       "optional": false
+      }
+     ],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "outer ",
+        "cooked": "outer "
+       },
+       "tail": false
+      },
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": " ",
+        "cooked": " "
+       },
+       "tail": false
+      },
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "",
+        "cooked": ""
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return true || false || null",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "LogicalExpression",
+     "left": {
+      "type": "LogicalExpression",
+      "left": {
+       "type": "Literal",
+       "value": true
+      },
+      "operator": "||",
+      "right": {
+       "type": "Literal",
+       "value": false
+      }
+     },
+     "operator": "||",
+     "right": {
+      "type": "Literal",
+      "value": null
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return x => x * 2",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "Identifier",
+       "name": "x"
+      }
+     ],
+     "body": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "Identifier",
+       "name": "x"
+      },
+      "operator": "*",
+      "right": {
+       "type": "Literal",
+       "value": 2
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return (a, b) => { return a + b }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": false,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "Identifier",
+       "name": "a"
+      },
+      {
+       "type": "Identifier",
+       "name": "b"
+      }
+     ],
+     "body": {
+      "type": "BlockStatement",
+      "body": [
+       {
+        "type": "ReturnStatement",
+        "argument": {
+         "type": "BinaryExpression",
+         "left": {
+          "type": "Identifier",
+          "name": "a"
+         },
+         "operator": "+",
+         "right": {
+          "type": "Identifier",
+          "name": "b"
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return () => ({})",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [],
+     "body": {
+      "type": "ObjectExpression",
+      "properties": []
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return (a,) => a",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "Identifier",
+       "name": "a"
+      }
+     ],
+     "body": {
+      "type": "Identifier",
+      "name": "a"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return xs.map(x => x.Name).filter(n => n != null)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "CallExpression",
+       "callee": {
+        "type": "MemberExpression",
+        "object": {
+         "type": "Identifier",
+         "name": "xs"
+        },
+        "property": {
+         "type": "Identifier",
+         "name": "map"
+        },
+        "computed": false,
+        "optional": false
+       },
+       "arguments": [
+        {
+         "type": "ArrowFunctionExpression",
+         "id": null,
+         "expression": true,
+         "generator": false,
+         "async": false,
+         "params": [
+          {
+           "type": "Identifier",
+           "name": "x"
+          }
+         ],
+         "body": {
+          "type": "MemberExpression",
+          "object": {
+           "type": "Identifier",
+           "name": "x"
+          },
+          "property": {
+           "type": "Identifier",
+           "name": "Name"
+          },
+          "computed": false,
+          "optional": false
+         }
+        }
+       ],
+       "optional": false
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "filter"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "ArrowFunctionExpression",
+       "id": null,
+       "expression": true,
+       "generator": false,
+       "async": false,
+       "params": [
+        {
+         "type": "Identifier",
+         "name": "n"
+        }
+       ],
+       "body": {
+        "type": "BinaryExpression",
+        "left": {
+         "type": "Identifier",
+         "name": "n"
+        },
+        "operator": "!=",
+        "right": {
+         "type": "Literal",
+         "value": null
+        }
+       }
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const f = (x) => {\n  const y = x + 1\n  return y\n}",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "f"
+      },
+      "init": {
+       "type": "ArrowFunctionExpression",
+       "id": null,
+       "expression": false,
+       "generator": false,
+       "async": false,
+       "params": [
+        {
+         "type": "Identifier",
+         "name": "x"
+        }
+       ],
+       "body": {
+        "type": "BlockStatement",
+        "body": [
+         {
+          "type": "VariableDeclaration",
+          "declarations": [
+           {
+            "type": "VariableDeclarator",
+            "id": {
+             "type": "Identifier",
+             "name": "y"
+            },
+            "init": {
+             "type": "BinaryExpression",
+             "left": {
+              "type": "Identifier",
+              "name": "x"
+             },
+             "operator": "+",
+             "right": {
+              "type": "Literal",
+              "value": 1
+             }
+            }
+           }
+          ],
+          "kind": "const"
+         },
+         {
+          "type": "ReturnStatement",
+          "argument": {
+           "type": "Identifier",
+           "name": "y"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return x => y => x + y",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "Identifier",
+       "name": "x"
+      }
+     ],
+     "body": {
+      "type": "ArrowFunctionExpression",
+      "id": null,
+      "expression": true,
+      "generator": false,
+      "async": false,
+      "params": [
+       {
+        "type": "Identifier",
+        "name": "y"
+       }
+      ],
+      "body": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "Identifier",
+        "name": "x"
+       },
+       "operator": "+",
+       "right": {
+        "type": "Identifier",
+        "name": "y"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "if (a) b(); else if (c) d(); else { e() }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "IfStatement",
+    "test": {
+     "type": "Identifier",
+     "name": "a"
+    },
+    "consequent": {
+     "type": "ExpressionStatement",
+     "expression": {
+      "type": "CallExpression",
+      "callee": {
+       "type": "Identifier",
+       "name": "b"
+      },
+      "arguments": [],
+      "optional": false
+     }
+    },
+    "alternate": {
+     "type": "IfStatement",
+     "test": {
+      "type": "Identifier",
+      "name": "c"
+     },
+     "consequent": {
+      "type": "ExpressionStatement",
+      "expression": {
+       "type": "CallExpression",
+       "callee": {
+        "type": "Identifier",
+        "name": "d"
+       },
+       "arguments": [],
+       "optional": false
+      }
+     },
+     "alternate": {
+      "type": "BlockStatement",
+      "body": [
+       {
+        "type": "ExpressionStatement",
+        "expression": {
+         "type": "CallExpression",
+         "callee": {
+          "type": "Identifier",
+          "name": "e"
+         },
+         "arguments": [],
+         "optional": false
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "if (a) { } else { }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "IfStatement",
+    "test": {
+     "type": "Identifier",
+     "name": "a"
+    },
+    "consequent": {
+     "type": "BlockStatement",
+     "body": []
+    },
+    "alternate": {
+     "type": "BlockStatement",
+     "body": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let i = 0\nwhile (i < 10) { i++; if (i > 5) break; else continue }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "i"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 0
+      }
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "WhileStatement",
+    "test": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "Identifier",
+      "name": "i"
+     },
+     "operator": "<",
+     "right": {
+      "type": "Literal",
+      "value": 10
+     }
+    },
+    "body": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "ExpressionStatement",
+       "expression": {
+        "type": "UpdateExpression",
+        "operator": "++",
+        "prefix": false,
+        "argument": {
+         "type": "Identifier",
+         "name": "i"
+        }
+       }
+      },
+      {
+       "type": "IfStatement",
+       "test": {
+        "type": "BinaryExpression",
+        "left": {
+         "type": "Identifier",
+         "name": "i"
+        },
+        "operator": ">",
+        "right": {
+         "type": "Literal",
+         "value": 5
+        }
+       },
+       "consequent": {
+        "type": "BreakStatement",
+        "label": null
+       },
+       "alternate": {
+        "type": "ContinueStatement",
+        "label": null
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let s = 0\nfor (let i = 0; i < n; i++) { s += i }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "s"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 0
+      }
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "ForStatement",
+    "init": {
+     "type": "VariableDeclaration",
+     "declarations": [
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "Identifier",
+        "name": "i"
+       },
+       "init": {
+        "type": "Literal",
+        "value": 0
+       }
+      }
+     ],
+     "kind": "let"
+    },
+    "test": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "Identifier",
+      "name": "i"
+     },
+     "operator": "<",
+     "right": {
+      "type": "Identifier",
+      "name": "n"
+     }
+    },
+    "update": {
+     "type": "UpdateExpression",
+     "operator": "++",
+     "prefix": false,
+     "argument": {
+      "type": "Identifier",
+      "name": "i"
+     }
+    },
+    "body": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "ExpressionStatement",
+       "expression": {
+        "type": "AssignmentExpression",
+        "operator": "+=",
+        "left": {
+         "type": "Identifier",
+         "name": "s"
+        },
+        "right": {
+         "type": "Identifier",
+         "name": "i"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "for (let i = 0, j = 10; i < j; i++) {}",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ForStatement",
+    "init": {
+     "type": "VariableDeclaration",
+     "declarations": [
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "Identifier",
+        "name": "i"
+       },
+       "init": {
+        "type": "Literal",
+        "value": 0
+       }
+      },
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "Identifier",
+        "name": "j"
+       },
+       "init": {
+        "type": "Literal",
+        "value": 10
+       }
+      }
+     ],
+     "kind": "let"
+    },
+    "test": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "Identifier",
+      "name": "i"
+     },
+     "operator": "<",
+     "right": {
+      "type": "Identifier",
+      "name": "j"
+     }
+    },
+    "update": {
+     "type": "UpdateExpression",
+     "operator": "++",
+     "prefix": false,
+     "argument": {
+      "type": "Identifier",
+      "name": "i"
+     }
+    },
+    "body": {
+     "type": "BlockStatement",
+     "body": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "for (;;) { break }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ForStatement",
+    "init": null,
+    "test": null,
+    "update": null,
+    "body": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "BreakStatement",
+       "label": null
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let total = 0\nfor (const x of xs) total += x",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "total"
+      },
+      "init": {
+       "type": "Literal",
+       "value": 0
+      }
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "ForOfStatement",
+    "await": false,
+    "left": {
+     "type": "VariableDeclaration",
+     "declarations": [
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "Identifier",
+        "name": "x"
+       },
+       "init": null
+      }
+     ],
+     "kind": "const"
+    },
+    "right": {
+     "type": "Identifier",
+     "name": "xs"
+    },
+    "body": {
+     "type": "ExpressionStatement",
+     "expression": {
+      "type": "AssignmentExpression",
+      "operator": "+=",
+      "left": {
+       "type": "Identifier",
+       "name": "total"
+      },
+      "right": {
+       "type": "Identifier",
+       "name": "x"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "for (const [k, v] of m) out[k] = v",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ForOfStatement",
+    "await": false,
+    "left": {
+     "type": "VariableDeclaration",
+     "declarations": [
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "ArrayPattern",
+        "elements": [
+         {
+          "type": "Identifier",
+          "name": "k"
+         },
+         {
+          "type": "Identifier",
+          "name": "v"
+         }
+        ]
+       },
+       "init": null
+      }
+     ],
+     "kind": "const"
+    },
+    "right": {
+     "type": "Identifier",
+     "name": "m"
+    },
+    "body": {
+     "type": "ExpressionStatement",
+     "expression": {
+      "type": "AssignmentExpression",
+      "operator": "=",
+      "left": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "Identifier",
+        "name": "out"
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "k"
+       },
+       "computed": true,
+       "optional": false
+      },
+      "right": {
+       "type": "Identifier",
+       "name": "v"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let x\nfor (x of xs) {}",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "x"
+      },
+      "init": null
+     }
+    ],
+    "kind": "let"
+   },
+   {
+    "type": "ForOfStatement",
+    "await": false,
+    "left": {
+     "type": "Identifier",
+     "name": "x"
+    },
+    "right": {
+     "type": "Identifier",
+     "name": "xs"
+    },
+    "body": {
+     "type": "BlockStatement",
+     "body": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "for (const x of xs) for (const y of ys) { if (x) continue }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ForOfStatement",
+    "await": false,
+    "left": {
+     "type": "VariableDeclaration",
+     "declarations": [
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "Identifier",
+        "name": "x"
+       },
+       "init": null
+      }
+     ],
+     "kind": "const"
+    },
+    "right": {
+     "type": "Identifier",
+     "name": "xs"
+    },
+    "body": {
+     "type": "ForOfStatement",
+     "await": false,
+     "left": {
+      "type": "VariableDeclaration",
+      "declarations": [
+       {
+        "type": "VariableDeclarator",
+        "id": {
+         "type": "Identifier",
+         "name": "y"
+        },
+        "init": null
+       }
+      ],
+      "kind": "const"
+     },
+     "right": {
+      "type": "Identifier",
+      "name": "ys"
+     },
+     "body": {
+      "type": "BlockStatement",
+      "body": [
+       {
+        "type": "IfStatement",
+        "test": {
+         "type": "Identifier",
+         "name": "x"
+        },
+        "consequent": {
+         "type": "ContinueStatement",
+         "label": null
+        },
+        "alternate": null
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "try { f() } catch (e) { g(e) } finally { h() }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "TryStatement",
+    "block": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "ExpressionStatement",
+       "expression": {
+        "type": "CallExpression",
+        "callee": {
+         "type": "Identifier",
+         "name": "f"
+        },
+        "arguments": [],
+        "optional": false
+       }
+      }
+     ]
+    },
+    "handler": {
+     "type": "CatchClause",
+     "param": {
+      "type": "Identifier",
+      "name": "e"
+     },
+     "body": {
+      "type": "BlockStatement",
+      "body": [
+       {
+        "type": "ExpressionStatement",
+        "expression": {
+         "type": "CallExpression",
+         "callee": {
+          "type": "Identifier",
+          "name": "g"
+         },
+         "arguments": [
+          {
+           "type": "Identifier",
+           "name": "e"
+          }
+         ],
+         "optional": false
+        }
+       }
+      ]
+     }
+    },
+    "finalizer": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "ExpressionStatement",
+       "expression": {
+        "type": "CallExpression",
+        "callee": {
+         "type": "Identifier",
+         "name": "h"
+        },
+        "arguments": [],
+        "optional": false
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "try { f() } catch { g() }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "TryStatement",
+    "block": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "ExpressionStatement",
+       "expression": {
+        "type": "CallExpression",
+        "callee": {
+         "type": "Identifier",
+         "name": "f"
+        },
+        "arguments": [],
+        "optional": false
+       }
+      }
+     ]
+    },
+    "handler": {
+     "type": "CatchClause",
+     "param": null,
+     "body": {
+      "type": "BlockStatement",
+      "body": [
+       {
+        "type": "ExpressionStatement",
+        "expression": {
+         "type": "CallExpression",
+         "callee": {
+          "type": "Identifier",
+          "name": "g"
+         },
+         "arguments": [],
+         "optional": false
+        }
+       }
+      ]
+     }
+    },
+    "finalizer": null
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "try { f() } finally { h() }",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "TryStatement",
+    "block": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "ExpressionStatement",
+       "expression": {
+        "type": "CallExpression",
+        "callee": {
+         "type": "Identifier",
+         "name": "f"
+        },
+        "arguments": [],
+        "optional": false
+       }
+      }
+     ]
+    },
+    "handler": null,
+    "finalizer": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "ExpressionStatement",
+       "expression": {
+        "type": "CallExpression",
+        "callee": {
+         "type": "Identifier",
+         "name": "h"
+        },
+        "arguments": [],
+        "optional": false
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "throw new Error('x')",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ThrowStatement",
+    "argument": {
+     "type": "NewExpression",
+     "callee": {
+      "type": "Identifier",
+      "name": "Error"
+     },
+     "arguments": [
+      {
+       "type": "Literal",
+       "value": "x"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": ";",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "EmptyStatement"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return\nvalue",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": null
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "Identifier",
+     "name": "value"
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "a\n++b",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "Identifier",
+     "name": "a"
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "UpdateExpression",
+     "operator": "++",
+     "prefix": true,
+     "argument": {
+      "type": "Identifier",
+      "name": "b"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const xs =\n[1, 2]",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "xs"
+      },
+      "init": {
+       "type": "ArrayExpression",
+       "elements": [
+        {
+         "type": "Literal",
+         "value": 1
+        },
+        {
+         "type": "Literal",
+         "value": 2
+        }
+       ]
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": null
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "xs.forEach(x => { for (const y of x) { break } })",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "xs"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "forEach"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "ArrowFunctionExpression",
+       "id": null,
+       "expression": false,
+       "generator": false,
+       "async": false,
+       "params": [
+        {
+         "type": "Identifier",
+         "name": "x"
+        }
+       ],
+       "body": {
+        "type": "BlockStatement",
+        "body": [
+         {
+          "type": "ForOfStatement",
+          "await": false,
+          "left": {
+           "type": "VariableDeclaration",
+           "declarations": [
+            {
+             "type": "VariableDeclarator",
+             "id": {
+              "type": "Identifier",
+              "name": "y"
+             },
+             "init": null
+            }
+           ],
+           "kind": "const"
+          },
+          "right": {
+           "type": "Identifier",
+           "name": "x"
+          },
+          "body": {
+           "type": "BlockStatement",
+           "body": [
+            {
+             "type": "BreakStatement",
+             "label": null
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let x = ",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return )",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "let let = 1",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const c",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "let a; let a",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const f = x => { let x }",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "try {} catch (e) { let e }",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "1++",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "a + = b",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "break",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "xs.forEach(x => { break })",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "throw\nx",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return 'unterminated",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return `unterminated",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "/* unterminated",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return 010",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return 1_",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return 1__0",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return 3in x",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return a ?? b || c",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return a || b ?? c",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return -2 ** 2",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "let eval = 1",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const f = (a, a) => 1",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return new a?.b()",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "a?.b = 1",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return '\\08'",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return '\\1'",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "x = 1 = 2",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "({a}) = 1",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "for (let i, j of x) {}",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "if (a) let b = 1",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return a.#b",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "try {}",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return a b",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "let x = 1 let y = 2",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return { a: 1 b: 2 }",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return [1 2]",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return f(1 2)",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return `${a`",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return 1.toString()",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "var x = 1",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "function f() {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "class A {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "switch (a) {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "do {} while (a)",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return this",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "delete a.b",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return void 0",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return a, b",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "lbl: for (;;) {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "for (k in o) {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "for (const k in o) {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return /re/",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return 10n",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return a & b",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "a |= 1",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return ~a",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return a << 1",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return async x => x",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "function* g() {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "let [a] = xs",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "let {a} = o",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "[a, b] = xs",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return (a = 1) => a",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return (...a) => a",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return tag`x`",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return [1, , 2]",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return { get a() { return 1 } }",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return { m() {} }",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "a\n(b)",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "a\n[0]",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "a\n`t`",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "debugger",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return import('x')",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return new.target",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "for (let i = 0, j = 0; i < 1; i++, j++) {}",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "expression",
+  "src": "rec.Amount > 1000",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "BinaryExpression",
+   "left": {
+    "type": "MemberExpression",
+    "object": {
+     "type": "Identifier",
+     "name": "rec"
+    },
+    "property": {
+     "type": "Identifier",
+     "name": "Amount"
+    },
+    "computed": false,
+    "optional": false
+   },
+   "operator": ">",
+   "right": {
+    "type": "Literal",
+    "value": 1000
+   }
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "{ Name: rec.Name, Total: rec.Amount * rate }",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "ObjectExpression",
+   "properties": [
+    {
+     "type": "Property",
+     "method": false,
+     "shorthand": false,
+     "computed": false,
+     "key": {
+      "type": "Identifier",
+      "name": "Name"
+     },
+     "value": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "rec"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "Name"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "kind": "init"
+    },
+    {
+     "type": "Property",
+     "method": false,
+     "shorthand": false,
+     "computed": false,
+     "key": {
+      "type": "Identifier",
+      "name": "Total"
+     },
+     "value": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "MemberExpression",
+       "object": {
+        "type": "Identifier",
+        "name": "rec"
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "Amount"
+       },
+       "computed": false,
+       "optional": false
+      },
+      "operator": "*",
+      "right": {
+       "type": "Identifier",
+       "name": "rate"
+      }
+     },
+     "kind": "init"
+    }
+   ]
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "`${rec.FirstName} ${rec.LastName}`",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "TemplateLiteral",
+   "expressions": [
+    {
+     "type": "MemberExpression",
+     "object": {
+      "type": "Identifier",
+      "name": "rec"
+     },
+     "property": {
+      "type": "Identifier",
+      "name": "FirstName"
+     },
+     "computed": false,
+     "optional": false
+    },
+    {
+     "type": "MemberExpression",
+     "object": {
+      "type": "Identifier",
+      "name": "rec"
+     },
+     "property": {
+      "type": "Identifier",
+      "name": "LastName"
+     },
+     "computed": false,
+     "optional": false
+    }
+   ],
+   "quasis": [
+    {
+     "type": "TemplateElement",
+     "value": {
+      "raw": "",
+      "cooked": ""
+     },
+     "tail": false
+    },
+    {
+     "type": "TemplateElement",
+     "value": {
+      "raw": " ",
+      "cooked": " "
+     },
+     "tail": false
+    },
+    {
+     "type": "TemplateElement",
+     "value": {
+      "raw": "",
+      "cooked": ""
+     },
+     "tail": true
+    }
+   ]
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "rows.filter(r => r.ok).map(r => { const v = r.v; return v * 2 })",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "CallExpression",
+   "callee": {
+    "type": "MemberExpression",
+    "object": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Identifier",
+       "name": "rows"
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "filter"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "ArrowFunctionExpression",
+       "id": null,
+       "expression": true,
+       "generator": false,
+       "async": false,
+       "params": [
+        {
+         "type": "Identifier",
+         "name": "r"
+        }
+       ],
+       "body": {
+        "type": "MemberExpression",
+        "object": {
+         "type": "Identifier",
+         "name": "r"
+        },
+        "property": {
+         "type": "Identifier",
+         "name": "ok"
+        },
+        "computed": false,
+        "optional": false
+       }
+      }
+     ],
+     "optional": false
+    },
+    "property": {
+     "type": "Identifier",
+     "name": "map"
+    },
+    "computed": false,
+    "optional": false
+   },
+   "arguments": [
+    {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": false,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "Identifier",
+       "name": "r"
+      }
+     ],
+     "body": {
+      "type": "BlockStatement",
+      "body": [
+       {
+        "type": "VariableDeclaration",
+        "declarations": [
+         {
+          "type": "VariableDeclarator",
+          "id": {
+           "type": "Identifier",
+           "name": "v"
+          },
+          "init": {
+           "type": "MemberExpression",
+           "object": {
+            "type": "Identifier",
+            "name": "r"
+           },
+           "property": {
+            "type": "Identifier",
+            "name": "v"
+           },
+           "computed": false,
+           "optional": false
+          }
+         }
+        ],
+        "kind": "const"
+       },
+       {
+        "type": "ReturnStatement",
+        "argument": {
+         "type": "BinaryExpression",
+         "left": {
+          "type": "Identifier",
+          "name": "v"
+         },
+         "operator": "*",
+         "right": {
+          "type": "Literal",
+          "value": 2
+         }
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "optional": false
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "a ? b : c",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "ConditionalExpression",
+   "test": {
+    "type": "Identifier",
+    "name": "a"
+   },
+   "consequent": {
+    "type": "Identifier",
+    "name": "b"
+   },
+   "alternate": {
+    "type": "Identifier",
+    "name": "c"
+   }
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "  x  // comment",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "Identifier",
+   "name": "x"
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "(a)",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "Identifier",
+   "name": "a"
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "x\n(y)",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "CallExpression",
+   "callee": {
+    "type": "Identifier",
+    "name": "x"
+   },
+   "arguments": [
+    {
+     "type": "Identifier",
+     "name": "y"
+    }
+   ],
+   "optional": false
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "x = 1",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "AssignmentExpression",
+   "operator": "=",
+   "left": {
+    "type": "Identifier",
+    "name": "x"
+   },
+   "right": {
+    "type": "Literal",
+    "value": 1
+   }
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "{}",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "ObjectExpression",
+   "properties": []
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "[1, 2, 3]",
+  "error": false,
+  "reject": false,
+  "ast": {
+   "type": "ArrayExpression",
+   "elements": [
+    {
+     "type": "Literal",
+     "value": 1
+    },
+    {
+     "type": "Literal",
+     "value": 2
+    },
+    {
+     "type": "Literal",
+     "value": 3
+    }
+   ]
+  }
+ },
+ {
+  "mode": "expression",
+  "src": "let x = 1",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "expression",
+  "src": "a; b",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "expression",
+  "src": "a b",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "expression",
+  "src": "",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "expression",
+  "src": "a;",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "expression",
+  "src": "a, b",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "expression",
+  "src": "this",
+  "error": true,
+  "reject": true,
+  "ast": null
+ }
+]

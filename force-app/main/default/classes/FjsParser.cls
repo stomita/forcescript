@@ -1,0 +1,1252 @@
+/**
+ * The ForceScript parser. Statements are parsed by recursive descent, expressions by operator precedence (Pratt parsing).
+ * Syntax trees are ESTree-shaped Map<String, Object> values ('type', the ESTree properties, and 'start' and 'end'
+ * for the position).
+ * There are two modes: program mode (the whole source is a function body) and expression mode (the whole source is
+ * a single expression).
+ */
+public with sharing class FjsParser {
+    public static final Integer MAX_DEPTH = 100;
+
+    private static final Set<String> RESERVED = new Set<String>{
+        'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do',
+        'else', 'enum', 'export', 'extends', 'false', 'finally', 'for', 'function', 'if', 'import', 'in',
+        'instanceof', 'new', 'null', 'return', 'super', 'switch', 'this', 'throw', 'true', 'try', 'typeof',
+        'var', 'void', 'while', 'with', 'yield', 'let', 'static', 'implements', 'interface', 'package',
+        'private', 'protected', 'public', 'await'
+    };
+
+    private static final Set<String> ASSIGN_OPS = new Set<String>{
+        '=', '+=', '-=', '*=', '/=', '%=', '**=', '??=', '||=', '&&='
+    };
+    private static final Set<String> BITWISE_ASSIGN_OPS = new Set<String>{ '&=', '|=', '^=', '<<=', '>>=', '>>>=' };
+    private static final Set<String> BITWISE_OPS = new Set<String>{ '&', '|', '^', '<<', '>>', '>>>' };
+
+    private static final Map<String, Integer> BIN_PREC = new Map<String, Integer>{
+        '??' => 1, '||' => 2, '&&' => 3,
+        '==' => 6, '!=' => 6, '===' => 6, '!==' => 6,
+        '<' => 7, '>' => 7, '<=' => 7, '>=' => 7, 'instanceof' => 7, 'in' => 7,
+        '+' => 9, '-' => 9, '*' => 10, '/' => 10, '%' => 10, '**' => 11
+    };
+
+    private static final Map<String, String> UNSUPPORTED_STATEMENTS = new Map<String, String>{
+        'var' => 'var is not supported (use let or const)',
+        'function' => 'function is not supported (use an arrow function)',
+        'class' => 'class is not supported',
+        'switch' => 'switch is not supported (use if)',
+        'do' => 'do...while is not supported (use while)',
+        'with' => 'with is not supported',
+        'debugger' => 'debugger is not supported',
+        'import' => 'import is not supported',
+        'export' => 'export is not supported'
+    };
+
+    private FjsLexer lexer;
+    private List<FjsLexer.Token> toks;
+    private Integer p = 0;
+    private Integer lastEnd = 0;
+    private Integer depth = 0;
+    // Nesting depth inside brackets and the like in the current statement. Only at 0 are ( and [ after a line break a syntax error
+    private Integer nest = 0;
+    private Integer loopDepth = 0;
+    private List<Set<String>> scopes = new List<Set<String>>();
+
+    private FjsParser(String source) {
+        lexer = new FjsLexer(source);
+        toks = lexer.tokens;
+    }
+
+    /** Program mode. Parses the whole source as a function body and returns a Program node. */
+    public static Map<String, Object> parseProgram(String source) {
+        FjsParser ps = new FjsParser(source);
+        ps.pushScope();
+        List<Object> body = ps.parseStatementList(false);
+        ps.popScope();
+        return new Map<String, Object>{ 'type' => 'Program', 'body' => body, 'start' => 0, 'end' => ps.lastEnd };
+    }
+
+    /** Expression mode. Parses the whole source as a single expression and returns that expression's node. */
+    public static Map<String, Object> parseExpression(String source) {
+        FjsParser ps = new FjsParser(source);
+        if (ps.cur().kind == FjsLexer.EOF) {
+            throw ps.fail('Expected an expression');
+        }
+        // Expression mode has no statement separators, so ( and [ after a line break continue the expression, as in ECMAScript
+        ps.nest = 1;
+        Map<String, Object> e = ps.parseExpr();
+        if (ps.cur().kind != FjsLexer.EOF) {
+            throw ps.fail('Unexpected content after the expression (expression mode allows a single expression only)');
+        }
+        return e;
+    }
+
+    // ---- Token operations ----
+
+    private FjsLexer.Token cur() {
+        return toks[p];
+    }
+
+    private FjsLexer.Token peekAt(Integer k) {
+        Integer i = p + k;
+        return i < toks.size() ? toks[i] : toks[toks.size() - 1];
+    }
+
+    private FjsLexer.Token advance() {
+        FjsLexer.Token t = toks[p];
+        if (p < toks.size() - 1) {
+            p++;
+        }
+        lastEnd = t.endPos;
+        return t;
+    }
+
+    private Boolean isP(String v) {
+        FjsLexer.Token t = toks[p];
+        return t.kind == FjsLexer.PUNCT && t.text.equals(v);
+    }
+
+    private Boolean isPAt(Integer k, String v) {
+        FjsLexer.Token t = peekAt(k);
+        return t.kind == FjsLexer.PUNCT && t.text.equals(v);
+    }
+
+    private Boolean isName(String v) {
+        FjsLexer.Token t = toks[p];
+        return t.kind == FjsLexer.NAME && t.text.equals(v);
+    }
+
+    private void expectP(String v) {
+        if (!isP(v)) {
+            throw fail('Expected "' + v + '"');
+        }
+        advance();
+    }
+
+    private FjsException fail(String message) {
+        FjsLexer.Token t = cur();
+        if (t.kind == FjsLexer.EOF) {
+            return failAt(message + ' (the source ends unexpectedly)', t.startPos);
+        }
+        return failAt(message, t.startPos);
+    }
+
+    private FjsException failAt(String message, Integer offset) {
+        List<Integer> lc = lexer.lineCol(offset);
+        return FjsException.syntaxError(message, lc[0], lc[1]);
+    }
+
+    private void enter() {
+        depth++;
+        if (depth > MAX_DEPTH) {
+            throw fail('Nested too deeply (the limit is ' + MAX_DEPTH + ')');
+        }
+    }
+
+    private void leave() {
+        depth--;
+    }
+
+    // ---- Nodes ----
+
+    private static Map<String, Object> node(String kind, Integer startPos) {
+        return new Map<String, Object>{ 'type' => kind, 'start' => startPos };
+    }
+
+    private Map<String, Object> finish(Map<String, Object> nd) {
+        nd.put('end', lastEnd);
+        return nd;
+    }
+
+    private static Integer startOf(Map<String, Object> nd) {
+        return (Integer) nd.get('start');
+    }
+
+    private static String typeOf(Map<String, Object> nd) {
+        return (String) nd.get('type');
+    }
+
+    private static Boolean isParen(Map<String, Object> nd) {
+        return nd.get('__paren') == true;
+    }
+
+    // ---- Scopes (finding duplicate declarations in the same scope) ----
+
+    private void pushScope() {
+        scopes.add(new Set<String>());
+    }
+
+    private void popScope() {
+        scopes.remove(scopes.size() - 1);
+    }
+
+    private void declare(String name, Integer offset) {
+        Set<String> top = scopes[scopes.size() - 1];
+        if (top.contains(name)) {
+            throw failAt('"' + name + '" is already declared', offset);
+        }
+        top.add(name);
+    }
+
+    // ---- Statements ----
+
+    private List<Object> parseStatementList(Boolean inBlock) {
+        List<Object> body = new List<Object>();
+        while (true) {
+            if (inBlock && isP('}')) {
+                break;
+            }
+            if (cur().kind == FjsLexer.EOF) {
+                if (inBlock) {
+                    throw fail('Expected "}"');
+                }
+                break;
+            }
+            body.add(parseStatement(true));
+        }
+        return body;
+    }
+
+    private void consumeSemicolon() {
+        if (isP(';')) {
+            advance();
+            return;
+        }
+        if (isP('}') || cur().kind == FjsLexer.EOF || cur().nlBefore) {
+            return;
+        }
+        throw fail('Expected a statement separator (a semicolon or a line break)');
+    }
+
+    private Map<String, Object> parseStatement(Boolean allowDeclaration) {
+        enter();
+        nest = 0;
+        Map<String, Object> result = parseStatementInner(allowDeclaration);
+        leave();
+        return result;
+    }
+
+    private Map<String, Object> parseStatementInner(Boolean allowDeclaration) {
+        FjsLexer.Token t = cur();
+        if (t.kind == FjsLexer.PUNCT) {
+            if (t.text.equals('{')) {
+                return parseBlock();
+            }
+            if (t.text.equals(';')) {
+                Map<String, Object> e = node('EmptyStatement', t.startPos);
+                advance();
+                return finish(e);
+            }
+        }
+        if (t.kind == FjsLexer.NAME) {
+            String w = t.text;
+            if (UNSUPPORTED_STATEMENTS.containsKey(w)) {
+                throw fail(UNSUPPORTED_STATEMENTS.get(w));
+            }
+            if (w.equals('let') || w.equals('const')) {
+                if (!allowDeclaration) {
+                    throw fail('A declaration is not allowed here (wrap it in a block { })');
+                }
+                Map<String, Object> decl = parseVariableDeclaration();
+                consumeSemicolon();
+                return finish(decl);
+            }
+            if (w.equals('if')) {
+                return parseIf();
+            }
+            if (w.equals('while')) {
+                return parseWhile();
+            }
+            if (w.equals('for')) {
+                return parseFor();
+            }
+            if (w.equals('return')) {
+                return parseReturn();
+            }
+            if (w.equals('break') || w.equals('continue')) {
+                return parseBreakContinue(w);
+            }
+            if (w.equals('throw')) {
+                return parseThrow();
+            }
+            if (w.equals('try')) {
+                return parseTry();
+            }
+            if (!RESERVED.contains(w) && isPAt(1, ':')) {
+                throw fail('Labeled statements are not supported');
+            }
+        }
+        Map<String, Object> st = node('ExpressionStatement', t.startPos);
+        st.put('expression', parseExpr());
+        consumeSemicolon();
+        return finish(st);
+    }
+
+    private Map<String, Object> parseBlock() {
+        pushScope();
+        Map<String, Object> b = parseBlockInScope();
+        popScope();
+        return b;
+    }
+
+    /** Reads { ... } in the current scope (so that lambda bodies and catch bodies share the scope of their parameters). */
+    private Map<String, Object> parseBlockInScope() {
+        Map<String, Object> b = node('BlockStatement', cur().startPos);
+        expectP('{');
+        b.put('body', parseStatementList(true));
+        expectP('}');
+        return finish(b);
+    }
+
+    private Map<String, Object> parseVariableDeclaration() {
+        FjsLexer.Token kw = advance();
+        Map<String, Object> decl = node('VariableDeclaration', kw.startPos);
+        decl.put('kind', kw.text);
+        List<Object> ds = new List<Object>();
+        while (true) {
+            if (isP('[') || isP('{')) {
+                throw fail('Destructuring assignment is not supported');
+            }
+            Map<String, Object> d = node('VariableDeclarator', cur().startPos);
+            Map<String, Object> id = parseBindingIdentifier();
+            declare((String) id.get('name'), startOf(id));
+            d.put('id', id);
+            parseDeclaratorInit(d, kw.text);
+            ds.add(finish(d));
+            if (isP(',')) {
+                advance();
+                continue;
+            }
+            break;
+        }
+        decl.put('declarations', ds);
+        return decl;
+    }
+
+    private void parseDeclaratorInit(Map<String, Object> d, String kind) {
+        if (isP('=')) {
+            advance();
+            d.put('init', parseAssignment());
+        } else {
+            if (kind.equals('const')) {
+                throw fail('const needs an initial value');
+            }
+            d.put('init', null);
+        }
+    }
+
+    private Map<String, Object> parseBindingIdentifier() {
+        FjsLexer.Token t = cur();
+        if (t.kind != FjsLexer.NAME) {
+            throw fail('Expected a name');
+        }
+        if (RESERVED.contains(t.text)) {
+            throw fail('"' + t.text + '" is a reserved word and cannot be used as a name');
+        }
+        if (t.text.equals('eval') || t.text.equals('arguments')) {
+            throw fail('"' + t.text + '" cannot be used as a name');
+        }
+        Map<String, Object> id = node('Identifier', t.startPos);
+        id.put('name', t.text);
+        advance();
+        return finish(id);
+    }
+
+    private Map<String, Object> parseParenExpression() {
+        expectP('(');
+        nest++;
+        Map<String, Object> e = parseExpr();
+        nest--;
+        expectP(')');
+        return e;
+    }
+
+    private Map<String, Object> parseIf() {
+        Map<String, Object> st = node('IfStatement', advance().startPos);
+        st.put('test', parseParenExpression());
+        st.put('consequent', parseStatement(false));
+        if (isName('else')) {
+            advance();
+            st.put('alternate', parseStatement(false));
+        } else {
+            st.put('alternate', null);
+        }
+        return finish(st);
+    }
+
+    private Map<String, Object> parseLoopBody() {
+        loopDepth++;
+        Map<String, Object> body = parseStatement(false);
+        loopDepth--;
+        return body;
+    }
+
+    private Map<String, Object> parseWhile() {
+        Map<String, Object> st = node('WhileStatement', advance().startPos);
+        st.put('test', parseParenExpression());
+        st.put('body', parseLoopBody());
+        return finish(st);
+    }
+
+    private Map<String, Object> parseFor() {
+        Integer startPos = advance().startPos;
+        if (isName('await')) {
+            throw fail('for await is not supported');
+        }
+        expectP('(');
+        nest++;
+        pushScope();
+        Map<String, Object> result;
+        if (isName('let') || isName('const')) {
+            FjsLexer.Token kw = advance();
+            Map<String, Object> decl = node('VariableDeclaration', kw.startPos);
+            decl.put('kind', kw.text);
+            Map<String, Object> d = node('VariableDeclarator', cur().startPos);
+            Map<String, Object> binding;
+            if (isP('[')) {
+                binding = parseArrayPattern();
+            } else if (isP('{')) {
+                throw fail('Destructuring assignment is not supported');
+            } else {
+                binding = parseBindingIdentifier();
+                declare((String) binding.get('name'), startOf(binding));
+            }
+            d.put('id', binding);
+            if (isName('of')) {
+                advance();
+                d.put('init', null);
+                decl.put('declarations', new List<Object>{ finish(d) });
+                finish(decl);
+                decl.put('end', d.get('end'));
+                result = finishForOf(startPos, decl);
+            } else if (isName('in')) {
+                throw fail('for...in is not supported (use Object.keys or the like)');
+            } else {
+                if (typeOf(binding).equals('ArrayPattern')) {
+                    throw fail('Destructuring assignment is not supported (only for for...of variables)');
+                }
+                List<Object> ds = new List<Object>();
+                parseDeclaratorInit(d, kw.text);
+                ds.add(finish(d));
+                while (isP(',')) {
+                    advance();
+                    Map<String, Object> d2 = node('VariableDeclarator', cur().startPos);
+                    Map<String, Object> id2 = parseBindingIdentifier();
+                    declare((String) id2.get('name'), startOf(id2));
+                    d2.put('id', id2);
+                    parseDeclaratorInit(d2, kw.text);
+                    ds.add(finish(d2));
+                }
+                decl.put('declarations', ds);
+                result = finishForClassic(startPos, finish(decl));
+            }
+        } else if (isP(';')) {
+            result = finishForClassic(startPos, null);
+        } else {
+            Integer initStart = cur().startPos;
+            Map<String, Object> init = parseExpr();
+            if (isName('of')) {
+                advance();
+                checkAssignTarget(init, initStart);
+                result = finishForOf(startPos, init);
+            } else if (isP(')') && typeOf(init).equals('BinaryExpression') && 'in'.equals(init.get('operator'))) {
+                throw failAt('for...in is not supported (use Object.keys or the like)', initStart);
+            } else {
+                result = finishForClassic(startPos, init);
+            }
+        }
+        popScope();
+        return result;
+    }
+
+    private Map<String, Object> parseArrayPattern() {
+        Map<String, Object> pat = node('ArrayPattern', cur().startPos);
+        expectP('[');
+        List<Object> elements = new List<Object>();
+        while (!isP(']')) {
+            if (isP(',')) {
+                throw fail('Holes in destructuring are not supported');
+            }
+            if (isP('...') || isP('[') || isP('{')) {
+                throw fail('Destructuring in for...of only supports a list of names ([k, v])');
+            }
+            Map<String, Object> id = parseBindingIdentifier();
+            declare((String) id.get('name'), startOf(id));
+            if (isP('=')) {
+                throw fail('Default values in destructuring are not supported');
+            }
+            elements.add(id);
+            if (isP(',')) {
+                advance();
+            } else {
+                break;
+            }
+        }
+        expectP(']');
+        pat.put('elements', elements);
+        return finish(pat);
+    }
+
+    private Map<String, Object> finishForOf(Integer startPos, Map<String, Object> left) {
+        Map<String, Object> st = node('ForOfStatement', startPos);
+        st.put('await', false);
+        st.put('left', left);
+        st.put('right', parseAssignment());
+        nest--;
+        expectP(')');
+        st.put('body', parseLoopBody());
+        return finish(st);
+    }
+
+    private Map<String, Object> finishForClassic(Integer startPos, Map<String, Object> init) {
+        Map<String, Object> st = node('ForStatement', startPos);
+        st.put('init', init);
+        expectP(';');
+        st.put('test', isP(';') ? null : parseExpr());
+        expectP(';');
+        st.put('update', isP(')') ? null : parseExpr());
+        nest--;
+        expectP(')');
+        st.put('body', parseLoopBody());
+        return finish(st);
+    }
+
+    private Map<String, Object> parseReturn() {
+        Map<String, Object> st = node('ReturnStatement', advance().startPos);
+        if (isP(';') || isP('}') || cur().kind == FjsLexer.EOF || cur().nlBefore) {
+            st.put('argument', null);
+        } else {
+            st.put('argument', parseExpr());
+        }
+        consumeSemicolon();
+        return finish(st);
+    }
+
+    private Map<String, Object> parseBreakContinue(String w) {
+        FjsLexer.Token kw = advance();
+        Map<String, Object> st = node(w.equals('break') ? 'BreakStatement' : 'ContinueStatement', kw.startPos);
+        if (cur().kind == FjsLexer.NAME && !cur().nlBefore) {
+            throw fail('Labeled ' + w + ' is not supported');
+        }
+        if (loopDepth == 0) {
+            throw failAt(w + ' can only be used inside a loop', kw.startPos);
+        }
+        st.put('label', null);
+        consumeSemicolon();
+        return finish(st);
+    }
+
+    private Map<String, Object> parseThrow() {
+        FjsLexer.Token kw = advance();
+        Map<String, Object> st = node('ThrowStatement', kw.startPos);
+        if (cur().nlBefore || cur().kind == FjsLexer.EOF) {
+            throw fail('A line break is not allowed right after throw');
+        }
+        st.put('argument', parseExpr());
+        consumeSemicolon();
+        return finish(st);
+    }
+
+    private Map<String, Object> parseTry() {
+        Map<String, Object> st = node('TryStatement', advance().startPos);
+        st.put('block', parseBlock());
+        Map<String, Object> handler = null;
+        if (isName('catch')) {
+            handler = node('CatchClause', advance().startPos);
+            pushScope();
+            if (isP('(')) {
+                advance();
+                if (isP('[') || isP('{')) {
+                    throw fail('Destructuring assignment is not supported');
+                }
+                Map<String, Object> param = parseBindingIdentifier();
+                declare((String) param.get('name'), startOf(param));
+                handler.put('param', param);
+                expectP(')');
+            } else {
+                handler.put('param', null);
+            }
+            handler.put('body', parseBlockInScope());
+            popScope();
+            finish(handler);
+        }
+        st.put('handler', handler);
+        Map<String, Object> finalizer = null;
+        if (isName('finally')) {
+            advance();
+            finalizer = parseBlock();
+        }
+        st.put('finalizer', finalizer);
+        if (handler == null && finalizer == null) {
+            throw fail('try needs catch or finally');
+        }
+        return finish(st);
+    }
+
+    // ---- Expressions ----
+
+    /** An expression without the comma operator (ForceScript does not support the comma operator). */
+    private Map<String, Object> parseExpr() {
+        Map<String, Object> e = parseAssignment();
+        if (isP(',')) {
+            throw fail('The comma operator is not supported');
+        }
+        return e;
+    }
+
+    private Boolean isArrowAhead() {
+        // p points at (. If the matching ) is followed by => with no line break before it, this is an arrow function
+        Integer level = 0;
+        for (Integer i = p; i < toks.size(); i++) {
+            FjsLexer.Token t = toks[i];
+            if (t.kind == FjsLexer.EOF) {
+                return false;
+            }
+            if (t.kind == FjsLexer.PUNCT) {
+                if (t.text.equals('(')) {
+                    level++;
+                } else if (t.text.equals(')')) {
+                    level--;
+                    if (level == 0) {
+                        FjsLexer.Token nx = i + 1 < toks.size() ? toks[i + 1] : t;
+                        return nx.kind == FjsLexer.PUNCT && nx.text.equals('=>') && !nx.nlBefore;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private Map<String, Object> parseAssignment() {
+        enter();
+        FjsLexer.Token t = cur();
+        Map<String, Object> result;
+        if (t.kind == FjsLexer.NAME && t.text.equals('async') && !peekAt(1).nlBefore &&
+            ((peekAt(1).kind == FjsLexer.NAME && isPAt(2, '=>')) || isPAt(1, '(') && arrowAheadFrom(p + 1))) {
+            throw fail('async is not supported');
+        }
+        if (t.kind == FjsLexer.NAME && isPAt(1, '=>') && !peekAt(1).nlBefore) {
+            Map<String, Object> param = parseBindingIdentifier();
+            result = parseArrowRest(t.startPos, new List<Object>{ param });
+        } else if (isP('(') && isArrowAhead()) {
+            result = parseArrowWithParens();
+        } else {
+            Integer startPos = t.startPos;
+            Map<String, Object> left = parseConditional();
+            FjsLexer.Token op = cur();
+            if (op.kind == FjsLexer.PUNCT && BITWISE_ASSIGN_OPS.contains(op.text)) {
+                throw fail('Bitwise operators are not supported');
+            }
+            if (op.kind == FjsLexer.PUNCT && ASSIGN_OPS.contains(op.text)) {
+                if (op.text.equals('=') && !isParen(left) &&
+                    (typeOf(left).equals('ArrayExpression') || typeOf(left).equals('ObjectExpression'))) {
+                    throw failAt('Destructuring assignment is not supported', startPos);
+                }
+                checkAssignTarget(left, startPos);
+                advance();
+                Map<String, Object> a = node('AssignmentExpression', startOf(left));
+                a.put('operator', op.text);
+                a.put('left', left);
+                a.put('right', parseAssignment());
+                result = finish(a);
+            } else {
+                result = left;
+            }
+        }
+        leave();
+        return result;
+    }
+
+    private Boolean arrowAheadFrom(Integer index) {
+        Integer saved = p;
+        p = index;
+        Boolean r = isArrowAhead();
+        p = saved;
+        return r;
+    }
+
+    private void checkAssignTarget(Map<String, Object> target, Integer offset) {
+        String k = typeOf(target);
+        if (k.equals('Identifier')) {
+            String name = (String) target.get('name');
+            if (name.equals('eval') || name.equals('arguments')) {
+                throw failAt('Cannot assign to "' + name + '"', offset);
+            }
+            return;
+        }
+        if (k.equals('MemberExpression')) {
+            return;
+        }
+        if (k.equals('ChainExpression')) {
+            throw failAt('Cannot assign to an optional chain (?.)', offset);
+        }
+        throw failAt('Invalid assignment target', offset);
+    }
+
+    private Map<String, Object> parseArrowWithParens() {
+        Integer startPos = cur().startPos;
+        expectP('(');
+        List<Object> params = new List<Object>();
+        Set<String> seen = new Set<String>();
+        while (!isP(')')) {
+            if (isP('...')) {
+                throw fail('Rest parameters (...) are not supported');
+            }
+            if (isP('[') || isP('{')) {
+                throw fail('Destructuring parameters are not supported');
+            }
+            Map<String, Object> id = parseBindingIdentifier();
+            String name = (String) id.get('name');
+            if (seen.contains(name)) {
+                throw failAt('Duplicate parameter "' + name + '"', startOf(id));
+            }
+            seen.add(name);
+            if (isP('=')) {
+                throw fail('Default parameter values are not supported');
+            }
+            params.add(id);
+            if (isP(',')) {
+                advance();
+            } else {
+                break;
+            }
+        }
+        expectP(')');
+        return parseArrowRest(startPos, params);
+    }
+
+    private Map<String, Object> parseArrowRest(Integer startPos, List<Object> params) {
+        expectP('=>');
+        Map<String, Object> fn = node('ArrowFunctionExpression', startPos);
+        fn.put('id', null);
+        fn.put('generator', false);
+        fn.put('async', false);
+        fn.put('params', params);
+        pushScope();
+        for (Object o : params) {
+            Map<String, Object> id = (Map<String, Object>) o;
+            declare((String) id.get('name'), startOf(id));
+        }
+        Integer savedLoop = loopDepth;
+        Integer savedNest = nest;
+        loopDepth = 0;
+        if (isP('{')) {
+            fn.put('expression', false);
+            fn.put('body', parseBlockInScope());
+        } else {
+            fn.put('expression', true);
+            fn.put('body', parseAssignment());
+        }
+        loopDepth = savedLoop;
+        nest = savedNest;
+        popScope();
+        return finish(fn);
+    }
+
+    private Map<String, Object> parseConditional() {
+        Map<String, Object> test = parseBinary(0);
+        if (!isP('?')) {
+            return test;
+        }
+        advance();
+        Map<String, Object> c = node('ConditionalExpression', startOf(test));
+        c.put('test', test);
+        nest++;
+        c.put('consequent', parseAssignment());
+        nest--;
+        expectP(':');
+        c.put('alternate', parseAssignment());
+        return finish(c);
+    }
+
+    private String binaryOperator() {
+        FjsLexer.Token t = cur();
+        if (t.kind == FjsLexer.PUNCT) {
+            if (BITWISE_OPS.contains(t.text)) {
+                throw fail('Bitwise operators are not supported');
+            }
+            return BIN_PREC.containsKey(t.text) ? t.text : null;
+        }
+        if (t.kind == FjsLexer.NAME && (t.text.equals('in') || t.text.equals('instanceof'))) {
+            return t.text;
+        }
+        return null;
+    }
+
+    private static Boolean isLogical(Map<String, Object> nd, Set<String> ops) {
+        return typeOf(nd).equals('LogicalExpression') && !isParen(nd) && ops.contains((String) nd.get('operator'));
+    }
+
+    private Map<String, Object> parseBinary(Integer minPrec) {
+        Map<String, Object> left = parseUnary();
+        while (true) {
+            String op = binaryOperator();
+            if (op == null) {
+                break;
+            }
+            Integer prec = BIN_PREC.get(op);
+            if (prec <= minPrec) {
+                break;
+            }
+            Integer opPos = cur().startPos;
+            if (op.equals('**') && typeOf(left).equals('UnaryExpression') && !isParen(left)) {
+                throw failAt('** cannot directly follow a unary operator (use parentheses)', opPos);
+            }
+            if (op.equals('??') && isLogical(left, new Set<String>{ '||', '&&' })) {
+                throw failAt('Wrap in parentheses when mixing ?? with || or &&', opPos);
+            }
+            if ((op.equals('||') || op.equals('&&')) && isLogical(left, new Set<String>{ '??' })) {
+                throw failAt('Wrap in parentheses when mixing ?? with || or &&', opPos);
+            }
+            advance();
+            enter();
+            Map<String, Object> right = parseBinary(op.equals('**') ? prec - 1 : prec);
+            leave();
+            if (op.equals('??') && isLogical(right, new Set<String>{ '||', '&&' })) {
+                throw failAt('Wrap in parentheses when mixing ?? with || or &&', opPos);
+            }
+            Boolean logical = op.equals('||') || op.equals('&&') || op.equals('??');
+            Map<String, Object> b = node(logical ? 'LogicalExpression' : 'BinaryExpression', startOf(left));
+            b.put('left', left);
+            b.put('operator', op);
+            b.put('right', right);
+            left = finish(b);
+        }
+        return left;
+    }
+
+    private Map<String, Object> parseUnary() {
+        FjsLexer.Token t = cur();
+        if (t.kind == FjsLexer.PUNCT) {
+            if (t.text.equals('!') || t.text.equals('-') || t.text.equals('+')) {
+                return parseUnaryOperator(t);
+            }
+            if (t.text.equals('~')) {
+                throw fail('Bitwise operators are not supported');
+            }
+            if (t.text.equals('++') || t.text.equals('--')) {
+                advance();
+                enter();
+                Integer argStart = cur().startPos;
+                Map<String, Object> arg = parseUnary();
+                leave();
+                checkAssignTarget(arg, argStart);
+                Map<String, Object> u = node('UpdateExpression', t.startPos);
+                u.put('operator', t.text);
+                u.put('prefix', true);
+                u.put('argument', arg);
+                return finish(u);
+            }
+        } else if (t.kind == FjsLexer.NAME) {
+            if (t.text.equals('typeof')) {
+                return parseUnaryOperator(t);
+            }
+            if (t.text.equals('delete')) {
+                throw fail('delete is not supported');
+            }
+            if (t.text.equals('void')) {
+                throw fail('void is not supported');
+            }
+            if (t.text.equals('await')) {
+                throw fail('await is not supported');
+            }
+        }
+        return parsePostfix();
+    }
+
+    private Map<String, Object> parseUnaryOperator(FjsLexer.Token t) {
+        advance();
+        enter();
+        Map<String, Object> arg = parseUnary();
+        leave();
+        Map<String, Object> u = node('UnaryExpression', t.startPos);
+        u.put('operator', t.text);
+        u.put('prefix', true);
+        u.put('argument', arg);
+        return finish(u);
+    }
+
+    private Map<String, Object> parsePostfix() {
+        Integer startPos = cur().startPos;
+        Map<String, Object> e = parseLeftHandSide();
+        if ((isP('++') || isP('--')) && !cur().nlBefore) {
+            checkAssignTarget(e, startPos);
+            FjsLexer.Token op = advance();
+            Map<String, Object> u = node('UpdateExpression', startOf(e));
+            u.put('operator', op.text);
+            u.put('prefix', false);
+            u.put('argument', e);
+            return finish(u);
+        }
+        return e;
+    }
+
+    private Map<String, Object> parseLeftHandSide() {
+        Integer startPos = cur().startPos;
+        Map<String, Object> e = isName('new') ? parseNew() : parsePrimary();
+        return parseChain(e, startPos, true);
+    }
+
+    private Map<String, Object> parseNew() {
+        Integer startPos = advance().startPos;
+        if (isP('.')) {
+            throw fail('new.target is not supported');
+        }
+        Integer calleeStart = cur().startPos;
+        Map<String, Object> callee = isName('new') ? parseNew() : parsePrimary();
+        callee = parseChain(callee, calleeStart, false);
+        if (typeOf(callee).equals('ChainExpression')) {
+            throw failAt('An optional chain (?.) cannot follow new', calleeStart);
+        }
+        Map<String, Object> nw = node('NewExpression', startPos);
+        nw.put('callee', callee);
+        nw.put('arguments', isP('(') ? parseArguments() : new List<Object>());
+        return finish(nw);
+    }
+
+    private Map<String, Object> parseChain(Map<String, Object> e, Integer startPos, Boolean allowCall) {
+        Boolean chained = false;
+        while (true) {
+            FjsLexer.Token t = cur();
+            if (t.kind == FjsLexer.TEMPLATE && t.head) {
+                if (t.nlBefore && nest == 0) {
+                    throw fail('When a line after a line break starts with a template literal, put a semicolon at the end of the previous line');
+                }
+                throw fail('Tagged template literals are not supported');
+            }
+            if (t.kind != FjsLexer.PUNCT) {
+                break;
+            }
+            if (t.text.equals('.')) {
+                advance();
+                e = member(e, startPos, parsePropertyName(), false, false);
+            } else if (t.text.equals('?.')) {
+                if (!allowCall) {
+                    throw fail('An optional chain (?.) cannot follow new');
+                }
+                advance();
+                chained = true;
+                if (isP('(')) {
+                    e = call(e, startPos, parseArguments(), true);
+                } else if (isP('[')) {
+                    advance();
+                    nest++;
+                    Map<String, Object> prop = parseExpr();
+                    nest--;
+                    expectP(']');
+                    e = member(e, startPos, prop, true, true);
+                } else if (cur().kind == FjsLexer.TEMPLATE) {
+                    throw fail('Tagged template literals are not supported');
+                } else {
+                    e = member(e, startPos, parsePropertyName(), false, true);
+                }
+            } else if (t.text.equals('[')) {
+                if (t.nlBefore && nest == 0) {
+                    throw fail('When a line after a line break starts with [, put a semicolon at the end of the previous line');
+                }
+                advance();
+                nest++;
+                Map<String, Object> prop = parseExpr();
+                nest--;
+                expectP(']');
+                e = member(e, startPos, prop, true, false);
+            } else if (t.text.equals('(')) {
+                if (!allowCall) {
+                    break;
+                }
+                if (t.nlBefore && nest == 0) {
+                    throw fail('When a line after a line break starts with (, put a semicolon at the end of the previous line');
+                }
+                e = call(e, startPos, parseArguments(), false);
+            } else {
+                break;
+            }
+        }
+        if (chained) {
+            Map<String, Object> ch = node('ChainExpression', startPos);
+            ch.put('expression', e);
+            e = finish(ch);
+        }
+        return e;
+    }
+
+    private Map<String, Object> member(Map<String, Object> obj, Integer startPos, Map<String, Object> prop, Boolean computed, Boolean optional) {
+        Map<String, Object> m = node('MemberExpression', startPos);
+        m.put('object', obj);
+        m.put('property', prop);
+        m.put('computed', computed);
+        m.put('optional', optional);
+        return finish(m);
+    }
+
+    private Map<String, Object> call(Map<String, Object> callee, Integer startPos, List<Object> args, Boolean optional) {
+        Map<String, Object> c = node('CallExpression', startPos);
+        c.put('callee', callee);
+        c.put('arguments', args);
+        c.put('optional', optional);
+        return finish(c);
+    }
+
+    /** A name after a dot (reserved words are allowed). */
+    private Map<String, Object> parsePropertyName() {
+        FjsLexer.Token t = cur();
+        if (t.kind == FjsLexer.PUNCT && t.text.equals('#')) {
+            throw fail('Private names (#) are not supported');
+        }
+        if (t.kind != FjsLexer.NAME) {
+            throw fail('Expected a property name');
+        }
+        Map<String, Object> id = node('Identifier', t.startPos);
+        id.put('name', t.text);
+        advance();
+        return finish(id);
+    }
+
+    private List<Object> parseArguments() {
+        expectP('(');
+        nest++;
+        List<Object> args = new List<Object>();
+        while (!isP(')')) {
+            args.add(parseElement());
+            if (isP(',')) {
+                advance();
+            } else {
+                break;
+            }
+        }
+        nest--;
+        expectP(')');
+        return args;
+    }
+
+    /** Array elements and call arguments (including spread). */
+    private Map<String, Object> parseElement() {
+        if (isP('...')) {
+            Map<String, Object> s = node('SpreadElement', advance().startPos);
+            s.put('argument', parseAssignment());
+            return finish(s);
+        }
+        return parseAssignment();
+    }
+
+    private Map<String, Object> parsePrimary() {
+        FjsLexer.Token t = cur();
+        if (t.kind == FjsLexer.NAME) {
+            String w = t.text;
+            if (w.equals('true') || w.equals('false') || w.equals('null')) {
+                Map<String, Object> lit = node('Literal', t.startPos);
+                lit.put('value', w.equals('null') ? null : (Object) w.equals('true'));
+                lit.put('raw', w);
+                advance();
+                return finish(lit);
+            }
+            if (w.equals('this')) {
+                throw fail('this is not supported');
+            }
+            if (w.equals('function')) {
+                throw fail('function is not supported (use an arrow function)');
+            }
+            if (w.equals('class')) {
+                throw fail('class is not supported');
+            }
+            if (w.equals('super') || w.equals('import')) {
+                throw fail(w + ' is not supported');
+            }
+            if (RESERVED.contains(w)) {
+                throw fail('"' + w + '" is a reserved word and is not allowed here');
+            }
+            Map<String, Object> id = node('Identifier', t.startPos);
+            id.put('name', w);
+            advance();
+            return finish(id);
+        }
+        if (t.kind == FjsLexer.NUM) {
+            Map<String, Object> lit = node('Literal', t.startPos);
+            lit.put('value', t.num);
+            lit.put('raw', t.text);
+            advance();
+            return finish(lit);
+        }
+        if (t.kind == FjsLexer.STR) {
+            Map<String, Object> lit = node('Literal', t.startPos);
+            lit.put('value', t.text);
+            advance();
+            return finish(lit);
+        }
+        if (t.kind == FjsLexer.TEMPLATE) {
+            if (!t.head) {
+                throw fail('Unexpected }');
+            }
+            return parseTemplate();
+        }
+        if (t.kind == FjsLexer.PUNCT) {
+            String s = t.text;
+            if (s.equals('(')) {
+                advance();
+                nest++;
+                Map<String, Object> e = parseExpr();
+                nest--;
+                expectP(')');
+                e.put('__paren', true);
+                return e;
+            }
+            if (s.equals('[')) {
+                return parseArray();
+            }
+            if (s.equals('{')) {
+                return parseObject();
+            }
+            if (s.equals('/') || s.equals('/=')) {
+                throw fail('Regular expression literals are not supported');
+            }
+            if (s.equals('#')) {
+                throw fail('Private names (#) are not supported');
+            }
+            if (s.equals('@')) {
+                throw fail('Decorators are not supported');
+            }
+        }
+        if (t.kind == FjsLexer.EOF) {
+            throw fail('Expected an expression');
+        }
+        throw fail('Unexpected "' + t.text + '"');
+    }
+
+    private Map<String, Object> parseTemplate() {
+        Map<String, Object> tl = node('TemplateLiteral', cur().startPos);
+        List<Object> quasis = new List<Object>();
+        List<Object> exprs = new List<Object>();
+        FjsLexer.Token q = advance();
+        quasis.add(templateElement(q));
+        while (!q.tail) {
+            nest++;
+            exprs.add(parseExpr());
+            nest--;
+            FjsLexer.Token nx = cur();
+            if (nx.kind != FjsLexer.TEMPLATE || nx.head) {
+                throw fail('Unterminated ${ } in a template literal');
+            }
+            q = advance();
+            quasis.add(templateElement(q));
+        }
+        tl.put('expressions', exprs);
+        tl.put('quasis', quasis);
+        return finish(tl);
+    }
+
+    private Map<String, Object> templateElement(FjsLexer.Token q) {
+        Map<String, Object> el = node('TemplateElement', q.startPos);
+        el.put('value', new Map<String, Object>{ 'raw' => q.raw, 'cooked' => q.text });
+        el.put('tail', q.tail);
+        el.put('end', q.endPos);
+        return el;
+    }
+
+    private Map<String, Object> parseArray() {
+        Map<String, Object> a = node('ArrayExpression', advance().startPos);
+        nest++;
+        List<Object> elements = new List<Object>();
+        while (!isP(']')) {
+            if (isP(',')) {
+                throw fail('Holes in arrays are not supported');
+            }
+            elements.add(parseElement());
+            if (isP(',')) {
+                advance();
+            } else {
+                break;
+            }
+        }
+        nest--;
+        expectP(']');
+        a.put('elements', elements);
+        return finish(a);
+    }
+
+    private Map<String, Object> parseObject() {
+        Map<String, Object> o = node('ObjectExpression', advance().startPos);
+        nest++;
+        List<Object> props = new List<Object>();
+        while (!isP('}')) {
+            props.add(parseProperty());
+            if (isP(',')) {
+                advance();
+            } else {
+                break;
+            }
+        }
+        nest--;
+        expectP('}');
+        o.put('properties', props);
+        return finish(o);
+    }
+
+    private Map<String, Object> parseProperty() {
+        FjsLexer.Token kt = cur();
+        if (isP('...')) {
+            Map<String, Object> s = node('SpreadElement', advance().startPos);
+            s.put('argument', parseAssignment());
+            return finish(s);
+        }
+        if (isP('*')) {
+            throw fail('Generators are not supported');
+        }
+        Map<String, Object> prop = node('Property', kt.startPos);
+        Boolean computed = false;
+        Map<String, Object> key;
+        if (kt.kind == FjsLexer.NAME) {
+            if ((kt.text.equals('get') || kt.text.equals('set') || kt.text.equals('async')) &&
+                !isPAt(1, ':') && !isPAt(1, ',') && !isPAt(1, '}') && !isPAt(1, '(') && !isPAt(1, '=')) {
+                throw fail('Getters, setters and async methods are not supported');
+            }
+            key = node('Identifier', kt.startPos);
+            key.put('name', kt.text);
+            advance();
+            finish(key);
+        } else if (kt.kind == FjsLexer.STR) {
+            key = node('Literal', kt.startPos);
+            key.put('value', kt.text);
+            advance();
+            finish(key);
+        } else if (kt.kind == FjsLexer.NUM) {
+            key = node('Literal', kt.startPos);
+            key.put('value', kt.num);
+            key.put('raw', kt.text);
+            advance();
+            finish(key);
+        } else if (isP('[')) {
+            advance();
+            nest++;
+            key = parseAssignment();
+            nest--;
+            expectP(']');
+            computed = true;
+        } else {
+            throw fail('Expected a property name');
+        }
+        Boolean shorthand = false;
+        Map<String, Object> value;
+        if (isP(':')) {
+            advance();
+            value = parseAssignment();
+        } else if (isP('(')) {
+            throw fail('Method shorthand is not supported (write name: () => ...)');
+        } else if (kt.kind == FjsLexer.NAME && !computed && (isP(',') || isP('}'))) {
+            if (RESERVED.contains(kt.text)) {
+                throw failAt('"' + kt.text + '" is a reserved word and cannot be used as a shorthand property', kt.startPos);
+            }
+            shorthand = true;
+            value = node('Identifier', kt.startPos);
+            value.put('name', kt.text);
+            value.put('end', kt.endPos);
+        } else {
+            throw fail('Expected ":"');
+        }
+        prop.put('method', false);
+        prop.put('shorthand', shorthand);
+        prop.put('computed', computed);
+        prop.put('key', key);
+        prop.put('value', value);
+        prop.put('kind', 'init');
+        return finish(prop);
+    }
+}

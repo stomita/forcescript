@@ -1,0 +1,12 @@
+{
+  "name": "forcescript-parser-fixtures",
+  "private": true,
+  "type": "module",
+  "description": "Generates ESTree fixtures with acorn for the ForceScript parser tests",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.14.0"
+  }
+}
