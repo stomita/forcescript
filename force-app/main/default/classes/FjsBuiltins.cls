@@ -44,7 +44,8 @@ public with sharing class FjsBuiltins {
     private static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
         M_SQRT = 67, F_NUMBER = 70, F_STRING = 71, F_BOOLEAN = 72, N_ISNAN = 73, N_ISFINITE = 74,
         F_OBJECT = 80, O_KEYS = 81, O_VALUES = 82, O_ENTRIES = 83, O_ISFROZEN = 84,
-        F_ARRAY = 90, AR_ISARRAY = 91, AR_FROM = 92, J_STRINGIFY = 100, J_PARSE = 101, F_ERROR = 110;
+        F_ARRAY = 90, AR_ISARRAY = 91, AR_FROM = 92, J_STRINGIFY = 100, J_PARSE = 101, F_ERROR = 110,
+        F_MAP = 160, F_SET = 161;
 
     private static Map<String, Fn> arrayMethods;
     private static Map<String, Fn> stringMethods;
@@ -113,7 +114,8 @@ public with sharing class FjsBuiltins {
         globals.putAll(new Map<String, Object>{
             'Math' => mathNs, 'JSON' => jsonNs, 'Number' => numberFn, 'String' => ctorLike('String', F_STRING),
             'Boolean' => ctorLike('Boolean', F_BOOLEAN), 'Object' => objectFn, 'Array' => arrayFn,
-            'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED
+            'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED,
+            'Map' => ctorLike('Map', F_MAP), 'Set' => ctorLike('Set', F_SET)
         });
         for (String errName : new List<String>{ 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError' }) {
             globals.put(errName, ctorLike(errName, F_ERROR));
@@ -136,6 +138,12 @@ public with sharing class FjsBuiltins {
         if (n.equals('Array')) {
             return v instanceof List<Object>;
         }
+        if (ctor.id == F_MAP) {
+            return v instanceof FjsCollections.ScriptMap;
+        }
+        if (ctor.id == F_SET) {
+            return v instanceof FjsCollections.ScriptSet;
+        }
         if (ctor.id == F_ERROR) {
             return v instanceof FjsError && ((FjsError) v).isKindOf(n);
         }
@@ -153,6 +161,9 @@ public with sharing class FjsBuiltins {
             Fn f = (Fn) callee;
             Object msg = args.isEmpty() ? FjsValues.UNDEFINED : args[0];
             return new FjsError(f.name, FjsValues.isUndefined(msg) ? (Object) '' : FjsValues.toStr(msg));
+        }
+        if (callee instanceof Fn && (((Fn) callee).id == F_MAP || ((Fn) callee).id == F_SET)) {
+            return FjsCollections.construct(((Fn) callee).id == F_MAP, args.isEmpty() ? FjsValues.UNDEFINED : args[0]);
         }
         if (callee instanceof Fn && ((Fn) callee).isConstructorLike) {
             throw FjsError.typeError('new ' + ((Fn) callee).name + '(...) is not supported');
@@ -254,6 +265,12 @@ public with sharing class FjsBuiltins {
         Integer id = f.id;
         if (id < 30) {
             return invokeArray(vm, f, requireArray(receiver, f.name), args);
+        }
+        if (FjsCollections.isMethodId(id)) {
+            return FjsCollections.invoke(vm, f, receiver, args);
+        }
+        if (id == F_MAP || id == F_SET) {
+            throw FjsError.typeError(f.name + ' must be called with new');
         }
         if (id < 60) {
             return invokeString(f, requireString(receiver, f.name), args);
@@ -403,6 +420,9 @@ public with sharing class FjsBuiltins {
     public static List<Object> iterate(Object v, String what) {
         if (v instanceof List<Object>) {
             return (List<Object>) v;
+        }
+        if (v instanceof FjsCollections.Base) {
+            return FjsCollections.iterationValues((FjsCollections.Base) v);
         }
         if (v instanceof String) {
             List<Object> out = new List<Object>();

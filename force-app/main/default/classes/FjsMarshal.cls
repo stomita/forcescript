@@ -56,19 +56,33 @@ public with sharing class FjsMarshal {
             }
             return out;
         }
-        if (v instanceof Set<String>) {
-            List<Object> out = new List<Object>();
-            for (String item : (Set<String>) v) {
-                out.add(item);
-            }
-            return out;
-        }
         if (v instanceof Set<Id>) {
-            List<Object> out = new List<Object>();
+            List<Object> items = new List<Object>();
             for (Id i : (Set<Id>) v) {
-                out.add(String.valueOf(i));
+                items.add(i == null ? null : String.valueOf(i));
             }
-            return out;
+            return FjsCollections.fromApexSet(items);
+        }
+        if (v instanceof Set<String>) {
+            List<Object> items = new List<Object>();
+            for (String item : (Set<String>) v) {
+                items.add(item);
+            }
+            return FjsCollections.fromApexSet(items);
+        }
+        if (v instanceof Set<Integer>) {
+            List<Object> items = new List<Object>();
+            for (Integer i : (Set<Integer>) v) {
+                items.add(i);
+            }
+            return FjsCollections.fromApexSet(items);
+        }
+        if (v instanceof Set<Decimal>) {
+            List<Object> items = new List<Object>();
+            for (Decimal d : (Set<Decimal>) v) {
+                items.add(d == null ? null : toScript(d, level + 1));
+            }
+            return FjsCollections.fromApexSet(items);
         }
         if (v instanceof Date || v instanceof Datetime || v instanceof Time) {
             return v;
@@ -186,16 +200,19 @@ public with sharing class FjsMarshal {
                 }
             }
             when PLAIN_OBJECT {
-                if (v instanceof Map<String, Object>) {
+                if (v instanceof Map<String, Object> || v instanceof FjsCollections.ScriptMap) {
                     return toHostDeep(v, where0, 0);
                 }
             }
             when LIST_OBJECT {
-                if (v instanceof List<Object>) {
+                if (v instanceof List<Object> || v instanceof FjsCollections.ScriptSet) {
                     return toHostDeep(v, where0, 0);
                 }
             }
             when LIST_STRING, SET_STRING {
+                if (v instanceof FjsCollections.ScriptSet) {
+                    v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
+                }
                 if (v instanceof List<Object>) {
                     List<String> out = new List<String>();
                     for (Object item : (List<Object>) v) {
@@ -208,6 +225,9 @@ public with sharing class FjsMarshal {
                 }
             }
             when SET_ID {
+                if (v instanceof FjsCollections.ScriptSet) {
+                    v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
+                }
                 if (v instanceof List<Object>) {
                     Set<Id> out = new Set<Id>();
                     for (Object item : (List<Object>) v) {
@@ -225,6 +245,9 @@ public with sharing class FjsMarshal {
                 }
             }
             when LIST_DECIMAL, SET_DECIMAL {
+                if (v instanceof FjsCollections.ScriptSet) {
+                    v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
+                }
                 if (v instanceof List<Object>) {
                     List<Decimal> out = new List<Decimal>();
                     for (Object item : (List<Object>) v) {
@@ -299,6 +322,12 @@ public with sharing class FjsMarshal {
             }
             return out;
         }
+        if (v instanceof FjsCollections.ScriptMap) {
+            return toHostDeep(FjsCollections.toStringKeyedMap((FjsCollections.ScriptMap) v, where0), where0, level + 1);
+        }
+        if (v instanceof FjsCollections.ScriptSet) {
+            return toHostDeep(FjsCollections.setValues((FjsCollections.ScriptSet) v), where0, level + 1);
+        }
         if (FjsValues.adapterFor(v) != null) {
             return v;
         }
@@ -361,6 +390,11 @@ public with sharing class FjsMarshal {
             }
             when LIST_OBJECT, LIST_STRING, LIST_DECIMAL {
                 if (ret instanceof List<Object>) {
+                    return toScript(ret, 0);
+                }
+            }
+            when SET_STRING, SET_ID, SET_DECIMAL {
+                if (ret instanceof Set<String> || ret instanceof Set<Id> || ret instanceof Set<Decimal> || ret instanceof Set<Integer>) {
                     return toScript(ret, 0);
                 }
             }

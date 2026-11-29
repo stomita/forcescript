@@ -55,8 +55,8 @@ public with sharing class FjsSignature {
     }
 
     public FjsSignature returns(FjsKind kind, String sobjectType) {
-        if (kind == FjsKind.LAMBDA || kind == FjsKind.SET_STRING || kind == FjsKind.SET_ID || kind == FjsKind.SET_DECIMAL) {
-            throw new FjsException(kind + ' cannot be used as a return kind yet');
+        if (kind == FjsKind.LAMBDA) {
+            throw new FjsException(kind + ' cannot be used as a return kind');
         }
         returnKind = kind;
         returnType = sobjectType;

@@ -27,6 +27,8 @@ public with sharing class FjsVm {
 
     public class Iter {
         public List<Object> items;
+        // Iterating a Map or Set (advances by position without a snapshot, so that additions and deletions during iteration are reflected)
+        public FjsCollections.Base coll;
         public Integer i = 0;
     }
 
@@ -657,7 +659,20 @@ public with sharing class FjsVm {
                         when 74 {
                             Integer t = code[pc++];
                             Iter it = (Iter) stack[sp - 1];
-                            if (it.i < it.items.size()) {
+                            if (it.coll != null) {
+                                FjsCollections.Base c = it.coll;
+                                while (it.i < c.keys.size() && !c.alive(it.i)) {
+                                    it.i++;
+                                }
+                                if (it.i < c.keys.size()) {
+                                    Object k = c.keys[it.i];
+                                    push(c.isMap ? (Object) new List<Object>{ k, c.vals[it.i] } : k);
+                                    it.i++;
+                                } else {
+                                    sp--;
+                                    pc = t;
+                                }
+                            } else if (it.i < it.items.size()) {
                                 push(it.items[it.i]);
                                 it.i++;
                             } else {
@@ -861,7 +876,12 @@ public with sharing class FjsVm {
                         }
                         when 73 {
                             Iter it = new Iter();
-                            it.items = FjsBuiltins.iterate(pop(), 'for...of');
+                            Object src = pop();
+                            if (src instanceof FjsCollections.Base) {
+                                it.coll = (FjsCollections.Base) src;
+                            } else {
+                                it.items = FjsBuiltins.iterate(src, 'for...of');
+                            }
                             push(it);
                         }
                         when else {

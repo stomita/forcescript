@@ -192,4 +192,37 @@ private class FjsRecordsTest {
             System.assert(e.getMessage().contains('save'), e.getMessage());
         }
     }
+
+    private class AccountIds implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().param('ids', FjsKind.SET_ID).param('names', FjsKind.SET_STRING).optional().returns(FjsKind.SET_ID);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            Set<Id> ids = (Set<Id>) args[0];
+            Set<Id> out = new Set<Id>();
+            for (Account a : [SELECT Id FROM Account WHERE Id IN :ids]) {
+                out.add(a.Id);
+            }
+            return out;
+        }
+    }
+
+    @IsTest
+    static void passesSetsAcrossTheBoundary() {
+        Account acc = queried();
+        FjsRuntime rt = new FjsRuntime().register('accountIds', new AccountIds());
+        Object r = rt.run(
+            'const found = accountIds(new Set([rec.Id, rec.Id]), new Set(["a", "a"]))\n' +
+            'return [found instanceof Set, found.size, found.has(rec.Id), accountIds([rec.Id]).size]',
+            new Map<String, Object>{ 'rec' => acc }
+        );
+        System.assertEquals(new List<Object>{ true, 1, true, 1 }, r);
+        Object hostSet = rt.run('return s.has("x") && s.size === 2', new Map<String, Object>{ 's' => new Set<String>{ 'x', 'y' } });
+        System.assertEquals(true, hostSet);
+        System.assertEquals(
+            new Map<String, Object>{ 'a' => 1 },
+            rt.run('return new Map([["a", 1]])', null),
+            'A Map with string keys is returned to the host as Map<String, Object>'
+        );
+    }
 }

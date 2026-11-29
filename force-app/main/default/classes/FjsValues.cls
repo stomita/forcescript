@@ -395,6 +395,12 @@ public with sharing class FjsValues {
         if (v instanceof FjsError) {
             return v.toString();
         }
+        if (v instanceof FjsCollections.ScriptMap) {
+            return '[object Map]';
+        }
+        if (v instanceof FjsCollections.ScriptSet) {
+            return '[object Set]';
+        }
         if (isCallable(v)) {
             return 'function';
         }
@@ -453,6 +459,13 @@ public with sharing class FjsValues {
         }
         if (obj instanceof FjsBuiltins.Namespace) {
             return ((FjsBuiltins.Namespace) obj).get(toKey(key));
+        }
+        if (obj instanceof FjsCollections.Base) {
+            String k = toKey(key);
+            if (k.equals('size')) {
+                return ((FjsCollections.Base) obj).size;
+            }
+            return FjsCollections.method((FjsCollections.Base) obj, k);
         }
         FjsHostAdapter a = adapterFor(obj);
         if (a != null) {
@@ -547,7 +560,7 @@ public with sharing class FjsValues {
             String k = toKey(key);
             return k.equals('name') || k.equals('message') || ((FjsError) obj).props.containsKey(k);
         }
-        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn || obj instanceof FjsHostConstructor) {
+        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn || obj instanceof FjsHostConstructor || obj instanceof FjsCollections.Base) {
             return !(getProp(obj, key) instanceof Undefined);
         }
         FjsHostAdapter a = adapterFor(obj);
@@ -600,6 +613,21 @@ public with sharing class FjsValues {
             Map<String, Object> out = new Map<String, Object>();
             for (String k : m.keySet()) {
                 out.put(k, toHost(m.get(k), level + 1));
+            }
+            return out;
+        }
+        if (v instanceof FjsCollections.ScriptMap) {
+            Map<String, Object> m = FjsCollections.toStringKeyedMap((FjsCollections.ScriptMap) v, 'the result');
+            Map<String, Object> out = new Map<String, Object>();
+            for (String k : m.keySet()) {
+                out.put(k, toHost(m.get(k), level + 1));
+            }
+            return out;
+        }
+        if (v instanceof FjsCollections.ScriptSet) {
+            List<Object> out = new List<Object>();
+            for (Object item : FjsCollections.setValues((FjsCollections.ScriptSet) v)) {
+                out.add(toHost(item, level + 1));
             }
             return out;
         }

@@ -1004,6 +1004,206 @@
  },
  {
   "mode": "program",
+  "src": "const m = new Map()\nm.set(\"a\", 1).set(\"b\", 2)\nm.set(\"a\", 3)\nreturn [m.size, m.get(\"a\"), m.get(\"x\"), m.has(\"b\"), m.delete(\"b\"), m.has(\"b\"), m.size]",
+  "inputs": {},
+  "result": [
+   2,
+   3,
+   null,
+   true,
+   true,
+   false,
+   1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const m = new Map([[1, \"num\"], [\"1\", \"str\"], [true, \"bool\"], [null, \"null\"], [undefined, \"undef\"]])\nreturn [m.get(1), m.get(\"1\"), m.get(true), m.get(null), m.get(undefined), m.size]",
+  "inputs": {},
+  "result": [
+   "num",
+   "str",
+   "bool",
+   "null",
+   "undef",
+   5
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const m = new Map([[NaN, \"nan\"]])\nreturn [m.get(NaN), new Set([NaN, NaN, 0, -0]).size]",
+  "inputs": {},
+  "result": [
+   "nan",
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const k1 = {}\nconst k2 = {}\nconst m = new Map([[k1, \"a\"]])\nreturn [m.get(k1), m.get(k2), m.has({})]",
+  "inputs": {},
+  "result": [
+   "a",
+   null,
+   false
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const m = new Map([[\"x\", 1], [\"y\", 2]])\nconst out = []\nfor (const [k, v] of m) out.push(k + v)\nreturn [out, [...m.keys()], [...m.values()], [...m.entries()], Array.from(m)]",
+  "inputs": {},
+  "result": [
+   [
+    "x1",
+    "y2"
+   ],
+   [
+    "x",
+    "y"
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    [
+     "x",
+     1
+    ],
+    [
+     "y",
+     2
+    ]
+   ],
+   [
+    [
+     "x",
+     1
+    ],
+    [
+     "y",
+     2
+    ]
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const s = new Set([3, 1, 3, 2, 1])\nreturn [s.size, [...s], s.has(2), s.has(4), Array.from(s.values()), s.add(9) === s]",
+  "inputs": {},
+  "result": [
+   3,
+   [
+    3,
+    1,
+    2
+   ],
+   true,
+   false,
+   [
+    3,
+    1,
+    2
+   ],
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const s = new Set([1, 2])\nconst seen = []\ns.forEach(x => { seen.push(x); if (x === 1) { s.delete(2); s.add(3) } })\nreturn seen",
+  "inputs": {},
+  "result": [
+   1,
+   3
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const m = new Map([[\"a\", 1], [\"b\", 2]])\nconst seen = []\nfor (const [k] of m) { seen.push(k); if (k === \"a\") m.set(\"c\", 3) }\nreturn seen",
+  "inputs": {},
+  "result": [
+   "a",
+   "b",
+   "c"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const m = new Map([[\"a\", 1]])\nconst out = []\nm.forEach((v, k, mm) => out.push([k, v, mm === m]))\nreturn out",
+  "inputs": {},
+  "result": [
+   [
+    "a",
+    1,
+    true
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [typeof new Map(), new Map() instanceof Map, new Set() instanceof Set, new Map() instanceof Set, String(new Map()), String(new Set()), JSON.stringify(new Map([[\"a\", 1]]))]",
+  "inputs": {},
+  "result": [
+   "object",
+   true,
+   true,
+   false,
+   "[object Map]",
+   "[object Set]",
+   "{}"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [new Map(null).size, new Set(undefined).size, new Set(\"aab\").size, Object.keys(new Map([[\"a\", 1]]))]",
+  "inputs": {},
+  "result": [
+   0,
+   0,
+   2,
+   []
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const m = new Map([[\"a\", 1]])\nm.clear()\nreturn [m.size, m.get(\"a\")]",
+  "inputs": {},
+  "result": [
+   0,
+   null
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return Map()",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [...new Set([\"b\", \"a\", \"b\"])].sort()",
+  "inputs": {},
+  "result": [
+   "a",
+   "b"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "return rows.filter(r => r.amount > threshold).map(r => r.name)",
   "inputs": {
    "rows": [

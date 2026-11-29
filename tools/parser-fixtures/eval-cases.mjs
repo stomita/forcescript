@@ -119,6 +119,23 @@ export const evalCases = [
   p('throw new TypeError("boom")'),
   p('const e = new Error("m")\ne.code = 7\nreturn [e.message, e.code]'),
 
+
+  // Map and Set
+  p('const m = new Map()\nm.set("a", 1).set("b", 2)\nm.set("a", 3)\nreturn [m.size, m.get("a"), m.get("x"), m.has("b"), m.delete("b"), m.has("b"), m.size]'),
+  p('const m = new Map([[1, "num"], ["1", "str"], [true, "bool"], [null, "null"], [undefined, "undef"]])\nreturn [m.get(1), m.get("1"), m.get(true), m.get(null), m.get(undefined), m.size]'),
+  p('const m = new Map([[NaN, "nan"]])\nreturn [m.get(NaN), new Set([NaN, NaN, 0, -0]).size]'),
+  p('const k1 = {}\nconst k2 = {}\nconst m = new Map([[k1, "a"]])\nreturn [m.get(k1), m.get(k2), m.has({})]'),
+  p('const m = new Map([["x", 1], ["y", 2]])\nconst out = []\nfor (const [k, v] of m) out.push(k + v)\nreturn [out, [...m.keys()], [...m.values()], [...m.entries()], Array.from(m)]'),
+  p('const s = new Set([3, 1, 3, 2, 1])\nreturn [s.size, [...s], s.has(2), s.has(4), Array.from(s.values()), s.add(9) === s]'),
+  p('const s = new Set([1, 2])\nconst seen = []\ns.forEach(x => { seen.push(x); if (x === 1) { s.delete(2); s.add(3) } })\nreturn seen'),
+  p('const m = new Map([["a", 1], ["b", 2]])\nconst seen = []\nfor (const [k] of m) { seen.push(k); if (k === "a") m.set("c", 3) }\nreturn seen'),
+  p('const m = new Map([["a", 1]])\nconst out = []\nm.forEach((v, k, mm) => out.push([k, v, mm === m]))\nreturn out'),
+  p('return [typeof new Map(), new Map() instanceof Map, new Set() instanceof Set, new Map() instanceof Set, String(new Map()), String(new Set()), JSON.stringify(new Map([["a", 1]]))]'),
+  p('return [new Map(null).size, new Set(undefined).size, new Set("aab").size, Object.keys(new Map([["a", 1]]))]'),
+  p('const m = new Map([["a", 1]])\nm.clear()\nreturn [m.size, m.get("a")]'),
+  p('return Map()'),
+  p('return [...new Set(["b", "a", "b"])].sort()'),
+
   // Host inputs
   p('return rows.filter(r => r.amount > threshold).map(r => r.name)', {
     rows: [{ name: 'a', amount: 5 }, { name: 'b', amount: 15 }],
