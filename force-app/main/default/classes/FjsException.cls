@@ -9,6 +9,8 @@ public with sharing class FjsException extends Exception {
     public List<String> stackTrace = new List<String>();
     // The value the script threw that ended uncaught
     public Object thrownValue;
+    // Whether this run has passed control to an external function at least once. If true, side effects of external functions may already have happened
+    public Boolean externalCalled = false;
 
     public static FjsException syntaxError(String message, Integer line, Integer col) {
         FjsException e = new FjsException(message + ' (' + line + ':' + col + ')');
@@ -31,6 +33,7 @@ public with sharing class FjsException extends Exception {
         e.line = lc[0];
         e.col = lc[1];
         e.thrownValue = v;
+        e.externalCalled = FjsBudget.externalCalled;
         if (ex.trace != null) {
             e.stackTrace = ex.trace;
         }

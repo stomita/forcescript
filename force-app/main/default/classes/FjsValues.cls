@@ -31,6 +31,14 @@ public with sharing class FjsValues {
 
     // ---- Kinds ----
 
+    /**
+     * Whether the value is a single record (one SObject). In Apex, a list of SObjects such as List<Contact> is also
+     * instanceof SObject, so lists are excluded.
+     */
+    public static Boolean isRecord(Object v) {
+        return v instanceof SObject && !(v instanceof List<Object>);
+    }
+
     public static Boolean isUndefined(Object v) {
         return v instanceof Undefined;
     }
@@ -48,7 +56,7 @@ public with sharing class FjsValues {
     }
 
     public static Boolean isCallable(Object v) {
-        return v instanceof FjsVm.Closure || v instanceof FjsBuiltins.Fn;
+        return v instanceof FjsVm.Closure || v instanceof FjsBuiltins.Fn || v instanceof FjsMarshal.HostFn;
     }
 
     public static String typeOf(Object v) {
@@ -357,6 +365,7 @@ public with sharing class FjsValues {
             }
             List<String> parts = new List<String>();
             for (Object item : (List<Object>) v) {
+                FjsBudget.step(1);
                 parts.add(isNullish(item) ? '' : toStr(item, level + 1));
             }
             return String.join(parts, ',');
@@ -364,7 +373,7 @@ public with sharing class FjsValues {
         if (v instanceof FjsError) {
             return v.toString();
         }
-        if (v instanceof FjsVm.Closure || v instanceof FjsBuiltins.Fn) {
+        if (isCallable(v)) {
             return 'function';
         }
         return '[object Object]';
@@ -378,6 +387,9 @@ public with sharing class FjsValues {
     // ---- Properties ----
 
     public static Object getProp(Object obj, Object key) {
+        if (FjsValues.isRecord(obj)) {
+            return FjsRecords.get((SObject) obj, toKey(key));
+        }
         if (obj instanceof Map<String, Object>) {
             Map<String, Object> m = (Map<String, Object>) obj;
             String k = toKey(key);
@@ -427,6 +439,12 @@ public with sharing class FjsValues {
     }
 
     public static Object setProp(Object obj, Object key, Object value) {
+        if (FjsValues.isRecord(obj)) {
+            throw FjsError.typeError('Cannot assign to a record (copy it with changes, as in new SObject.' + FjsRecords.info(((SObject) obj).getSObjectType()).name + '(rec, { ... }))');
+        }
+        if (obj instanceof List<SObject>) {
+            throw FjsError.typeError('Arrays of child relationships cannot be modified');
+        }
         if (obj instanceof Map<String, Object>) {
             ((Map<String, Object>) obj).put(toKey(key), value);
             return value;
@@ -436,6 +454,7 @@ public with sharing class FjsValues {
             Integer idx = toIndex(key);
             if (idx != null) {
                 while (items.size() <= idx) {
+                    FjsBudget.step(1);
                     items.add(UNDEFINED);
                 }
                 items[idx] = value;
@@ -450,6 +469,7 @@ public with sharing class FjsValues {
                     items.remove(items.size() - 1);
                 }
                 while (items.size() < len) {
+                    FjsBudget.step(1);
                     items.add(UNDEFINED);
                 }
                 return value;
@@ -490,6 +510,9 @@ public with sharing class FjsValues {
     }
 
     public static Boolean hasProperty(Object obj, Object key) {
+        if (FjsValues.isRecord(obj)) {
+            return FjsRecords.has((SObject) obj, toKey(key));
+        }
         if (obj instanceof Map<String, Object>) {
             return ((Map<String, Object>) obj).containsKey(toKey(key));
         }
@@ -504,7 +527,7 @@ public with sharing class FjsValues {
             String k = toKey(key);
             return k.equals('name') || k.equals('message') || ((FjsError) obj).props.containsKey(k);
         }
-        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure) {
+        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn) {
             return !(getProp(obj, key) instanceof Undefined);
         }
         throw FjsError.typeError('The right side of in must be an object');
@@ -525,13 +548,23 @@ public with sharing class FjsValues {
 
     /** The value returned to the outside: undefined becomes null (including inside containers). */
     public static Object toHost(Object v) {
+        return toHost(v, 0);
+    }
+
+    private static Object toHost(Object v, Integer level) {
+        if (level > 100) {
+            FjsException e = new FjsException('The result is nested too deeply (possibly a circular reference)');
+            e.errorKind = 'ResultError';
+            throw e;
+        }
+        FjsBudget.step(1);
         if (v instanceof Undefined) {
             return null;
         }
         if (v instanceof List<Object>) {
             List<Object> out = new List<Object>();
             for (Object item : (List<Object>) v) {
-                out.add(toHost(item));
+                out.add(toHost(item, level + 1));
             }
             return out;
         }
@@ -539,7 +572,7 @@ public with sharing class FjsValues {
             Map<String, Object> m = (Map<String, Object>) v;
             Map<String, Object> out = new Map<String, Object>();
             for (String k : m.keySet()) {
-                out.put(k, toHost(m.get(k)));
+                out.put(k, toHost(m.get(k), level + 1));
             }
             return out;
         }

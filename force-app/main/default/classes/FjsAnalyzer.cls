@@ -229,9 +229,22 @@ public with sharing class FjsAnalyzer {
             visitStatement((Map<String, Object>) st.get('body'));
             popScope();
         } else if (t.equals('ForOfStatement')) {
-            visitExpr((Map<String, Object>) st.get('right'));
-            pushScope(st, false, current.fn);
             Map<String, Object> left = (Map<String, Object>) st.get('left');
+            // While the right side is evaluated, the loop variable name is visible in its uninitialized state
+            Map<String, Object> tdzOwner = new Map<String, Object>();
+            st.put('__tdzOwner', tdzOwner);
+            pushScope(tdzOwner, false, current.fn);
+            if ('VariableDeclaration'.equals(left.get('type'))) {
+                Map<String, Object> d0 = (Map<String, Object>) ((List<Object>) left.get('declarations'))[0];
+                Map<String, Object> id0 = (Map<String, Object>) d0.get('id');
+                List<Object> ids = 'ArrayPattern'.equals(id0.get('type')) ? (List<Object>) id0.get('elements') : new List<Object>{ id0 };
+                for (Object o : ids) {
+                    declare(new Map<String, Object>{ 'name' => ((Map<String, Object>) o).get('name') }, 'let');
+                }
+            }
+            visitExpr((Map<String, Object>) st.get('right'));
+            popScope();
+            pushScope(st, false, current.fn);
             if ('VariableDeclaration'.equals(left.get('type'))) {
                 String kind = (String) left.get('kind');
                 Map<String, Object> decl = (Map<String, Object>) ((List<Object>) left.get('declarations'))[0];

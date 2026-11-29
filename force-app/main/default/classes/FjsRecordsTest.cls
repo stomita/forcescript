@@ -1,0 +1,195 @@
+@IsTest
+private class FjsRecordsTest {
+    @TestSetup
+    static void setup() {
+        Account a = new Account(Name = 'Acme', NumberOfEmployees = 10);
+        insert a;
+        insert new List<Contact>{
+            new Contact(LastName = 'Smith', AccountId = a.Id),
+            new Contact(LastName = 'Jones', AccountId = a.Id)
+        };
+    }
+
+    private static Account queried() {
+        return [SELECT Id, Name, NumberOfEmployees, Owner.Name, (SELECT Id, LastName FROM Contacts ORDER BY LastName) FROM Account LIMIT 1];
+    }
+
+    private static Object run(String src, Map<String, Object> inputs) {
+        return new FjsRuntime().run(src, inputs);
+    }
+
+    private static String errorKindOf(FjsRuntime rt, String src, Map<String, Object> inputs) {
+        try {
+            rt.run(src, inputs);
+        } catch (FjsException e) {
+            return e.errorKind;
+        }
+        return null;
+    }
+
+    @IsTest
+    static void readsFieldsAndRelationships() {
+        Account acc = queried();
+        List<Object> r = (List<Object>) run(
+            'return [rec.Name, rec.NumberOfEmployees + 1, rec.Industry, "Industry" in rec, "Name" in rec, typeof rec.Owner.Name, ' +
+            'rec.Contacts.length, rec.Contacts.map(c => c.LastName), rec.Opportunities, rec.Typo, typeof rec.Id, rec.Id === id]',
+            new Map<String, Object>{ 'rec' => acc, 'id' => String.valueOf(acc.Id) }
+        );
+        System.assertEquals('Acme', r[0]);
+        System.assertEquals(11, r[1]);
+        System.assertEquals(null, r[2], 'A field that was not queried is undefined (null for the host)');
+        System.assertEquals(false, r[3]);
+        System.assertEquals(true, r[4]);
+        System.assertEquals('string', r[5]);
+        System.assertEquals(2, r[6]);
+        System.assertEquals(new List<Object>{ 'Jones', 'Smith' }, r[7]);
+        System.assertEquals(null, r[8], 'A child relationship that was not queried is undefined');
+        System.assertEquals(null, r[9]);
+        System.assertEquals('string', r[10]);
+        System.assertEquals(true, r[11]);
+    }
+
+    @IsTest
+    static void recordsAreReadOnlyForScripts() {
+        Map<String, Object> inputs = new Map<String, Object>{ 'rec' => queried() };
+        FjsRuntime rt = new FjsRuntime();
+        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Name = "x"', inputs));
+        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts.push(1)', inputs));
+        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts[0] = 1', inputs));
+        System.assertEquals(true, rt.run('return Object.isFrozen(rec)', inputs));
+    }
+
+    @IsTest
+    static void strictRecordRead() {
+        Map<String, Object> inputs = new Map<String, Object>{ 'rec' => queried() };
+        FjsRuntime rt = new FjsRuntime().strictRecordRead(true);
+        System.assertEquals('TypeError', errorKindOf(rt, 'return rec.Industry', inputs));
+        System.assertEquals('TypeError', errorKindOf(rt, 'return rec.Nmae', inputs));
+        System.assertEquals('Acme', rt.run('return rec.Name', inputs));
+        System.assertEquals(null, rt.run('return { ...rec }.Industry', inputs), 'A spread result is a plain object');
+    }
+
+    @IsTest
+    static void keysSpreadAndJson() {
+        Map<String, Object> inputs = new Map<String, Object>{ 'rec' => queried() };
+        List<Object> keys = (List<Object>) run('return Object.keys(rec)', inputs);
+        System.assert(keys.contains('Name') && keys.contains('Id') && keys.contains('Owner'), String.valueOf(keys));
+        System.assert(!keys.contains('Contacts'), 'Child relationships are not included');
+        Map<String, Object> spread = (Map<String, Object>) run('return { ...rec, Extra: 1 }', inputs);
+        System.assertEquals('Acme', spread.get('Name'));
+        System.assertEquals(1, spread.get('Extra'));
+        String json = (String) run('return JSON.stringify({ Name: rec.Name, n: rec.NumberOfEmployees })', inputs);
+        System.assertEquals('{"Name":"Acme","n":10}', json);
+    }
+
+    @IsTest
+    static void constructsRecordsWithoutDml() {
+        Account acc = queried();
+        List<Object> r = (List<Object>) run(
+            'const a = new SObject.Account({ Name: "New", NumberOfEmployees: 5, Industry: undefined })\n' +
+            'const t = "Contact"\n' +
+            'const c = new SObject[t]({ LastName: "L", AccountId: rec.Id })\n' +
+            'const copy = new SObject.Account(rec, { Name: "Copy" })\n' +
+            'return [a, isRecord(a), recordType(c), a instanceof SObject.Account, c instanceof SObject.Account, "Account" in SObject, SObject.Typo, copy, typeof SObject.Account]',
+            new Map<String, Object>{ 'rec' => acc }
+        );
+        Account a = (Account) r[0];
+        System.assertEquals('New', a.Name);
+        System.assertEquals(5, a.NumberOfEmployees);
+        System.assertEquals(null, a.Id, 'No DML');
+        System.assertEquals(true, r[1]);
+        System.assertEquals('Contact', r[2]);
+        System.assertEquals(true, r[3]);
+        System.assertEquals(false, r[4]);
+        System.assertEquals(true, r[5]);
+        System.assertEquals(null, r[6]);
+        Account copy = (Account) r[7];
+        System.assertEquals(acc.Id, copy.Id, 'A copy keeps the Id');
+        System.assertEquals('Copy', copy.Name);
+        System.assertEquals('Acme', acc.Name, 'The original record is unchanged');
+        System.assertEquals('function', r[8]);
+        System.assertEquals('TypeError', errorKindOf(new FjsRuntime(), 'new SObject.Account({ Nmae: "x" })', null));
+        System.assertEquals('TypeError', errorKindOf(new FjsRuntime(), 'new SObject.Account({ NumberOfEmployees: "x" })', null));
+        System.assertEquals('TypeError', errorKindOf(new FjsRuntime(), 'new SObject.Typo({})', null));
+    }
+
+    // ---- External functions ----
+
+    private class FindContacts implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().param('account', FjsKind.RECORD, 'Account').returns(FjsKind.RECORDS, 'Contact');
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            Account a = (Account) args[0];
+            return [SELECT Id, LastName FROM Contact WHERE AccountId = :a.Id ORDER BY LastName];
+        }
+    }
+
+    private class Save implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().param('records', FjsKind.RECORDS);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            insert (List<SObject>) args[0];
+            return null;
+        }
+    }
+
+    private class Validate implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().param('name', FjsKind.TEXT).param('limit', FjsKind.NUMERIC).optional().returns(FjsKind.TEXT);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            String name = (String) args[0];
+            if (name.length() > 3) {
+                throw FjsBusinessException.create('ValidationError', 'too long').detail('code', 42);
+            }
+            return name + ':' + (info.isOmitted(1) ? 'omitted' : String.valueOf(args[1]));
+        }
+    }
+
+    private class Broken implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().returns(FjsKind.TEXT);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            return 123;
+        }
+    }
+
+    @IsTest
+    static void callsExternalFunctions() {
+        FjsRuntime rt = new FjsRuntime()
+            .register('findContacts', new FindContacts())
+            .register('save', new Save())
+            .register('validate', new Validate())
+            .register('broken', new Broken());
+        Map<String, Object> inputs = new Map<String, Object>{ 'rec' => queried() };
+
+        System.assertEquals(new List<Object>{ 'Jones', 'Smith' }, rt.run('return findContacts(rec).map(c => c.LastName)', inputs));
+        System.assertEquals(true, rt.run('const a = new SObject.Account({ Name: "Ins" })\nsave([a])\nreturn typeof a.Id === "string"', null));
+        System.assertEquals(new List<Object>{ 'abc:omitted', 'ab:5' }, rt.run('return [validate("abc"), validate("ab", 5)]', null));
+        System.assertEquals(
+            new List<Object>{ 'ValidationError', 'too long', 42, true },
+            rt.run('try { validate("abcd") } catch (e) { return [e.name, e.message, e.code, e instanceof Error] }', null)
+        );
+        System.assertEquals('TypeError', rt.run('try { validate(1) } catch (e) { return e.name }', null), 'Argument check errors can be caught');
+        System.assertEquals('TypeError', rt.run('try { findContacts(new SObject.Contact({})) } catch (e) { return e.name }', null));
+        System.assertEquals('TypeError', rt.run('try { validate() } catch (e) { return e.name }', null), 'A required argument');
+        System.assertEquals('function', rt.run('return typeof save', null));
+
+        try {
+            rt.run('try { broken() } catch (e) { return "caught" }', null);
+            System.assert(false, 'A return value that does not match the signature is an uncatchable error');
+        } catch (FjsException e) {
+            System.assertEquals('HostContractViolation', e.errorKind);
+            System.assertEquals(true, e.externalCalled);
+        }
+        try {
+            rt.run('return 1', new Map<String, Object>{ 'save' => 1 });
+            System.assert(false, 'An input name that clashes with an external function is an error');
+        } catch (FjsException e) {
+            System.assert(e.getMessage().contains('save'), e.getMessage());
+        }
+    }
+}

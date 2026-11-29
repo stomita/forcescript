@@ -44,6 +44,8 @@ export const evalCases = [
   p('const out = []\nfor (const c of "héllo") out.push(c)\nreturn out'),
   p('const out = []\nfor (const x of [1, 2, 3]) { for (const y of [10, 20]) { if (y === 20) continue; out.push(x * y) } if (x === 2) break }\nreturn out'),
   p('let x\nconst out = []\nfor (x of [1, 2]) out.push(x)\nreturn [out, x]'),
+  p('let x = [1]\nfor (let x of x) {}\nreturn 1'),
+  p('const a = []\na.push(a)\nreturn a', {}, { expect: { error: 'ResultError' } }),
   p('return 1 ? "a" : "b"'),
   p('if (0) return "a"\nelse if ("") return "b"\nelse return "c"'),
   p('let r = 0\nfor (;;) { r++; if (r === 3) break }\nreturn r'),

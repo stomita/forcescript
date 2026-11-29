@@ -422,7 +422,11 @@ public with sharing class FjsCompiler {
 
     private void compileForOf(Map<String, Object> st) {
         FjsAnalyzer.Scope scope = (FjsAnalyzer.Scope) st.get('__scope');
+        // The right side is evaluated in a scope where the loop variable is uninitialized (as in ECMAScript)
+        FjsAnalyzer.Scope tdz = (FjsAnalyzer.Scope) ((Map<String, Object>) st.get('__tdzOwner')).get('__scope');
+        enterScope(tdz);
         compileExpr((Map<String, Object>) st.get('right'));
+        leaveScope(tdz);
         at(st);
         emit(FjsProgram.ITER_INIT);
         Label top = new Label();
@@ -499,7 +503,11 @@ public with sharing class FjsCompiler {
         Label afterCatch = new Label();
         Label endL = new Label();
 
-        emitJump(FjsProgram.TRY_BEGIN, handler != null ? catchL : finExcL);
+        if (handler != null) {
+            emitJump(FjsProgram.TRY_BEGIN, catchL);
+        } else {
+            emitJump(FjsProgram.TRY_BEGIN_FINALLY, finExcL);
+        }
         Ctx tryCtx = new Ctx();
         tryCtx.kind = 'try';
         tryCtx.hasHandler = true;
@@ -515,7 +523,7 @@ public with sharing class FjsCompiler {
             place(catchL);
             Ctx catchCtx = null;
             if (finalizer != null) {
-                emitJump(FjsProgram.TRY_BEGIN, finExcL);
+                emitJump(FjsProgram.TRY_BEGIN_FINALLY, finExcL);
                 catchCtx = new Ctx();
                 catchCtx.kind = 'try';
                 catchCtx.hasHandler = true;
@@ -541,13 +549,13 @@ public with sharing class FjsCompiler {
         if (finalizer != null) {
             compileBlock(finalizer);
             emitJump(FjsProgram.JUMP, endL);
-            // Arriving at finally because of an exception: holds the exception, runs finally, and rethrows it
+            // Arriving at finally because of an exception: holds the exception, runs finally, and rethrows it with its original stack trace
             place(finExcL);
             Integer temp = allocTemp();
             emit(FjsProgram.STORE_LOCAL, temp);
             compileBlock(finalizer);
             emit(FjsProgram.LOAD_LOCAL, temp);
-            emit(FjsProgram.THROW_VALUE);
+            emit(FjsProgram.RETHROW);
         }
         place(endL);
     }

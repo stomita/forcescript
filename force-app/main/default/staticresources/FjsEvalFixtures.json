@@ -331,6 +331,20 @@
  },
  {
   "mode": "program",
+  "src": "let x = [1]\nfor (let x of x) {}\nreturn 1",
+  "inputs": {},
+  "error": "ReferenceError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = []\na.push(a)\nreturn a",
+  "inputs": {},
+  "error": "ResultError",
+  "override": true
+ },
+ {
+  "mode": "program",
   "src": "return 1 ? \"a\" : \"b\"",
   "inputs": {},
   "result": "a",

@@ -81,6 +81,10 @@ public with sharing class FjsProgram {
     public static final Integer ITER_INIT = 73;
     public static final Integer ITER_NEXT = 74; // target
     public static final Integer TEMPLATE = 75; // n
+    // A try for finally: on entering the handler, pushes the exception itself (with its stack trace) rather than the exception value
+    public static final Integer TRY_BEGIN_FINALLY = 76; // target
+    // Rethrows the exception pushed by TRY_BEGIN_FINALLY with its original stack trace
+    public static final Integer RETHROW = 77;
 
     public class FnProto {
         public List<Integer> code = new List<Integer>();

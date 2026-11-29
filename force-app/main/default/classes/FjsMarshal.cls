@@ -1,18 +1,31 @@
 /**
- * Conversion at the boundary. Plain arrays become List<Object> and plain objects become Map<String, Object>.
- * Records (SObjects) inside keep the same reference.
+ * Checks and conversion at the boundary with external functions.
+ * Inside scripts, plain arrays are List<Object> and plain objects are Map<String, Object>. Records keep the same
+ * reference.
  */
 public with sharing class FjsMarshal {
     public static final Integer MAX_DEPTH = 50;
+
+    /** The script value of a registered external function. */
+    public class HostFn {
+        public String name;
+        public FjsFunction impl;
+        public FjsSignature sig;
+        public HostFn(String name, FjsFunction impl, FjsSignature sig) {
+            this.name = name;
+            this.impl = impl;
+            this.sig = sig;
+        }
+    }
+
+    // ---- Values coming from the host ----
 
     public static Object toScript(Object v, Integer level) {
         if (level > MAX_DEPTH) {
             throw new FjsException('The input is nested too deeply (possibly a circular reference)');
         }
-        if (v == null || v instanceof String || v instanceof Boolean || v instanceof SObject) {
-            return v;
-        }
-        if (v instanceof Integer) {
+        FjsBudget.step(1);
+        if (v == null || v instanceof String || v instanceof Boolean || FjsValues.isRecord(v) || v instanceof Integer) {
             return v;
         }
         if (v instanceof Decimal) {
@@ -43,6 +56,317 @@ public with sharing class FjsMarshal {
             }
             return out;
         }
-        return v;
+        if (v instanceof Set<String>) {
+            List<Object> out = new List<Object>();
+            for (String item : (Set<String>) v) {
+                out.add(item);
+            }
+            return out;
+        }
+        if (v instanceof Set<Id>) {
+            List<Object> out = new List<Object>();
+            for (Id i : (Set<Id>) v) {
+                out.add(String.valueOf(i));
+            }
+            return out;
+        }
+        if (v instanceof Date || v instanceof Datetime || v instanceof Time) {
+            return v;
+        }
+        throw new FjsException('A value of a type ForceScript cannot handle was passed (' + describe(v) + ')');
+    }
+
+    private static String describe(Object v) {
+        String s = String.valueOf(v);
+        return s.length() > 60 ? s.left(60) + '…' : s;
+    }
+
+    // ---- Calling external functions ----
+
+    public static Object callHost(HostFn fn, List<Object> args) {
+        FjsBudget.check();
+        List<FjsSignature.Param> params = fn.sig.params;
+        List<Object> converted = new List<Object>();
+        List<Boolean> omitted = new List<Boolean>();
+        for (Integer i = 0; i < params.size(); i++) {
+            FjsSignature.Param prm = params[i];
+            Object v = i < args.size() ? args[i] : FjsValues.UNDEFINED;
+            String where0 = 'argument ' + (i + 1) + ' (' + prm.name + ') of ' + fn.name;
+            if (FjsValues.isUndefined(v)) {
+                if (!prm.optional) {
+                    throw FjsError.typeError(where0 + ' cannot be omitted');
+                }
+                converted.add(null);
+                omitted.add(true);
+                continue;
+            }
+            omitted.add(false);
+            if (v == null) {
+                if (!prm.nullable) {
+                    throw FjsError.typeError('Cannot pass null to ' + where0);
+                }
+                converted.add(null);
+                continue;
+            }
+            converted.add(toHostArg(prm.kind, prm.sobjectType, v, where0));
+        }
+        FjsBudget.externalCalled = true;
+        FjsBudget.currentExternal = fn.name;
+        Object ret;
+        try {
+            ret = fn.impl.call(converted, new FjsCallInfo(fn.name, omitted));
+        } catch (FjsBusinessException be) {
+            FjsError err = new FjsError(be.errorName, be.getMessage());
+            for (String k : be.details.keySet()) {
+                Object d = be.details.get(k);
+                if (!(d == null || d instanceof String || d instanceof Boolean || d instanceof Decimal)) {
+                    throw contractViolation('The value of "' + k + '" in a business error thrown by ' + fn.name + ' must be a primitive');
+                }
+                err.props.put(k, d instanceof Decimal ? toScript(d, 0) : d);
+            }
+            throw FjsError.raise(err);
+        } finally {
+            FjsBudget.currentExternal = null;
+        }
+        FjsBudget.check();
+        return fromHostReturn(fn, ret);
+    }
+
+    public static FjsException contractViolation(String message) {
+        FjsException e = new FjsException(message);
+        e.errorKind = 'HostContractViolation';
+        e.externalCalled = true;
+        return e;
+    }
+
+    private static Object toHostArg(FjsKind kind, String sobjectType, Object v, String where0) {
+        switch on kind {
+            when TEXT {
+                if (v instanceof String) {
+                    return v;
+                }
+            }
+            when NUMERIC {
+                if (v instanceof Decimal) {
+                    return (Decimal) v;
+                }
+                if (v instanceof FjsValues.NonFinite) {
+                    throw FjsError.typeError('Cannot pass Infinity or NaN to ' + where0);
+                }
+            }
+            when BOOL {
+                if (v instanceof Boolean) {
+                    return v;
+                }
+            }
+            when RECORD {
+                if (FjsValues.isRecord(v)) {
+                    checkRecordType((SObject) v, sobjectType, where0);
+                    return v;
+                }
+            }
+            when RECORDS {
+                if (v instanceof List<Object>) {
+                    List<SObject> out = newRecordList(sobjectType);
+                    List<Object> items = (List<Object>) v;
+                    for (Integer i = 0; i < items.size(); i++) {
+                        Object item = items[i];
+                        String at = 'element ' + (i + 1) + ' of ' + where0;
+                        if (!(FjsValues.isRecord(item))) {
+                            throw FjsError.typeError(at + ' is not a record');
+                        }
+                        checkRecordType((SObject) item, sobjectType, at);
+                        out.add((SObject) item);
+                    }
+                    return out;
+                }
+            }
+            when PLAIN_OBJECT {
+                if (v instanceof Map<String, Object>) {
+                    return toHostDeep(v, where0, 0);
+                }
+            }
+            when LIST_OBJECT {
+                if (v instanceof List<Object>) {
+                    return toHostDeep(v, where0, 0);
+                }
+            }
+            when LIST_STRING, SET_STRING {
+                if (v instanceof List<Object>) {
+                    List<String> out = new List<String>();
+                    for (Object item : (List<Object>) v) {
+                        if (!(item == null || item instanceof String || FjsValues.isUndefined(item))) {
+                            throw FjsError.typeError('The elements of ' + where0 + ' must be strings');
+                        }
+                        out.add(FjsValues.isUndefined(item) ? null : (String) item);
+                    }
+                    return kind == FjsKind.LIST_STRING ? (Object) out : (Object) new Set<String>(out);
+                }
+            }
+            when SET_ID {
+                if (v instanceof List<Object>) {
+                    Set<Id> out = new Set<Id>();
+                    for (Object item : (List<Object>) v) {
+                        if (FjsValues.isNullish(item)) {
+                            out.add(null);
+                            continue;
+                        }
+                        try {
+                            out.add(Id.valueOf((String) item));
+                        } catch (Exception e) {
+                            throw FjsError.typeError('The element "' + FjsValues.toStr(item) + '" of ' + where0 + ' is not a valid Id');
+                        }
+                    }
+                    return out;
+                }
+            }
+            when LIST_DECIMAL, SET_DECIMAL {
+                if (v instanceof List<Object>) {
+                    List<Decimal> out = new List<Decimal>();
+                    for (Object item : (List<Object>) v) {
+                        if (FjsValues.isNullish(item)) {
+                            out.add(null);
+                            continue;
+                        }
+                        if (!(item instanceof Decimal)) {
+                            throw FjsError.typeError('The elements of ' + where0 + ' must be finite numbers');
+                        }
+                        out.add((Decimal) item);
+                    }
+                    if (kind == FjsKind.LIST_DECIMAL) {
+                        return out;
+                    }
+                    // Merges Integer 1 and Decimal 1.0 and the like into one
+                    Set<Decimal> uniq = new Set<Decimal>();
+                    for (Decimal d : out) {
+                        uniq.add(d == null ? null : d.stripTrailingZeros());
+                    }
+                    return uniq;
+                }
+            }
+            when ANY_VALUE {
+                return toHostDeep(v, where0, 0);
+            }
+        }
+        throw FjsError.typeError(where0 + ' must be ' + kind + ' (got ' + FjsValues.typeOf(v) + ')');
+    }
+
+    private static void checkRecordType(SObject rec, String sobjectType, String where0) {
+        if (sobjectType != null && !FjsRecords.info(rec.getSObjectType()).name.equals(sobjectType)) {
+            throw FjsError.typeError(where0 + ' must be a ' + sobjectType + ' record (got ' + FjsRecords.info(rec.getSObjectType()).name + ')');
+        }
+    }
+
+    private static List<SObject> newRecordList(String sobjectType) {
+        if (sobjectType == null) {
+            return new List<SObject>();
+        }
+        return (List<SObject>) Type.forName('List<' + sobjectType + '>').newInstance();
+    }
+
+    /** Deeply converts a script value into a form that can be passed to Apex. undefined becomes null. */
+    public static Object toHostDeep(Object v, String where0, Integer level) {
+        if (level > MAX_DEPTH) {
+            throw FjsError.typeError(where0 + ' is nested too deeply (possibly a circular reference)');
+        }
+        FjsBudget.step(1);
+        if (v == null || FjsValues.isUndefined(v)) {
+            return null;
+        }
+        if (v instanceof String || v instanceof Boolean || v instanceof Decimal || FjsValues.isRecord(v) ||
+            v instanceof Date || v instanceof Datetime || v instanceof Time) {
+            return v;
+        }
+        if (v instanceof FjsValues.NonFinite) {
+            throw FjsError.typeError('Cannot pass Infinity or NaN to ' + where0);
+        }
+        if (v instanceof List<Object>) {
+            List<Object> out = new List<Object>();
+            for (Object item : (List<Object>) v) {
+                out.add(toHostDeep(item, where0, level + 1));
+            }
+            return out;
+        }
+        if (v instanceof Map<String, Object>) {
+            Map<String, Object> m = (Map<String, Object>) v;
+            Map<String, Object> out = new Map<String, Object>();
+            for (String k : m.keySet()) {
+                out.put(k, toHostDeep(m.get(k), where0, level + 1));
+            }
+            return out;
+        }
+        throw FjsError.typeError('Cannot pass a ' + FjsValues.typeOf(v) + ' value (a function, an error value, a builtin object and so on) to ' + where0);
+    }
+
+    // ---- Return values of external functions ----
+
+    private static Object fromHostReturn(HostFn fn, Object ret) {
+        FjsSignature sig = fn.sig;
+        if (sig.returnKind == FjsKind.NONE) {
+            return FjsValues.UNDEFINED;
+        }
+        if (ret == null) {
+            if (!sig.returnNullable) {
+                throw contractViolation(fn.name + ' returned null (its signature does not return null)');
+            }
+            return null;
+        }
+        String where0 = 'the return value of ' + fn.name;
+        switch on sig.returnKind {
+            when TEXT {
+                if (ret instanceof String) {
+                    return ret;
+                }
+            }
+            when NUMERIC {
+                if (ret instanceof Decimal) {
+                    return toScript(ret, 0);
+                }
+            }
+            when BOOL {
+                if (ret instanceof Boolean) {
+                    return ret;
+                }
+            }
+            when RECORD {
+                if (FjsValues.isRecord(ret)) {
+                    checkReturnType((SObject) ret, sig.returnType, fn);
+                    return ret;
+                }
+            }
+            when RECORDS {
+                if (ret instanceof List<SObject>) {
+                    List<Object> out = new List<Object>();
+                    for (SObject rec : (List<SObject>) ret) {
+                        if (rec == null) {
+                            throw contractViolation(where0 + ' contains a null element');
+                        }
+                        checkReturnType(rec, sig.returnType, fn);
+                        out.add(rec);
+                    }
+                    return out;
+                }
+            }
+            when PLAIN_OBJECT {
+                if (ret instanceof Map<String, Object>) {
+                    return toScript(ret, 0);
+                }
+            }
+            when LIST_OBJECT, LIST_STRING, LIST_DECIMAL {
+                if (ret instanceof List<Object>) {
+                    return toScript(ret, 0);
+                }
+            }
+            when ANY_VALUE {
+                return toScript(ret, 0);
+            }
+        }
+        throw contractViolation(where0 + ' does not match the signature (' + sig.returnKind + '): ' + describe(ret));
+    }
+
+    private static void checkReturnType(SObject rec, String sobjectType, HostFn fn) {
+        if (sobjectType != null && !FjsRecords.info(rec.getSObjectType()).name.equals(sobjectType)) {
+            throw contractViolation('The return value of ' + fn.name + ' contains a ' + FjsRecords.info(rec.getSObjectType()).name + ' record (the signature says ' + sobjectType + ')');
+        }
     }
 }

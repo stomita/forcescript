@@ -127,6 +127,30 @@ private class FjsVmTest {
     }
 
     @IsTest
+    static void keepsOriginalStackThroughFinally() {
+        String src = 'const inner = () => { throw new TypeError("boom") }\nconst log = []\ntry { inner() } finally { log.push(1) }';
+        try {
+            new FjsRuntime().run(src, null);
+            System.assert(false, 'Expected an error');
+        } catch (FjsException e) {
+            System.assertEquals(1, e.line, 'The original throw position, even through finally');
+            System.assert(e.stackTrace[0].startsWith('at inner (script:1:'), String.valueOf(e.stackTrace));
+        }
+    }
+
+    @IsTest
+    static void checksBudgetBeforeNormalCompletion() {
+        FjsRuntime rt = new FjsRuntime();
+        rt.maxSteps = 1;
+        try {
+            rt.run('return 1', null);
+            System.assert(false, 'Expected the budget to run out');
+        } catch (FjsException e) {
+            System.assertEquals('BudgetExceeded', e.errorKind);
+        }
+    }
+
+    @IsTest
     static void stopsAtStepBudget() {
         FjsRuntime rt = new FjsRuntime();
         rt.maxSteps = 5000;

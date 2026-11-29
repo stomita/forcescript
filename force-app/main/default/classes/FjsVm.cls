@@ -40,6 +40,7 @@ public with sharing class FjsVm {
     }
 
     private class Handler {
+        Boolean pushException = false;
         Integer frameDepth;
         Integer target;
         Integer sp;
@@ -57,15 +58,13 @@ public with sharing class FjsVm {
     private List<Handler> handlers = new List<Handler>();
     private Integer steps = 0;
     private Integer nextCheck = CHECK_INTERVAL;
-    private Long cpuDeadline;
     private Integer maxSteps;
     private Integer maxDepth;
 
-    public FjsVm(FjsProgram program, Map<String, Object> hostNames, Long cpuDeadline, Integer maxSteps, Integer maxDepth) {
+    public FjsVm(FjsProgram program, Map<String, Object> hostNames, Integer maxSteps, Integer maxDepth) {
         this.program = program;
         this.hostNames = hostNames;
         this.builtins = FjsBuiltins.globals();
-        this.cpuDeadline = cpuDeadline;
         this.maxSteps = maxSteps;
         this.maxDepth = maxDepth;
     }
@@ -80,6 +79,9 @@ public with sharing class FjsVm {
     public Object callFunction(Object fnValue, Object thisArg, List<Object> args) {
         if (fnValue instanceof FjsBuiltins.Fn) {
             return FjsBuiltins.invoke(this, (FjsBuiltins.Fn) fnValue, thisArg, args);
+        }
+        if (fnValue instanceof FjsMarshal.HostFn) {
+            return FjsMarshal.callHost((FjsMarshal.HostFn) fnValue, args);
         }
         if (fnValue instanceof Closure) {
             Integer depth = frames.size();
@@ -136,9 +138,19 @@ public with sharing class FjsVm {
         if (steps > maxSteps) {
             throw budgetError('Exceeded the instruction limit (' + maxSteps + ')', f, pc);
         }
-        if (Limits.getCpuTime() > cpuDeadline) {
-            throw budgetError('Exceeded the CPU time budget', f, pc);
+        try {
+            FjsBudget.check();
+        } catch (FjsException e) {
+            throw budgetError(e.getMessage(), f, pc);
         }
+    }
+
+    /** Checks the budget, for example just before finishing normally. */
+    public void checkBudgetNow() {
+        if (steps > maxSteps) {
+            throw FjsBudget.exceeded('Exceeded the instruction limit (' + maxSteps + ')');
+        }
+        FjsBudget.check();
     }
 
     private FjsException budgetError(String message, Frame f, Integer pc) {
@@ -146,6 +158,7 @@ public with sharing class FjsVm {
         List<Integer> lc = program.lineCol(offset);
         FjsException e = new FjsException(message + ' (' + lc[0] + ':' + lc[1] + ')');
         e.errorKind = 'BudgetExceeded';
+        e.externalCalled = FjsBudget.externalCalled;
         e.line = lc[0];
         e.col = lc[1];
         return e;
@@ -415,7 +428,9 @@ public with sharing class FjsVm {
                         }
                         when 53 {
                             Object v = pop();
-                            ((List<Object>) stack[sp - 1]).addAll(FjsBuiltins.iterate(v, 'spread'));
+                            List<Object> items = FjsBuiltins.iterate(v, 'spread');
+                            FjsBudget.step(items.size());
+                            ((List<Object>) stack[sp - 1]).addAll(items);
                         }
                         when 54 {
                             push(new Map<String, Object>());
@@ -467,6 +482,8 @@ public with sharing class FjsVm {
                                 pc = 0;
                             } else if (callee instanceof FjsBuiltins.Fn) {
                                 push(FjsBuiltins.invoke(this, (FjsBuiltins.Fn) callee, receiver, args));
+                            } else if (callee instanceof FjsMarshal.HostFn) {
+                                push(FjsMarshal.callHost((FjsMarshal.HostFn) callee, args));
                             } else {
                                 throw FjsError.typeError('Called a value that is not a function (' + FjsValues.typeOf(callee) + ')');
                             }
@@ -501,8 +518,9 @@ public with sharing class FjsVm {
                             Object v = pop();
                             throw FjsError.raise(v);
                         }
-                        when 71 {
+                        when 71, 76 {
                             Handler h = new Handler();
+                            h.pushException = op == 76;
                             h.frameDepth = frames.size();
                             h.target = code[pc++];
                             h.sp = sp;
@@ -527,6 +545,13 @@ public with sharing class FjsVm {
                                 sp--;
                                 pc = t;
                             }
+                        }
+                        when 77 {
+                            Object v = pop();
+                            if (v instanceof FjsError.ThrowException) {
+                                throw (FjsError.ThrowException) v;
+                            }
+                            throw FjsError.raise(v);
                         }
                         when 75 {
                             Integer n = code[pc++];
@@ -569,7 +594,7 @@ public with sharing class FjsVm {
                 locals = f.locals;
                 sp = h.sp;
                 f.env = h.env;
-                push(ex.value);
+                push(h.pushException ? (Object) ex : ex.value);
                 pc = h.target;
             }
         }
@@ -582,6 +607,8 @@ public with sharing class FjsVm {
         }
         if (src instanceof Map<String, Object>) {
             target.putAll((Map<String, Object>) src);
+        } else if (FjsValues.isRecord(src)) {
+            target.putAll(FjsRecords.toPlain((SObject) src));
         } else if (src instanceof List<Object>) {
             List<Object> l = (List<Object>) src;
             for (Integer i = 0; i < l.size(); i++) {

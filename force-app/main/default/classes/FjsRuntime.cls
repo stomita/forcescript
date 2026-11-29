@@ -3,8 +3,33 @@
  */
 public with sharing class FjsRuntime {
     public Integer reserveCpuMs = 1000;
+    public Integer reserveHeapBytes = 1000000;
     public Integer maxSteps = 5000000;
     public Integer maxDepth = 200;
+    public Boolean strictRecordRead = false;
+    private Map<String, FjsMarshal.HostFn> functions = new Map<String, FjsMarshal.HostFn>();
+
+    /** Registers an external function under a name that scripts can call. */
+    public FjsRuntime register(String name, FjsFunction fn) {
+        if (name == null || !Pattern.matches('[A-Za-z_$][A-Za-z0-9_$]*', name)) {
+            throw new FjsException('Invalid external function name: ' + name);
+        }
+        if (FjsBuiltins.globals().containsKey(name)) {
+            throw new FjsException('The external function name "' + name + '" clashes with a builtin name');
+        }
+        FjsSignature sig = fn.signature();
+        if (sig == null) {
+            throw new FjsException('The external function "' + name + '" has no signature');
+        }
+        functions.put(name, new FjsMarshal.HostFn(name, fn, sig));
+        return this;
+    }
+
+    /** Strict reads of records. Reading a field that was not queried, or a name that does not exist, is an error. */
+    public FjsRuntime strictRecordRead(Boolean value) {
+        strictRecordRead = value;
+        return this;
+    }
 
     public FjsRuntime reserveCpuMs(Integer ms) {
         reserveCpuMs = ms;
@@ -22,18 +47,30 @@ public with sharing class FjsRuntime {
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs) {
-        Map<String, Object> hostNames = new Map<String, Object>();
-        if (inputs != null) {
-            for (String name : inputs.keySet()) {
-                hostNames.put(name, FjsMarshal.toScript(inputs.get(name), 0));
-            }
-        }
-        Long deadline = Limits.getLimitCpuTime() - reserveCpuMs;
-        FjsVm vm = new FjsVm(program, hostNames, deadline, maxSteps, maxDepth);
+        FjsBudget.start(reserveCpuMs, reserveHeapBytes);
         try {
-            return FjsValues.toHost(vm.runMain());
+            FjsRecords.strictRead = strictRecordRead;
+            Map<String, Object> hostNames = new Map<String, Object>();
+            for (String fnName : functions.keySet()) {
+                hostNames.put(fnName, functions.get(fnName));
+            }
+            if (inputs != null) {
+                for (String name : inputs.keySet()) {
+                    if (functions.containsKey(name)) {
+                        throw new FjsException('The input name "' + name + '" clashes with the name of a registered external function');
+                    }
+                    hostNames.put(name, FjsMarshal.toScript(inputs.get(name), 0));
+                }
+            }
+            FjsVm vm = new FjsVm(program, hostNames, maxSteps, maxDepth);
+            Object result = vm.runMain();
+            Object out = FjsValues.toHost(result);
+            vm.checkBudgetNow();
+            return out;
         } catch (FjsError.ThrowException ex) {
             throw FjsException.uncaught(ex, program);
+        } finally {
+            FjsBudget.stop();
         }
     }
 }
