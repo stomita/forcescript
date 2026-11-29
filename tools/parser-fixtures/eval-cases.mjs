@@ -1,0 +1,133 @@
+// Test cases for ForceScript evaluation. The expected values are the results of running them in Node.js.
+// expect: the expected value for cases whose result differs from ECMAScript. { result } or { error: kind }.
+const p = (src, inputs = {}, opts = {}) => ({ mode: 'program', src, inputs, ...opts });
+const e = (src, inputs = {}, opts = {}) => ({ mode: 'expression', src, inputs, ...opts });
+
+export const evalCases = [
+  // Numbers and operators
+  p('return 1 + 2 * 3'),
+  p('return [7 / 2, 7 % 3, -7 % 3, 2 ** 10, 2 ** -1, (-2) ** 3]'),
+  p('return 10 / 4 * 2'),
+  p('return 0.1 + 0.2', {}, { expect: { result: 0.3 } }),
+  p('return "5" * 2', {}, { expect: { error: 'TypeError' } }),
+  p('return null + 1', {}, { expect: { error: 'TypeError' } }),
+  p('return 1 < "2"', {}, { expect: { error: 'TypeError' } }),
+  p('return ["n" + 1.5, "a" + true, `${null}-${undefined}`]'),
+  p('return [1 / 0 === Infinity, -1 / 0 === -Infinity, Number.isNaN(0 / 0), Number.isNaN(Number("abc"))]'),
+  p('return [Math.min() === Infinity, Math.max() === -Infinity, NaN === NaN]'),
+  p('return [Math.max(1, 5, 3), Math.min(4, 2), Math.round(2.5), Math.round(-2.5), Math.floor(-1.5), Math.ceil(1.2), Math.abs(-3)]'),
+  p('return [Number("12.5") + 1, Number(""), Number(" 7 "), Number(true), Number(null)]'),
+  p('return [2147483647 + 1, -2147483648 - 1, 46341 * 46341]'),
+
+  // Comparison and kinds
+  p('return ["a" < "b", "B" < "a", 2 >= 2, null == undefined, null === undefined, 0 === -0, 1 === 1.0]'),
+  p('return [typeof 1, typeof "s", typeof true, typeof null, typeof undefined, typeof {}, typeof [], typeof (() => 1), typeof Math.max, typeof foo]'),
+  p('const o = { a: undefined }\nreturn ["a" in o, "b" in o, 0 in [1], "length" in []]'),
+  p('return [[] instanceof Array, [] instanceof Object, 1 instanceof Object, new Error("x") instanceof Error]'),
+  p('return [!0, !!"x", !null, ![] ]'),
+
+  // Variables and scopes
+  p('let x = 1\nx += 2\nx *= 3\nreturn x'),
+  p('let i = 1\nconst a = i++\nconst b = ++i\nreturn [a, b, i]'),
+  p('{ x\n  let x = 1 }'),
+  p('return foo'),
+  p('const a = 1\na = 2', {}, { expect: { error: 'SyntaxError' } }),
+  p('b = 2', {}, { expect: { error: 'SyntaxError' } }),
+  p('let rows = 1\nreturn rows', { rows: [1, 2] }),
+  p('const f = () => x\nlet r\ntry { f() } catch (e) { r = e.name }\nlet x = 1\nreturn r'),
+
+  // Control flow
+  p('let s = 0\nfor (let i = 0; i < 10; i++) s += i\nreturn s'),
+  p('let i = 0, s = 0\nwhile (true) { i++; if (i > 10) break; if (i % 2) continue; s += i }\nreturn s'),
+  p('let s = 0\nfor (const x of [1, 2, 3]) s += x\nreturn s'),
+  p('const out = []\nfor (const [k, v] of Object.entries({ a: 1, b: 2 })) out.push(k + v)\nreturn out'),
+  p('const out = []\nfor (const c of "héllo") out.push(c)\nreturn out'),
+  p('const out = []\nfor (const x of [1, 2, 3]) { for (const y of [10, 20]) { if (y === 20) continue; out.push(x * y) } if (x === 2) break }\nreturn out'),
+  p('let x\nconst out = []\nfor (x of [1, 2]) out.push(x)\nreturn [out, x]'),
+  p('return 1 ? "a" : "b"'),
+  p('if (0) return "a"\nelse if ("") return "b"\nelse return "c"'),
+  p('let r = 0\nfor (;;) { r++; if (r === 3) break }\nreturn r'),
+
+  // Lambdas and closures
+  p('const make = () => { let n = 0; return () => ++n }\nconst c = make()\nc(); c()\nreturn c()'),
+  p('const fs = []\nfor (let i = 0; i < 3; i++) fs.push(() => i)\nreturn fs.map(f => f())'),
+  p('const fs = []\nfor (const x of [1, 2, 3]) fs.push(() => x)\nreturn fs.map(f => f())'),
+  p('const fact = n => n <= 1 ? 1 : n * fact(n - 1)\nreturn fact(10)'),
+  p('const add = a => b => a + b\nreturn add(2)(3)'),
+  p('const f = (a, b) => [a, b]\nreturn [f(1), f(1, 2, 3)]'),
+  p('const f = n => f(n + 1)\nreturn f(0)'),
+  p('let total = 0\nconst add = x => { total += x }\n[1, 2, 3].forEach(add)\nreturn total'),
+  p('return [1, 2, 3].map(String)'),
+
+  // Objects and arrays
+  p('const o = { a: 1, b: { c: 2 } }\no.d = 3\nreturn [o.a, o.b.c, o.d, o.e]'),
+  p('const a = [1, 2]\nconst o = { x: 1 }\nreturn { arr: [...a, 3], obj: { ...o, y: 2 }, s: [..."ab"] }'),
+  p('const k = "key"\nreturn { [k]: 1, [k + 2]: 2, 3: "three" }'),
+  p('const name = "n"\nreturn { name }'),
+  p('const o = { n: 1 }\no.n += 2\no.n++\n++o.n\nreturn o.n'),
+  p('const a = [1, 2]\na[0]++\na[1] *= 10\nreturn a'),
+  p('const xs = [10, 20]\nlet i = 0\nxs[i++]++\nreturn [xs, i]'),
+  p('const o = { a: null, b: 0, c: 1 }\no.a ??= 5\no.b ||= 6\no.c &&= 7\nreturn o'),
+  p('let a = null\na ??= 5\nlet b = 1\nb &&= 2\nlet c = 0\nc ||= 3\nreturn [a, b, c]'),
+  p('const o = { a: null, f: null }\nreturn [o.a?.b, o.x?.y.z, o.f?.(), o?.a, [1]?.[0]]'),
+  p('const a = []\na[2] = 1\nreturn a'),
+  p('const a = [1, 2, 3]\na.length = 1\nreturn a'),
+  p('return null.x'),
+  p('const u = undefined\nreturn u.x'),
+  p('const n = 1\nreturn n()'),
+
+  // Strings
+  p('return ["abc".toUpperCase(), "XYZ".toLowerCase(), "  x ".trim(), "ab".padStart(5, "-"), "ab".padEnd(4)]'),
+  p('return ["a,b,c".split(","), "abc".split(""), "a-b-c".replaceAll("-", "+"), "a-b".replace("-", "+")]'),
+  p('return ["hello".slice(1, 3), "hello".slice(-3), "hello".substring(3, 1), "abc".includes("b"), "abc".indexOf("c"), "abc".startsWith("ab"), "abc".endsWith("bc")]'),
+  p('return ["x".length, "abc"[1], "abc"[5]]'),
+  p('return "a.b".split(".")'),
+  p('const n = 3\nreturn `n=${n} ok ${[1, 2]}`'),
+
+  // Array methods
+  p('const xs = [3, 1, 2]\nreturn [xs.map(x => x * 2), xs.filter(x => x > 1), xs.reduce((a, b) => a + b, 0), xs.reduce((a, b) => a * b)]'),
+  p('const xs = [1, 2, 3, 4]\nreturn [xs.find(x => x > 2), xs.findIndex(x => x > 2), xs.some(x => x > 3), xs.every(x => x > 0), xs.find(x => x > 9)]'),
+  p('return [[1, 2].concat([3], 4), [1, 2, 3].slice(-2), [1, 2, 3].join("-"), [1, [2]].flatMap(x => x), [1, 2].includes(2), [1, 2].indexOf(3)]'),
+  p('return [[3, 1, 10, 2].sort((a, b) => a - b), ["b", "a", "c"].sort(), [10, 9, 1].sort()]'),
+  p('const a = [1]\nconst n = a.push(2, 3)\nconst last = a.pop()\nreturn [n, last, a]'),
+  p('return [Array.isArray([]), Array.isArray("x"), Array.from("abc"), Array.from([1, 2], x => x * 2)]'),
+  p('return [Object.keys({ a: 1, b: 2 }), Object.values({ a: 1 }), Object.entries({ a: 1 })]'),
+  p('return [String(12), String(null), Boolean(""), Boolean("x"), String([1, [2, 3]])]'),
+  p('return [].reduce((a, b) => a + b)'),
+
+  // JSON
+  p('return JSON.stringify({ a: [1, "x", null, true], b: undefined, c: () => 1 })'),
+  p('return JSON.stringify([undefined, 1])'),
+  p('return JSON.parse(\'{"a":[1,2.5,"x"]}\')'),
+  p('return JSON.parse("{")'),
+  p('return JSON.stringify({ a: 1, b: [1] }, null, 2)'),
+
+  // Exceptions
+  p('try { null.x } catch (e) { return e.name }'),
+  p('const log = []\nconst f = () => { try { log.push(1); return "r" } finally { log.push(2) } }\nconst r = f()\nreturn [r, log]'),
+  p('const log = []\nfor (const x of [1, 2, 3]) { try { if (x === 2) break; log.push(x) } finally { log.push("f" + x) } }\nreturn log'),
+  p('const log = []\ntry { try { throw 1 } catch (e) { throw 2 } finally { log.push("f") } } catch (e) { log.push(e) }\nreturn log'),
+  p('const f = () => { try { return 1 } finally { return 2 } }\nreturn f()'),
+  p('const log = []\nfor (let i = 0; i < 3; i++) { try { if (i === 1) continue; log.push(i) } finally { log.push("f") } }\nreturn log'),
+  p('try { throw new RangeError("bad") } catch (e) { return [e.name, e.message, e instanceof RangeError, e instanceof Error, e instanceof TypeError, String(e)] }'),
+  p('try { [1].map(x => { throw new Error("in map") }) } catch (e) { return e.message }'),
+  p('try { throw { code: 42 } } catch (e) { return e.code }'),
+  p('try { throw 1 } catch { return "caught" }'),
+  p('const log = []\ntry { log.push("t") } finally { log.push("f") }\nreturn log'),
+  p('throw new TypeError("boom")'),
+  p('const e = new Error("m")\ne.code = 7\nreturn [e.message, e.code]'),
+
+  // Host inputs
+  p('return rows.filter(r => r.amount > threshold).map(r => r.name)', {
+    rows: [{ name: 'a', amount: 5 }, { name: 'b', amount: 15 }],
+    threshold: 10,
+  }),
+  p('return typeof missing'),
+
+  // Expression mode
+  e('rec.Amount > 1000', { rec: { Amount: 1500 } }),
+  e('{ Name: rec.Name, Total: rec.Amount * rate }', { rec: { Name: 'X', Amount: 100 }, rate: 2 }),
+  e('`${rec.FirstName} ${rec.LastName}`', { rec: { FirstName: 'Ada', LastName: 'L' } }),
+  e('rows.map(r => r.v).reduce((a, b) => a + b, 0)', { rows: [{ v: 1 }, { v: 2 }] }),
+  e('rows.filter(r => { const ok = r.v > 1; return ok }).length', { rows: [{ v: 1 }, { v: 2 }] }),
+];

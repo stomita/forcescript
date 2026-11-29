@@ -1,0 +1,682 @@
+/**
+ * Builtin functions and objects.
+ * Function values are represented as Fn and dispatched by id when called. Calling back into a lambda uses the VM's
+ * callFunction.
+ */
+public with sharing class FjsBuiltins {
+    public class Fn {
+        public String name;
+        public Integer id;
+        public Boolean isConstructorLike = false;
+        public Map<String, Object> statics;
+        public Fn(String name, Integer id) {
+            this.name = name;
+            this.id = id;
+        }
+        public Object getStatic(String key) {
+            if (statics != null && statics.containsKey(key)) {
+                return statics.get(key);
+            }
+            return FjsValues.UNDEFINED;
+        }
+    }
+
+    public class Namespace {
+        public String name;
+        public Map<String, Object> members = new Map<String, Object>();
+        public Namespace(String name) {
+            this.name = name;
+        }
+        public Object get(String key) {
+            return members.containsKey(key) ? members.get(key) : FjsValues.UNDEFINED;
+        }
+    }
+
+    // Array methods
+    private static final Integer A_PUSH = 1, A_POP = 2, A_SLICE = 3, A_CONCAT = 4, A_JOIN = 5, A_INCLUDES = 6,
+        A_INDEXOF = 7, A_MAP = 8, A_FILTER = 9, A_REDUCE = 10, A_FOREACH = 11, A_FIND = 12, A_FINDINDEX = 13,
+        A_SOME = 14, A_EVERY = 15, A_FLATMAP = 16, A_SORT = 17;
+    // String methods
+    private static final Integer S_UPPER = 31, S_LOWER = 32, S_TRIM = 33, S_STARTS = 34, S_ENDS = 35,
+        S_INCLUDES = 36, S_INDEXOF = 37, S_SLICE = 38, S_SUBSTRING = 39, S_SPLIT = 40, S_REPLACE = 41,
+        S_REPLACEALL = 42, S_PADSTART = 43, S_PADEND = 44;
+    // Other functions
+    private static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
+        M_SQRT = 67, F_NUMBER = 70, F_STRING = 71, F_BOOLEAN = 72, N_ISNAN = 73, N_ISFINITE = 74,
+        F_OBJECT = 80, O_KEYS = 81, O_VALUES = 82, O_ENTRIES = 83, O_ISFROZEN = 84,
+        F_ARRAY = 90, AR_ISARRAY = 91, AR_FROM = 92, J_STRINGIFY = 100, J_PARSE = 101, F_ERROR = 110;
+
+    private static Map<String, Fn> arrayMethods;
+    private static Map<String, Fn> stringMethods;
+    private static Map<String, Object> globals;
+    private static Map<String, Fn> constructors = new Map<String, Fn>();
+
+    private static Fn fn(String name, Integer id) {
+        return new Fn(name, id);
+    }
+
+    public static Object arrayMethod(String name) {
+        if (arrayMethods == null) {
+            arrayMethods = new Map<String, Fn>{
+                'push' => fn('push', A_PUSH), 'pop' => fn('pop', A_POP), 'slice' => fn('slice', A_SLICE),
+                'concat' => fn('concat', A_CONCAT), 'join' => fn('join', A_JOIN), 'includes' => fn('includes', A_INCLUDES),
+                'indexOf' => fn('indexOf', A_INDEXOF), 'map' => fn('map', A_MAP), 'filter' => fn('filter', A_FILTER),
+                'reduce' => fn('reduce', A_REDUCE), 'forEach' => fn('forEach', A_FOREACH), 'find' => fn('find', A_FIND),
+                'findIndex' => fn('findIndex', A_FINDINDEX), 'some' => fn('some', A_SOME), 'every' => fn('every', A_EVERY),
+                'flatMap' => fn('flatMap', A_FLATMAP), 'sort' => fn('sort', A_SORT)
+            };
+        }
+        return arrayMethods.containsKey(name) ? (Object) arrayMethods.get(name) : FjsValues.UNDEFINED;
+    }
+
+    public static Object stringMethod(String name) {
+        if (stringMethods == null) {
+            stringMethods = new Map<String, Fn>{
+                'toUpperCase' => fn('toUpperCase', S_UPPER), 'toLowerCase' => fn('toLowerCase', S_LOWER),
+                'trim' => fn('trim', S_TRIM), 'startsWith' => fn('startsWith', S_STARTS), 'endsWith' => fn('endsWith', S_ENDS),
+                'includes' => fn('includes', S_INCLUDES), 'indexOf' => fn('indexOf', S_INDEXOF), 'slice' => fn('slice', S_SLICE),
+                'substring' => fn('substring', S_SUBSTRING), 'split' => fn('split', S_SPLIT), 'replace' => fn('replace', S_REPLACE),
+                'replaceAll' => fn('replaceAll', S_REPLACEALL), 'padStart' => fn('padStart', S_PADSTART), 'padEnd' => fn('padEnd', S_PADEND)
+            };
+        }
+        return stringMethods.containsKey(name) ? (Object) stringMethods.get(name) : FjsValues.UNDEFINED;
+    }
+
+    /** The table of builtin names. The second place scripts look up names. */
+    public static Map<String, Object> globals() {
+        if (globals != null) {
+            return globals;
+        }
+        globals = new Map<String, Object>();
+        Namespace mathNs = new Namespace('Math');
+        mathNs.members.putAll(new Map<String, Object>{
+            'round' => fn('round', M_ROUND), 'floor' => fn('floor', M_FLOOR), 'ceil' => fn('ceil', M_CEIL),
+            'abs' => fn('abs', M_ABS), 'min' => fn('min', M_MIN), 'max' => fn('max', M_MAX), 'sqrt' => fn('sqrt', M_SQRT)
+        });
+        Namespace jsonNs = new Namespace('JSON');
+        jsonNs.members.putAll(new Map<String, Object>{ 'stringify' => fn('stringify', J_STRINGIFY), 'parse' => fn('parse', J_PARSE) });
+        Fn numberFn = ctorLike('Number', F_NUMBER);
+        numberFn.statics = new Map<String, Object>{ 'isNaN' => fn('isNaN', N_ISNAN), 'isFinite' => fn('isFinite', N_ISFINITE) };
+        Fn objectFn = ctorLike('Object', F_OBJECT);
+        objectFn.statics = new Map<String, Object>{
+            'keys' => fn('keys', O_KEYS), 'values' => fn('values', O_VALUES), 'entries' => fn('entries', O_ENTRIES),
+            'isFrozen' => fn('isFrozen', O_ISFROZEN)
+        };
+        Fn arrayFn = ctorLike('Array', F_ARRAY);
+        arrayFn.statics = new Map<String, Object>{ 'isArray' => fn('isArray', AR_ISARRAY), 'from' => fn('from', AR_FROM) };
+        globals.putAll(new Map<String, Object>{
+            'Math' => mathNs, 'JSON' => jsonNs, 'Number' => numberFn, 'String' => ctorLike('String', F_STRING),
+            'Boolean' => ctorLike('Boolean', F_BOOLEAN), 'Object' => objectFn, 'Array' => arrayFn,
+            'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED
+        });
+        for (String errName : new List<String>{ 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError' }) {
+            globals.put(errName, ctorLike(errName, F_ERROR));
+        }
+        return globals;
+    }
+
+    private static Fn ctorLike(String name, Integer id) {
+        Fn f = fn(name, id);
+        f.isConstructorLike = true;
+        constructors.put(name, f);
+        return f;
+    }
+
+    public static Boolean isInstance(Object v, Fn ctor) {
+        String n = ctor.name;
+        if (n.equals('Object')) {
+            return true;
+        }
+        if (n.equals('Array')) {
+            return v instanceof List<Object>;
+        }
+        if (ctor.id == F_ERROR) {
+            return v instanceof FjsError && ((FjsError) v).isKindOf(n);
+        }
+        return false;
+    }
+
+    // ---- new ----
+
+    public static Object construct(Object callee, List<Object> args) {
+        if (callee instanceof Fn && ((Fn) callee).id == F_ERROR) {
+            Fn f = (Fn) callee;
+            Object msg = args.isEmpty() ? FjsValues.UNDEFINED : args[0];
+            return new FjsError(f.name, FjsValues.isUndefined(msg) ? (Object) '' : FjsValues.toStr(msg));
+        }
+        if (callee instanceof Fn && ((Fn) callee).isConstructorLike) {
+            throw FjsError.typeError('new ' + ((Fn) callee).name + '(...) is not supported');
+        }
+        throw FjsError.typeError('new can only be used with a constructor');
+    }
+
+    // ---- Calls ----
+
+    private static Object arg(List<Object> args, Integer i) {
+        return i < args.size() ? args[i] : FjsValues.UNDEFINED;
+    }
+
+    private static List<Object> requireArray(Object receiver, String method) {
+        if (!(receiver instanceof List<Object>)) {
+            throw FjsError.typeError('The array method "' + method + '" can only be used on arrays');
+        }
+        return (List<Object>) receiver;
+    }
+
+    private static String requireString(Object receiver, String method) {
+        if (!(receiver instanceof String)) {
+            throw FjsError.typeError('The string method "' + method + '" can only be used on strings');
+        }
+        return (String) receiver;
+    }
+
+    private static Object requireCallable(Object f, String method) {
+        if (!FjsValues.isCallable(f)) {
+            throw FjsError.typeError('The argument of ' + method + ' must be a function');
+        }
+        return f;
+    }
+
+    private static Integer relIndex(Object v, Integer len, Integer dflt) {
+        if (FjsValues.isUndefined(v)) {
+            return dflt;
+        }
+        Decimal d = toInteger(v);
+        Integer i = d < -len ? -len : (d > len ? len : d.intValue());
+        return i < 0 ? Math.max(len + i, 0) : Math.min(i, len);
+    }
+
+    private static Decimal toInteger(Object v) {
+        Object n = toNumber(v);
+        if (n instanceof FjsValues.NonFinite) {
+            Integer s = ((FjsValues.NonFinite) n).sign;
+            return s == 0 ? 0 : (s > 0 ? 2147483647 : -2147483647);
+        }
+        return ((Decimal) n).round(System.RoundingMode.DOWN);
+    }
+
+    public static Object toNumber(Object v) {
+        if (FjsValues.isNumber(v)) {
+            return v;
+        }
+        if (v == null) {
+            return 0;
+        }
+        if (FjsValues.isUndefined(v)) {
+            return FjsValues.NAN;
+        }
+        if (v instanceof Boolean) {
+            return (Boolean) v ? 1 : 0;
+        }
+        if (v instanceof String) {
+            String s = ((String) v).trim();
+            if (s.length() == 0) {
+                return 0;
+            }
+            if (s.equals('Infinity') || s.equals('+Infinity')) {
+                return FjsValues.INFINITY;
+            }
+            if (s.equals('-Infinity')) {
+                return FjsValues.NEG_INFINITY;
+            }
+            try {
+                FjsLexer lx = new FjsLexer(s.startsWith('-') || s.startsWith('+') ? s.substring(1) : s);
+                if (lx.tokens.size() == 2 && lx.tokens[0].kind == FjsLexer.NUM && !lx.tokens[0].text.contains('_')) {
+                    Object num = lx.tokens[0].num;
+                    return s.startsWith('-') ? FjsValues.negate(num) : num;
+                }
+            } catch (FjsException e) {
+                return FjsValues.NAN;
+            }
+            return FjsValues.NAN;
+        }
+        return FjsValues.NAN;
+    }
+
+    private static Boolean sameValueZero(Object a, Object b) {
+        if (FjsValues.isNaN(a) && FjsValues.isNaN(b)) {
+            return true;
+        }
+        return FjsValues.strictEquals(a, b);
+    }
+
+    public static Object invoke(FjsVm vm, Fn f, Object receiver, List<Object> args) {
+        Integer id = f.id;
+        if (id < 30) {
+            return invokeArray(vm, f, requireArray(receiver, f.name), args);
+        }
+        if (id < 60) {
+            return invokeString(f, requireString(receiver, f.name), args);
+        }
+        switch on id {
+            when 61, 62, 63, 64, 67 {
+                Object n = toNumber(arg(args, 0));
+                if (n instanceof FjsValues.NonFinite) {
+                    if (id == 67 && ((FjsValues.NonFinite) n).sign < 0) {
+                        return FjsValues.NAN;
+                    }
+                    return id == 64 && ((FjsValues.NonFinite) n).sign < 0 ? FjsValues.INFINITY : n;
+                }
+                Decimal d = (Decimal) n;
+                if (id == 61) {
+                    return FjsValues.num((d + 0.5).round(System.RoundingMode.FLOOR));
+                }
+                if (id == 62) {
+                    return FjsValues.num(d.round(System.RoundingMode.FLOOR));
+                }
+                if (id == 63) {
+                    return FjsValues.num(d.round(System.RoundingMode.CEILING));
+                }
+                if (id == 64) {
+                    return FjsValues.num(d.abs());
+                }
+                if (d < 0) {
+                    return FjsValues.NAN;
+                }
+                return FjsValues.num(Decimal.valueOf(Math.sqrt(d.doubleValue())));
+            }
+            when 65, 66 {
+                Object best = id == 65 ? (Object) FjsValues.INFINITY : (Object) FjsValues.NEG_INFINITY;
+                for (Object a : args) {
+                    Object n = toNumber(a);
+                    if (FjsValues.isNaN(n)) {
+                        return FjsValues.NAN;
+                    }
+                    Integer c = FjsValues.compare(n, best, id == 65 ? 'min' : 'max');
+                    if ((id == 65 && c < 0) || (id == 66 && c > 0)) {
+                        best = n;
+                    }
+                }
+                return best;
+            }
+            when 70 {
+                return args.isEmpty() ? (Object) 0 : toNumber(args[0]);
+            }
+            when 71 {
+                return args.isEmpty() ? '' : FjsValues.toStr(args[0]);
+            }
+            when 72 {
+                return FjsValues.toBoolean(arg(args, 0));
+            }
+            when 73 {
+                return FjsValues.isNaN(arg(args, 0));
+            }
+            when 74 {
+                Object v = arg(args, 0);
+                return v instanceof Decimal;
+            }
+            when 80 {
+                Object v = arg(args, 0);
+                if (FjsValues.isNullish(v)) {
+                    return new Map<String, Object>();
+                }
+                if (v instanceof String || v instanceof Boolean || FjsValues.isNumber(v)) {
+                    throw FjsError.typeError('Wrapping a primitive with Object is not supported');
+                }
+                return v;
+            }
+            when 81, 82, 83 {
+                Object v = arg(args, 0);
+                List<Object> out = new List<Object>();
+                if (v instanceof Map<String, Object>) {
+                    Map<String, Object> m = (Map<String, Object>) v;
+                    for (String k : m.keySet()) {
+                        out.add(id == 81 ? (Object) k : (id == 82 ? m.get(k) : (Object) new List<Object>{ k, m.get(k) }));
+                    }
+                } else if (v instanceof List<Object>) {
+                    List<Object> l = (List<Object>) v;
+                    for (Integer i = 0; i < l.size(); i++) {
+                        out.add(id == 81 ? (Object) String.valueOf(i) : (id == 82 ? l[i] : (Object) new List<Object>{ String.valueOf(i), l[i] }));
+                    }
+                } else if (FjsValues.isNullish(v)) {
+                    throw FjsError.typeError('Cannot convert null or undefined to an object');
+                }
+                return out;
+            }
+            when 84 {
+                return false;
+            }
+            when 90 {
+                throw FjsError.typeError('Array(...) is not supported (use an array literal)');
+            }
+            when 91 {
+                return arg(args, 0) instanceof List<Object>;
+            }
+            when 92 {
+                List<Object> items = iterate(arg(args, 0), 'Array.from');
+                Object mapFn = arg(args, 1);
+                if (FjsValues.isUndefined(mapFn)) {
+                    return new List<Object>(items);
+                }
+                requireCallable(mapFn, 'Array.from');
+                Object thisArg = arg(args, 2);
+                List<Object> out = new List<Object>();
+                for (Integer i = 0; i < items.size(); i++) {
+                    out.add(vm.callFunction(mapFn, thisArg, new List<Object>{ items[i], i }));
+                }
+                return out;
+            }
+            when 100 {
+                Object replacer = arg(args, 1);
+                if (!FjsValues.isNullish(replacer)) {
+                    throw FjsError.typeError('The second argument of JSON.stringify is not supported');
+                }
+                return FjsJson.stringify(arg(args, 0), arg(args, 2));
+            }
+            when 101 {
+                if (args.size() > 1 && !FjsValues.isNullish(args[1])) {
+                    throw FjsError.typeError('The second argument of JSON.parse is not supported');
+                }
+                return FjsJson.parse(FjsValues.toStr(arg(args, 0)));
+            }
+            when 110 {
+                Object msg = arg(args, 0);
+                return new FjsError(f.name, FjsValues.isUndefined(msg) ? (Object) '' : FjsValues.toStr(msg));
+            }
+        }
+        throw FjsError.typeError('The function "' + f.name + '" cannot be called');
+    }
+
+    /** The values iterated by for...of, spread and Array.from (arrays and strings). */
+    public static List<Object> iterate(Object v, String what) {
+        if (v instanceof List<Object>) {
+            return (List<Object>) v;
+        }
+        if (v instanceof String) {
+            List<Object> out = new List<Object>();
+            String s = (String) v;
+            Integer i = 0;
+            while (i < s.length()) {
+                Integer c = s.charAt(i);
+                Integer len = (c >= 55296 && c <= 56319 && i + 1 < s.length()) ? 2 : 1;
+                out.add(s.substring(i, i + len));
+                i += len;
+            }
+            return out;
+        }
+        throw FjsError.typeError(FjsValues.typeOf(v) + ' is not iterable (' + what + ')');
+    }
+
+    private static Object invokeArray(FjsVm vm, Fn f, List<Object> a, List<Object> args) {
+        Integer id = f.id;
+        Integer len = a.size();
+        if (id == A_PUSH) {
+            a.addAll(args);
+            return a.size();
+        }
+        if (id == A_POP) {
+            return len == 0 ? FjsValues.UNDEFINED : a.remove(len - 1);
+        }
+        if (id == A_SLICE) {
+            Integer s = relIndex(arg(args, 0), len, 0);
+            Integer e = relIndex(arg(args, 1), len, len);
+            List<Object> out = new List<Object>();
+            for (Integer i = s; i < e; i++) {
+                out.add(a[i]);
+            }
+            return out;
+        }
+        if (id == A_CONCAT) {
+            List<Object> out = new List<Object>(a);
+            for (Object x : args) {
+                if (x instanceof List<Object>) {
+                    out.addAll((List<Object>) x);
+                } else {
+                    out.add(x);
+                }
+            }
+            return out;
+        }
+        if (id == A_JOIN) {
+            Object sepArg = arg(args, 0);
+            String sep = FjsValues.isUndefined(sepArg) ? ',' : FjsValues.toStr(sepArg);
+            List<String> parts = new List<String>();
+            for (Object x : a) {
+                parts.add(FjsValues.isNullish(x) ? '' : FjsValues.toStr(x));
+            }
+            return String.join(parts, sep);
+        }
+        if (id == A_INCLUDES || id == A_INDEXOF) {
+            Object target = arg(args, 0);
+            for (Integer i = relIndex(arg(args, 1), len, 0); i < len; i++) {
+                Boolean hit = id == A_INCLUDES ? sameValueZero(a[i], target) : FjsValues.strictEquals(a[i], target);
+                if (hit) {
+                    return id == A_INCLUDES ? (Object) true : (Object) i;
+                }
+            }
+            return id == A_INCLUDES ? (Object) false : (Object) (-1);
+        }
+        if (id == A_SORT) {
+            return sortArray(vm, a, arg(args, 0));
+        }
+        Object cb = requireCallable(arg(args, 0), f.name);
+        if (id == A_REDUCE) {
+            Integer i = 0;
+            Object acc;
+            if (args.size() >= 2) {
+                acc = args[1];
+            } else {
+                if (len == 0) {
+                    throw FjsError.typeError('reduce of an empty array needs an initial value');
+                }
+                acc = a[0];
+                i = 1;
+            }
+            for (; i < len && i < a.size(); i++) {
+                acc = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ acc, a[i], i, a });
+            }
+            return acc;
+        }
+        Object thisArg = arg(args, 1);
+        List<Object> out = new List<Object>();
+        for (Integer i = 0; i < len; i++) {
+            if (i >= a.size()) {
+                if (id == A_FIND || id == A_FINDINDEX) {
+                    Object r0 = vm.callFunction(cb, thisArg, new List<Object>{ FjsValues.UNDEFINED, i, a });
+                    if (FjsValues.toBoolean(r0)) {
+                        return id == A_FIND ? FjsValues.UNDEFINED : (Object) i;
+                    }
+                    continue;
+                }
+                if (id == A_MAP) {
+                    out.add(FjsValues.UNDEFINED);
+                }
+                continue;
+            }
+            Object v = a[i];
+            Object r = vm.callFunction(cb, thisArg, new List<Object>{ v, i, a });
+            if (id == A_MAP) {
+                out.add(r);
+            } else if (id == A_FILTER) {
+                if (FjsValues.toBoolean(r)) {
+                    out.add(v);
+                }
+            } else if (id == A_FIND) {
+                if (FjsValues.toBoolean(r)) {
+                    return v;
+                }
+            } else if (id == A_FINDINDEX) {
+                if (FjsValues.toBoolean(r)) {
+                    return i;
+                }
+            } else if (id == A_SOME) {
+                if (FjsValues.toBoolean(r)) {
+                    return true;
+                }
+            } else if (id == A_EVERY) {
+                if (!FjsValues.toBoolean(r)) {
+                    return false;
+                }
+            } else if (id == A_FLATMAP) {
+                if (r instanceof List<Object>) {
+                    out.addAll((List<Object>) r);
+                } else {
+                    out.add(r);
+                }
+            }
+        }
+        if (id == A_FOREACH) {
+            return FjsValues.UNDEFINED;
+        }
+        if (id == A_FIND) {
+            return FjsValues.UNDEFINED;
+        }
+        if (id == A_FINDINDEX) {
+            return -1;
+        }
+        if (id == A_SOME) {
+            return false;
+        }
+        if (id == A_EVERY) {
+            return true;
+        }
+        return out;
+    }
+
+    private class ScriptComparator implements Comparator<Object> {
+        private FjsVm vm;
+        private Object fnValue;
+        ScriptComparator(FjsVm vm, Object fnValue) {
+            this.vm = vm;
+            this.fnValue = fnValue;
+        }
+        public Integer compare(Object a, Object b) {
+            if (fnValue == null) {
+                Integer c = FjsValues.toStr(a).compareTo(FjsValues.toStr(b));
+                return c < 0 ? -1 : (c > 0 ? 1 : 0);
+            }
+            Object r = vm.callFunction(fnValue, FjsValues.UNDEFINED, new List<Object>{ a, b });
+            Object n = toNumber(r);
+            if (n instanceof FjsValues.NonFinite) {
+                Integer s = ((FjsValues.NonFinite) n).sign;
+                return s;
+            }
+            Decimal d = (Decimal) n;
+            return d < 0 ? -1 : (d > 0 ? 1 : 0);
+        }
+    }
+
+    private static Object sortArray(FjsVm vm, List<Object> a, Object cmp) {
+        if (!FjsValues.isUndefined(cmp)) {
+            requireCallable(cmp, 'sort');
+        }
+        List<Object> values = new List<Object>();
+        Integer undefCount = 0;
+        for (Object v : a) {
+            if (FjsValues.isUndefined(v)) {
+                undefCount++;
+            } else {
+                values.add(v);
+            }
+        }
+        values.sort(new ScriptComparator(vm, FjsValues.isUndefined(cmp) ? null : cmp));
+        for (Integer i = 0; i < undefCount; i++) {
+            values.add(FjsValues.UNDEFINED);
+        }
+        for (Integer i = 0; i < values.size() && i < a.size(); i++) {
+            a[i] = values[i];
+        }
+        return a;
+    }
+
+    private static Object invokeString(Fn f, String s, List<Object> args) {
+        Integer id = f.id;
+        Integer len = s.length();
+        if (id == S_UPPER) {
+            return s.toUpperCase();
+        }
+        if (id == S_LOWER) {
+            return s.toLowerCase();
+        }
+        if (id == S_TRIM) {
+            return s.trim();
+        }
+        if (id == S_STARTS || id == S_ENDS || id == S_INCLUDES || id == S_INDEXOF) {
+            String t = FjsValues.toStr(arg(args, 0));
+            if (id == S_STARTS) {
+                Integer fromIdx = relIndexNonNeg(arg(args, 1), len, 0);
+                return s.substring(fromIdx).startsWith(t);
+            }
+            if (id == S_ENDS) {
+                Integer endPos = relIndexNonNeg(arg(args, 1), len, len);
+                return s.substring(0, endPos).endsWith(t);
+            }
+            Integer fromIdx = relIndexNonNeg(arg(args, 1), len, 0);
+            Integer at = s.indexOf(t, fromIdx);
+            return id == S_INCLUDES ? (Object) (at >= 0) : (Object) at;
+        }
+        if (id == S_SLICE) {
+            Integer st = relIndex(arg(args, 0), len, 0);
+            Integer en = relIndex(arg(args, 1), len, len);
+            return st < en ? s.substring(st, en) : '';
+        }
+        if (id == S_SUBSTRING) {
+            Integer st = relIndexNonNeg(arg(args, 0), len, 0);
+            Integer en = relIndexNonNeg(arg(args, 1), len, len);
+            return s.substring(Math.min(st, en), Math.max(st, en));
+        }
+        if (id == S_SPLIT) {
+            Object sepArg = arg(args, 0);
+            if (FjsValues.isUndefined(sepArg)) {
+                return new List<Object>{ s };
+            }
+            String sep = FjsValues.toStr(sepArg);
+            List<Object> out = new List<Object>();
+            if (sep.length() == 0) {
+                for (Integer i = 0; i < len; i++) {
+                    out.add(s.substring(i, i + 1));
+                }
+                return out;
+            }
+            Integer start = 0;
+            while (true) {
+                Integer at = s.indexOf(sep, start);
+                if (at < 0) {
+                    out.add(s.substring(start));
+                    break;
+                }
+                out.add(s.substring(start, at));
+                start = at + sep.length();
+            }
+            return out;
+        }
+        if (id == S_REPLACE || id == S_REPLACEALL) {
+            if (FjsValues.isCallable(arg(args, 1))) {
+                throw FjsError.typeError('Passing a function as the replacement of ' + f.name + ' is not supported');
+            }
+            String pattern = FjsValues.toStr(arg(args, 0));
+            String repl = FjsValues.toStr(arg(args, 1));
+            if (id == S_REPLACE) {
+                Integer at = s.indexOf(pattern);
+                return at < 0 ? s : s.substring(0, at) + repl + s.substring(at + pattern.length());
+            }
+            if (pattern.length() == 0) {
+                List<String> parts = new List<String>();
+                for (Integer i = 0; i < len; i++) {
+                    parts.add(s.substring(i, i + 1));
+                }
+                return repl + String.join(parts, repl) + repl;
+            }
+            return s.replace(pattern, repl);
+        }
+        if (id == S_PADSTART || id == S_PADEND) {
+            Integer target = toInteger(arg(args, 0)).intValue();
+            Object fillArg = arg(args, 1);
+            String fill = FjsValues.isUndefined(fillArg) ? ' ' : FjsValues.toStr(fillArg);
+            if (target <= len || fill.length() == 0) {
+                return s;
+            }
+            String pad = fill.repeat((target - len) / fill.length() + 1).substring(0, target - len);
+            return id == S_PADSTART ? pad + s : s + pad;
+        }
+        throw FjsError.typeError('The function "' + f.name + '" cannot be called');
+    }
+
+    private static Integer relIndexNonNeg(Object v, Integer len, Integer dflt) {
+        if (FjsValues.isUndefined(v)) {
+            return dflt;
+        }
+        Decimal d = toInteger(v);
+        return d < 0 ? 0 : (d > len ? len : d.intValue());
+    }
+}

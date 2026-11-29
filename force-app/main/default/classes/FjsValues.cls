@@ -1,0 +1,551 @@
+/**
+ * Determines the JavaScript kind of a value, and implements conversion to boolean, operators, comparison,
+ * conversion to string, and property reads and writes.
+ * Numbers are held as Integer, Long or Decimal. Infinity, -Infinity and NaN are held as a dedicated value (NonFinite)
+ * (because Apex instanceof cannot tell Double from Decimal).
+ */
+public with sharing class FjsValues {
+    public class Undefined {
+        public override String toString() {
+            return 'undefined';
+        }
+    }
+
+    /** The state of let and const before their declaration. */
+    public class Uninitialized {
+    }
+
+    public class NonFinite {
+        // 1: Infinity, -1: -Infinity, 0: NaN
+        public Integer sign;
+        private NonFinite(Integer sign) {
+            this.sign = sign;
+        }
+    }
+
+    public static final Undefined UNDEFINED = new Undefined();
+    public static final Uninitialized TDZ = new Uninitialized();
+    public static final NonFinite INFINITY = new NonFinite(1);
+    public static final NonFinite NEG_INFINITY = new NonFinite(-1);
+    public static final NonFinite NAN = new NonFinite(0);
+
+    // ---- Kinds ----
+
+    public static Boolean isUndefined(Object v) {
+        return v instanceof Undefined;
+    }
+
+    public static Boolean isNullish(Object v) {
+        return v == null || v instanceof Undefined;
+    }
+
+    public static Boolean isNumber(Object v) {
+        return v instanceof Decimal || v instanceof NonFinite;
+    }
+
+    public static Boolean isNaN(Object v) {
+        return v instanceof NonFinite && ((NonFinite) v).sign == 0;
+    }
+
+    public static Boolean isCallable(Object v) {
+        return v instanceof FjsVm.Closure || v instanceof FjsBuiltins.Fn;
+    }
+
+    public static String typeOf(Object v) {
+        if (v == null) {
+            return 'object';
+        }
+        if (v instanceof Undefined) {
+            return 'undefined';
+        }
+        if (v instanceof String) {
+            return 'string';
+        }
+        if (v instanceof Boolean) {
+            return 'boolean';
+        }
+        if (isNumber(v)) {
+            return 'number';
+        }
+        if (isCallable(v)) {
+            return 'function';
+        }
+        return 'object';
+    }
+
+    public static Boolean toBoolean(Object v) {
+        if (v == null || v instanceof Undefined) {
+            return false;
+        }
+        if (v instanceof Boolean) {
+            return (Boolean) v;
+        }
+        if (v instanceof String) {
+            return ((String) v).length() > 0;
+        }
+        if (v instanceof NonFinite) {
+            return ((NonFinite) v).sign != 0;
+        }
+        if (v instanceof Decimal) {
+            return (Decimal) v != 0;
+        }
+        return true;
+    }
+
+    // ---- Numbers ----
+
+    /** Turns a Decimal result into an Integer when it is a whole number in Integer range (equality is unchanged; this is for display and speed). */
+    public static Object num(Decimal d) {
+        if (d.scale() <= 0 && d.abs() <= 2147483647) {
+            return d.intValue();
+        }
+        return d;
+    }
+
+    private static Object requireNumber(Object v, String op) {
+        if (!isNumber(v)) {
+            throw FjsError.typeError('The operator "' + op + '" can only be used on numbers (got ' + typeOf(v) + ')');
+        }
+        return v;
+    }
+
+    private static Object nonFiniteArith(String op, Object a, Object b) {
+        Double x = toDouble(a);
+        Double y = toDouble(b);
+        Double r;
+        if (op.equals('+')) {
+            r = x + y;
+        } else if (op.equals('-')) {
+            r = x - y;
+        } else if (op.equals('*')) {
+            r = x * y;
+        } else if (op.equals('/')) {
+            if (y == 0) {
+                return divideByZero(x);
+            }
+            r = x / y;
+        } else {
+            return NAN;
+        }
+        return fromDouble(r);
+    }
+
+    private static Object divideByZero(Double x) {
+        if (x == null || x == 0) {
+            return NAN;
+        }
+        return x > 0 ? (Object) INFINITY : (Object) NEG_INFINITY;
+    }
+
+    /** NonFinite to Double, and Decimal to Double as is. Returns null for NaN (the caller treats it as NaN). */
+    private static Double toDouble(Object v) {
+        if (v instanceof NonFinite) {
+            Integer s = ((NonFinite) v).sign;
+            if (s == 0) {
+                return null;
+            }
+            return s > 0 ? Double.valueOf('Infinity') : Double.valueOf('-Infinity');
+        }
+        return ((Decimal) v).doubleValue();
+    }
+
+    private static Object fromDouble(Double d) {
+        if (d == null) {
+            return NAN;
+        }
+        String s = String.valueOf(d);
+        if (s.equals('NaN')) {
+            return NAN;
+        }
+        if (s.equals('Infinity')) {
+            return INFINITY;
+        }
+        if (s.equals('-Infinity')) {
+            return NEG_INFINITY;
+        }
+        return num(Decimal.valueOf(d));
+    }
+
+    public static Object add(Object a, Object b) {
+        if (a instanceof Integer && b instanceof Integer) {
+            Long r = (Integer) a;
+            r = r + (Integer) b;
+            if (r >= -2147483647L - 1 && r <= 2147483647L) {
+                return r.intValue();
+            }
+            return Decimal.valueOf(r);
+        }
+        if (a instanceof String || b instanceof String) {
+            return toStr(a) + toStr(b);
+        }
+        requireNumber(a, '+');
+        requireNumber(b, '+');
+        if (a instanceof NonFinite || b instanceof NonFinite) {
+            return nonFiniteArith('+', a, b);
+        }
+        return (Decimal) a + (Decimal) b;
+    }
+
+    public static Object arith(String op, Object a, Object b) {
+        requireNumber(a, op);
+        requireNumber(b, op);
+        if (a instanceof NonFinite || b instanceof NonFinite) {
+            return op.equals('%') || op.equals('**') ? nonFiniteOther(op, a, b) : nonFiniteArith(op, a, b);
+        }
+        Decimal x = (Decimal) a;
+        Decimal y = (Decimal) b;
+        if (op.equals('-')) {
+            if (a instanceof Integer && b instanceof Integer) {
+                return num(x - y);
+            }
+            return x - y;
+        }
+        if (op.equals('*')) {
+            if (a instanceof Integer && b instanceof Integer) {
+                return num(x * y);
+            }
+            return x * y;
+        }
+        if (op.equals('/')) {
+            if (y == 0) {
+                return divideByZero(x.doubleValue());
+            }
+            return num(x / y);
+        }
+        if (op.equals('%')) {
+            if (y == 0) {
+                return NAN;
+            }
+            return num(x - y * (x / y).round(System.RoundingMode.DOWN));
+        }
+        // **
+        if (y.abs() <= 1000 && y == y.round(System.RoundingMode.DOWN)) {
+            Integer e = y.intValue();
+            if (x == 0 && e < 0) {
+                return INFINITY;
+            }
+            if (Math.abs(e) <= 1000) {
+                Decimal r = x.pow(Math.abs(e));
+                return num(e < 0 ? 1 / r : r);
+            }
+        }
+        return fromDouble(Math.pow(x.doubleValue(), y.doubleValue()));
+    }
+
+    private static Object nonFiniteOther(String op, Object a, Object b) {
+        if (isNaN(a) || isNaN(b)) {
+            return NAN;
+        }
+        if (op.equals('%')) {
+            // finite % infinite is the dividend, infinite % anything is NaN
+            return a instanceof NonFinite ? (Object) NAN : a;
+        }
+        return fromDouble(Math.pow(toDouble(a), toDouble(b)));
+    }
+
+    public static Object negate(Object v) {
+        requireNumber(v, '-');
+        if (v instanceof NonFinite) {
+            Integer s = ((NonFinite) v).sign;
+            return s == 0 ? (Object) NAN : (s > 0 ? (Object) NEG_INFINITY : (Object) INFINITY);
+        }
+        if (v instanceof Integer && (Integer) v != -2147483647 - 1) {
+            return -(Integer) v;
+        }
+        return num(-(Decimal) v);
+    }
+
+    public static Object plus(Object v) {
+        return requireNumber(v, '+');
+    }
+
+    public static Object increment(Object v, Integer delta) {
+        requireNumber(v, delta > 0 ? '++' : '--');
+        return add(v, delta);
+    }
+
+    public static Integer compare(Object a, Object b, String op) {
+        // Returns -1, 0 or 1. Returns 2 if either is NaN (every comparison is false)
+        if (a instanceof String && b instanceof String) {
+            Integer c = ((String) a).compareTo((String) b);
+            return c < 0 ? -1 : (c > 0 ? 1 : 0);
+        }
+        if (isNumber(a) && isNumber(b)) {
+            if (isNaN(a) || isNaN(b)) {
+                return 2;
+            }
+            if (a instanceof NonFinite || b instanceof NonFinite) {
+                Integer sa = a instanceof NonFinite ? ((NonFinite) a).sign * 2 : 0;
+                Integer sb = b instanceof NonFinite ? ((NonFinite) b).sign * 2 : 0;
+                if (sa == sb) {
+                    return 0;
+                }
+                if (sa == 0 && sb == 0) {
+                    return 0;
+                }
+                return sa < sb ? -1 : 1;
+            }
+            Decimal x = (Decimal) a;
+            Decimal y = (Decimal) b;
+            return x < y ? -1 : (x > y ? 1 : 0);
+        }
+        throw FjsError.typeError('The operator "' + op + '" requires both sides to be numbers or both strings');
+    }
+
+    public static Boolean strictEquals(Object a, Object b) {
+        if (a == null || b == null) {
+            return a == null && b == null;
+        }
+        if (a instanceof String) {
+            return b instanceof String && ((String) a).equals((String) b);
+        }
+        if (a instanceof Decimal) {
+            return b instanceof Decimal && (Decimal) a == (Decimal) b;
+        }
+        if (a instanceof NonFinite) {
+            return b instanceof NonFinite && ((NonFinite) a).sign != 0 && ((NonFinite) a).sign == ((NonFinite) b).sign;
+        }
+        if (a instanceof Boolean) {
+            return b instanceof Boolean && (Boolean) a == (Boolean) b;
+        }
+        return a === b;
+    }
+
+    public static Boolean looseEquals(Object a, Object b) {
+        if (isNullish(a) || isNullish(b)) {
+            return isNullish(a) && isNullish(b);
+        }
+        return strictEquals(a, b);
+    }
+
+    // ---- Conversion to strings ----
+
+    public static String toStr(Object v) {
+        return toStr(v, 0);
+    }
+
+    private static String toStr(Object v, Integer level) {
+        if (v == null) {
+            return 'null';
+        }
+        if (v instanceof String) {
+            return (String) v;
+        }
+        if (v instanceof Undefined) {
+            return 'undefined';
+        }
+        if (v instanceof Boolean) {
+            return (Boolean) v ? 'true' : 'false';
+        }
+        if (v instanceof Integer) {
+            return String.valueOf((Integer) v);
+        }
+        if (v instanceof NonFinite) {
+            Integer s = ((NonFinite) v).sign;
+            return s == 0 ? 'NaN' : (s > 0 ? 'Infinity' : '-Infinity');
+        }
+        if (v instanceof Decimal) {
+            Decimal d = (Decimal) v;
+            if (d == 0) {
+                return '0';
+            }
+            return d.stripTrailingZeros().toPlainString();
+        }
+        if (v instanceof List<Object>) {
+            if (level > 100) {
+                throw FjsError.rangeError('The array is nested too deeply to convert to a string');
+            }
+            List<String> parts = new List<String>();
+            for (Object item : (List<Object>) v) {
+                parts.add(isNullish(item) ? '' : toStr(item, level + 1));
+            }
+            return String.join(parts, ',');
+        }
+        if (v instanceof FjsError) {
+            return v.toString();
+        }
+        if (v instanceof FjsVm.Closure || v instanceof FjsBuiltins.Fn) {
+            return 'function';
+        }
+        return '[object Object]';
+    }
+
+    /** Conversion to a property name. */
+    public static String toKey(Object key) {
+        return key instanceof String ? (String) key : toStr(key);
+    }
+
+    // ---- Properties ----
+
+    public static Object getProp(Object obj, Object key) {
+        if (obj instanceof Map<String, Object>) {
+            Map<String, Object> m = (Map<String, Object>) obj;
+            String k = toKey(key);
+            Object v = m.get(k);
+            if (v == null && !m.containsKey(k)) {
+                return UNDEFINED;
+            }
+            return v;
+        }
+        if (obj instanceof List<Object>) {
+            List<Object> items = (List<Object>) obj;
+            Integer idx = toIndex(key);
+            if (idx != null) {
+                return idx < items.size() ? items[idx] : UNDEFINED;
+            }
+            String k = toKey(key);
+            if (k.equals('length')) {
+                return items.size();
+            }
+            return FjsBuiltins.arrayMethod(k);
+        }
+        if (obj instanceof String) {
+            String s = (String) obj;
+            Integer idx = toIndex(key);
+            if (idx != null) {
+                return idx < s.length() ? (Object) s.substring(idx, idx + 1) : (Object) UNDEFINED;
+            }
+            String k = toKey(key);
+            if (k.equals('length')) {
+                return s.length();
+            }
+            return FjsBuiltins.stringMethod(k);
+        }
+        if (isNullish(obj)) {
+            throw FjsError.typeError('Cannot read property "' + toKey(key) + '" of ' + toStr(obj));
+        }
+        if (obj instanceof FjsError) {
+            return ((FjsError) obj).get(toKey(key));
+        }
+        if (obj instanceof FjsBuiltins.Fn) {
+            return ((FjsBuiltins.Fn) obj).getStatic(toKey(key));
+        }
+        if (obj instanceof FjsBuiltins.Namespace) {
+            return ((FjsBuiltins.Namespace) obj).get(toKey(key));
+        }
+        return UNDEFINED;
+    }
+
+    public static Object setProp(Object obj, Object key, Object value) {
+        if (obj instanceof Map<String, Object>) {
+            ((Map<String, Object>) obj).put(toKey(key), value);
+            return value;
+        }
+        if (obj instanceof List<Object>) {
+            List<Object> items = (List<Object>) obj;
+            Integer idx = toIndex(key);
+            if (idx != null) {
+                while (items.size() <= idx) {
+                    items.add(UNDEFINED);
+                }
+                items[idx] = value;
+                return value;
+            }
+            if (toKey(key).equals('length')) {
+                Integer len = toIndex(value);
+                if (len == null) {
+                    throw FjsError.rangeError('Invalid array length');
+                }
+                while (items.size() > len) {
+                    items.remove(items.size() - 1);
+                }
+                while (items.size() < len) {
+                    items.add(UNDEFINED);
+                }
+                return value;
+            }
+            throw FjsError.typeError('Arrays cannot have properties other than indexes and length');
+        }
+        if (obj instanceof FjsError) {
+            ((FjsError) obj).put(toKey(key), value);
+            return value;
+        }
+        if (isNullish(obj)) {
+            throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + toStr(obj));
+        }
+        throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + typeOf(obj));
+    }
+
+    /** The integer if the value can be read as an array index, otherwise null. */
+    public static Integer toIndex(Object key) {
+        if (key instanceof Integer) {
+            Integer i = (Integer) key;
+            return i >= 0 ? i : null;
+        }
+        if (key instanceof Decimal) {
+            Decimal d = (Decimal) key;
+            if (d >= 0 && d == d.round(System.RoundingMode.DOWN) && d <= 2147483647) {
+                return d.intValue();
+            }
+            return null;
+        }
+        if (key instanceof String) {
+            String s = (String) key;
+            if (s.length() > 0 && s.length() <= 10 && s.isNumeric() && (s.length() == 1 || !s.startsWith('0'))) {
+                Long l = Long.valueOf(s);
+                return l <= 2147483647L ? l.intValue() : null;
+            }
+        }
+        return null;
+    }
+
+    public static Boolean hasProperty(Object obj, Object key) {
+        if (obj instanceof Map<String, Object>) {
+            return ((Map<String, Object>) obj).containsKey(toKey(key));
+        }
+        if (obj instanceof List<Object>) {
+            Integer idx = toIndex(key);
+            if (idx != null) {
+                return idx < ((List<Object>) obj).size();
+            }
+            return toKey(key).equals('length');
+        }
+        if (obj instanceof FjsError) {
+            String k = toKey(key);
+            return k.equals('name') || k.equals('message') || ((FjsError) obj).props.containsKey(k);
+        }
+        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure) {
+            return !(getProp(obj, key) instanceof Undefined);
+        }
+        throw FjsError.typeError('The right side of in must be an object');
+    }
+
+    public static Boolean isInstanceOf(Object v, Object ctor) {
+        if (!isCallable(ctor)) {
+            throw FjsError.typeError('The right side of instanceof must be a function');
+        }
+        if (v == null || v instanceof Undefined || v instanceof String || v instanceof Boolean || isNumber(v)) {
+            return false;
+        }
+        if (!(ctor instanceof FjsBuiltins.Fn) || !((FjsBuiltins.Fn) ctor).isConstructorLike) {
+            throw FjsError.typeError('The right side of instanceof can only be a builtin constructor');
+        }
+        return FjsBuiltins.isInstance(v, (FjsBuiltins.Fn) ctor);
+    }
+
+    /** The value returned to the outside: undefined becomes null (including inside containers). */
+    public static Object toHost(Object v) {
+        if (v instanceof Undefined) {
+            return null;
+        }
+        if (v instanceof List<Object>) {
+            List<Object> out = new List<Object>();
+            for (Object item : (List<Object>) v) {
+                out.add(toHost(item));
+            }
+            return out;
+        }
+        if (v instanceof Map<String, Object>) {
+            Map<String, Object> m = (Map<String, Object>) v;
+            Map<String, Object> out = new Map<String, Object>();
+            for (String k : m.keySet()) {
+                out.put(k, toHost(m.get(k)));
+            }
+            return out;
+        }
+        if (v instanceof NonFinite) {
+            throw FjsError.typeError('Infinity and NaN cannot be passed to the host');
+        }
+        return v;
+    }
+}

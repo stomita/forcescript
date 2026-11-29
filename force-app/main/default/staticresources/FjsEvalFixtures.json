@@ -1,0 +1,1090 @@
+[
+ {
+  "mode": "program",
+  "src": "return 1 + 2 * 3",
+  "inputs": {},
+  "result": 7,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [7 / 2, 7 % 3, -7 % 3, 2 ** 10, 2 ** -1, (-2) ** 3]",
+  "inputs": {},
+  "result": [
+   3.5,
+   1,
+   -1,
+   1024,
+   0.5,
+   -8
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return 10 / 4 * 2",
+  "inputs": {},
+  "result": 5,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return 0.1 + 0.2",
+  "inputs": {},
+  "result": 0.3,
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "return \"5\" * 2",
+  "inputs": {},
+  "error": "TypeError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "return null + 1",
+  "inputs": {},
+  "error": "TypeError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "return 1 < \"2\"",
+  "inputs": {},
+  "error": "TypeError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "return [\"n\" + 1.5, \"a\" + true, `${null}-${undefined}`]",
+  "inputs": {},
+  "result": [
+   "n1.5",
+   "atrue",
+   "null-undefined"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [1 / 0 === Infinity, -1 / 0 === -Infinity, Number.isNaN(0 / 0), Number.isNaN(Number(\"abc\"))]",
+  "inputs": {},
+  "result": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [Math.min() === Infinity, Math.max() === -Infinity, NaN === NaN]",
+  "inputs": {},
+  "result": [
+   true,
+   true,
+   false
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [Math.max(1, 5, 3), Math.min(4, 2), Math.round(2.5), Math.round(-2.5), Math.floor(-1.5), Math.ceil(1.2), Math.abs(-3)]",
+  "inputs": {},
+  "result": [
+   5,
+   2,
+   3,
+   -2,
+   -2,
+   2,
+   3
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [Number(\"12.5\") + 1, Number(\"\"), Number(\" 7 \"), Number(true), Number(null)]",
+  "inputs": {},
+  "result": [
+   13.5,
+   0,
+   7,
+   1,
+   0
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [2147483647 + 1, -2147483648 - 1, 46341 * 46341]",
+  "inputs": {},
+  "result": [
+   2147483648,
+   -2147483649,
+   2147488281
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"a\" < \"b\", \"B\" < \"a\", 2 >= 2, null == undefined, null === undefined, 0 === -0, 1 === 1.0]",
+  "inputs": {},
+  "result": [
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [typeof 1, typeof \"s\", typeof true, typeof null, typeof undefined, typeof {}, typeof [], typeof (() => 1), typeof Math.max, typeof foo]",
+  "inputs": {},
+  "result": [
+   "number",
+   "string",
+   "boolean",
+   "object",
+   "undefined",
+   "object",
+   "object",
+   "function",
+   "function",
+   "undefined"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const o = { a: undefined }\nreturn [\"a\" in o, \"b\" in o, 0 in [1], \"length\" in []]",
+  "inputs": {},
+  "result": [
+   true,
+   false,
+   true,
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [[] instanceof Array, [] instanceof Object, 1 instanceof Object, new Error(\"x\") instanceof Error]",
+  "inputs": {},
+  "result": [
+   true,
+   true,
+   false,
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [!0, !!\"x\", !null, ![] ]",
+  "inputs": {},
+  "result": [
+   true,
+   true,
+   true,
+   false
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let x = 1\nx += 2\nx *= 3\nreturn x",
+  "inputs": {},
+  "result": 9,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let i = 1\nconst a = i++\nconst b = ++i\nreturn [a, b, i]",
+  "inputs": {},
+  "result": [
+   1,
+   3,
+   3
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "{ x\n  let x = 1 }",
+  "inputs": {},
+  "error": "ReferenceError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return foo",
+  "inputs": {},
+  "error": "ReferenceError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = 1\na = 2",
+  "inputs": {},
+  "error": "SyntaxError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "b = 2",
+  "inputs": {},
+  "error": "SyntaxError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "let rows = 1\nreturn rows",
+  "inputs": {
+   "rows": [
+    1,
+    2
+   ]
+  },
+  "result": 1,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const f = () => x\nlet r\ntry { f() } catch (e) { r = e.name }\nlet x = 1\nreturn r",
+  "inputs": {},
+  "result": "ReferenceError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let s = 0\nfor (let i = 0; i < 10; i++) s += i\nreturn s",
+  "inputs": {},
+  "result": 45,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let i = 0, s = 0\nwhile (true) { i++; if (i > 10) break; if (i % 2) continue; s += i }\nreturn s",
+  "inputs": {},
+  "result": 30,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let s = 0\nfor (const x of [1, 2, 3]) s += x\nreturn s",
+  "inputs": {},
+  "result": 6,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nfor (const [k, v] of Object.entries({ a: 1, b: 2 })) out.push(k + v)\nreturn out",
+  "inputs": {},
+  "result": [
+   "a1",
+   "b2"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nfor (const c of \"héllo\") out.push(c)\nreturn out",
+  "inputs": {},
+  "result": [
+   "h",
+   "é",
+   "l",
+   "l",
+   "o"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nfor (const x of [1, 2, 3]) { for (const y of [10, 20]) { if (y === 20) continue; out.push(x * y) } if (x === 2) break }\nreturn out",
+  "inputs": {},
+  "result": [
+   10,
+   20
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let x\nconst out = []\nfor (x of [1, 2]) out.push(x)\nreturn [out, x]",
+  "inputs": {},
+  "result": [
+   [
+    1,
+    2
+   ],
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return 1 ? \"a\" : \"b\"",
+  "inputs": {},
+  "result": "a",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "if (0) return \"a\"\nelse if (\"\") return \"b\"\nelse return \"c\"",
+  "inputs": {},
+  "result": "c",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let r = 0\nfor (;;) { r++; if (r === 3) break }\nreturn r",
+  "inputs": {},
+  "result": 3,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const make = () => { let n = 0; return () => ++n }\nconst c = make()\nc(); c()\nreturn c()",
+  "inputs": {},
+  "result": 3,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const fs = []\nfor (let i = 0; i < 3; i++) fs.push(() => i)\nreturn fs.map(f => f())",
+  "inputs": {},
+  "result": [
+   0,
+   1,
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const fs = []\nfor (const x of [1, 2, 3]) fs.push(() => x)\nreturn fs.map(f => f())",
+  "inputs": {},
+  "result": [
+   1,
+   2,
+   3
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const fact = n => n <= 1 ? 1 : n * fact(n - 1)\nreturn fact(10)",
+  "inputs": {},
+  "result": 3628800,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const add = a => b => a + b\nreturn add(2)(3)",
+  "inputs": {},
+  "result": 5,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const f = (a, b) => [a, b]\nreturn [f(1), f(1, 2, 3)]",
+  "inputs": {},
+  "result": [
+   [
+    1,
+    null
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const f = n => f(n + 1)\nreturn f(0)",
+  "inputs": {},
+  "error": "RangeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let total = 0\nconst add = x => { total += x }\n[1, 2, 3].forEach(add)\nreturn total",
+  "inputs": {},
+  "result": 6,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [1, 2, 3].map(String)",
+  "inputs": {},
+  "result": [
+   "1",
+   "2",
+   "3"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const o = { a: 1, b: { c: 2 } }\no.d = 3\nreturn [o.a, o.b.c, o.d, o.e]",
+  "inputs": {},
+  "result": [
+   1,
+   2,
+   3,
+   null
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [1, 2]\nconst o = { x: 1 }\nreturn { arr: [...a, 3], obj: { ...o, y: 2 }, s: [...\"ab\"] }",
+  "inputs": {},
+  "result": {
+   "arr": [
+    1,
+    2,
+    3
+   ],
+   "obj": {
+    "x": 1,
+    "y": 2
+   },
+   "s": [
+    "a",
+    "b"
+   ]
+  },
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const k = \"key\"\nreturn { [k]: 1, [k + 2]: 2, 3: \"three\" }",
+  "inputs": {},
+  "result": {
+   "3": "three",
+   "key": 1,
+   "key2": 2
+  },
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const name = \"n\"\nreturn { name }",
+  "inputs": {},
+  "result": {
+   "name": "n"
+  },
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const o = { n: 1 }\no.n += 2\no.n++\n++o.n\nreturn o.n",
+  "inputs": {},
+  "result": 5,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [1, 2]\na[0]++\na[1] *= 10\nreturn a",
+  "inputs": {},
+  "result": [
+   2,
+   20
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const xs = [10, 20]\nlet i = 0\nxs[i++]++\nreturn [xs, i]",
+  "inputs": {},
+  "result": [
+   [
+    11,
+    20
+   ],
+   1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const o = { a: null, b: 0, c: 1 }\no.a ??= 5\no.b ||= 6\no.c &&= 7\nreturn o",
+  "inputs": {},
+  "result": {
+   "a": 5,
+   "b": 6,
+   "c": 7
+  },
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let a = null\na ??= 5\nlet b = 1\nb &&= 2\nlet c = 0\nc ||= 3\nreturn [a, b, c]",
+  "inputs": {},
+  "result": [
+   5,
+   2,
+   3
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const o = { a: null, f: null }\nreturn [o.a?.b, o.x?.y.z, o.f?.(), o?.a, [1]?.[0]]",
+  "inputs": {},
+  "result": [
+   null,
+   null,
+   null,
+   null,
+   1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = []\na[2] = 1\nreturn a",
+  "inputs": {},
+  "result": [
+   null,
+   null,
+   1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [1, 2, 3]\na.length = 1\nreturn a",
+  "inputs": {},
+  "result": [
+   1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return null.x",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const u = undefined\nreturn u.x",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const n = 1\nreturn n()",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"abc\".toUpperCase(), \"XYZ\".toLowerCase(), \"  x \".trim(), \"ab\".padStart(5, \"-\"), \"ab\".padEnd(4)]",
+  "inputs": {},
+  "result": [
+   "ABC",
+   "xyz",
+   "x",
+   "---ab",
+   "ab  "
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"a,b,c\".split(\",\"), \"abc\".split(\"\"), \"a-b-c\".replaceAll(\"-\", \"+\"), \"a-b\".replace(\"-\", \"+\")]",
+  "inputs": {},
+  "result": [
+   [
+    "a",
+    "b",
+    "c"
+   ],
+   [
+    "a",
+    "b",
+    "c"
+   ],
+   "a+b+c",
+   "a+b"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"hello\".slice(1, 3), \"hello\".slice(-3), \"hello\".substring(3, 1), \"abc\".includes(\"b\"), \"abc\".indexOf(\"c\"), \"abc\".startsWith(\"ab\"), \"abc\".endsWith(\"bc\")]",
+  "inputs": {},
+  "result": [
+   "el",
+   "llo",
+   "el",
+   true,
+   2,
+   true,
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"x\".length, \"abc\"[1], \"abc\"[5]]",
+  "inputs": {},
+  "result": [
+   1,
+   "b",
+   null
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return \"a.b\".split(\".\")",
+  "inputs": {},
+  "result": [
+   "a",
+   "b"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const n = 3\nreturn `n=${n} ok ${[1, 2]}`",
+  "inputs": {},
+  "result": "n=3 ok 1,2",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const xs = [3, 1, 2]\nreturn [xs.map(x => x * 2), xs.filter(x => x > 1), xs.reduce((a, b) => a + b, 0), xs.reduce((a, b) => a * b)]",
+  "inputs": {},
+  "result": [
+   [
+    6,
+    2,
+    4
+   ],
+   [
+    3,
+    2
+   ],
+   6,
+   6
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const xs = [1, 2, 3, 4]\nreturn [xs.find(x => x > 2), xs.findIndex(x => x > 2), xs.some(x => x > 3), xs.every(x => x > 0), xs.find(x => x > 9)]",
+  "inputs": {},
+  "result": [
+   3,
+   2,
+   true,
+   true,
+   null
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [[1, 2].concat([3], 4), [1, 2, 3].slice(-2), [1, 2, 3].join(\"-\"), [1, [2]].flatMap(x => x), [1, 2].includes(2), [1, 2].indexOf(3)]",
+  "inputs": {},
+  "result": [
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   [
+    2,
+    3
+   ],
+   "1-2-3",
+   [
+    1,
+    2
+   ],
+   true,
+   -1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [[3, 1, 10, 2].sort((a, b) => a - b), [\"b\", \"a\", \"c\"].sort(), [10, 9, 1].sort()]",
+  "inputs": {},
+  "result": [
+   [
+    1,
+    2,
+    3,
+    10
+   ],
+   [
+    "a",
+    "b",
+    "c"
+   ],
+   [
+    1,
+    10,
+    9
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [1]\nconst n = a.push(2, 3)\nconst last = a.pop()\nreturn [n, last, a]",
+  "inputs": {},
+  "result": [
+   3,
+   3,
+   [
+    1,
+    2
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [Array.isArray([]), Array.isArray(\"x\"), Array.from(\"abc\"), Array.from([1, 2], x => x * 2)]",
+  "inputs": {},
+  "result": [
+   true,
+   false,
+   [
+    "a",
+    "b",
+    "c"
+   ],
+   [
+    2,
+    4
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [Object.keys({ a: 1, b: 2 }), Object.values({ a: 1 }), Object.entries({ a: 1 })]",
+  "inputs": {},
+  "result": [
+   [
+    "a",
+    "b"
+   ],
+   [
+    1
+   ],
+   [
+    [
+     "a",
+     1
+    ]
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [String(12), String(null), Boolean(\"\"), Boolean(\"x\"), String([1, [2, 3]])]",
+  "inputs": {},
+  "result": [
+   "12",
+   "null",
+   false,
+   true,
+   "1,2,3"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [].reduce((a, b) => a + b)",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return JSON.stringify({ a: [1, \"x\", null, true], b: undefined, c: () => 1 })",
+  "inputs": {},
+  "result": "{\"a\":[1,\"x\",null,true]}",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return JSON.stringify([undefined, 1])",
+  "inputs": {},
+  "result": "[null,1]",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return JSON.parse('{\"a\":[1,2.5,\"x\"]}')",
+  "inputs": {},
+  "result": {
+   "a": [
+    1,
+    2.5,
+    "x"
+   ]
+  },
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return JSON.parse(\"{\")",
+  "inputs": {},
+  "error": "SyntaxError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return JSON.stringify({ a: 1, b: [1] }, null, 2)",
+  "inputs": {},
+  "result": "{\n  \"a\": 1,\n  \"b\": [\n    1\n  ]\n}",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "try { null.x } catch (e) { return e.name }",
+  "inputs": {},
+  "result": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const log = []\nconst f = () => { try { log.push(1); return \"r\" } finally { log.push(2) } }\nconst r = f()\nreturn [r, log]",
+  "inputs": {},
+  "result": [
+   "r",
+   [
+    1,
+    2
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const log = []\nfor (const x of [1, 2, 3]) { try { if (x === 2) break; log.push(x) } finally { log.push(\"f\" + x) } }\nreturn log",
+  "inputs": {},
+  "result": [
+   1,
+   "f1",
+   "f2"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const log = []\ntry { try { throw 1 } catch (e) { throw 2 } finally { log.push(\"f\") } } catch (e) { log.push(e) }\nreturn log",
+  "inputs": {},
+  "result": [
+   "f",
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const f = () => { try { return 1 } finally { return 2 } }\nreturn f()",
+  "inputs": {},
+  "result": 2,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const log = []\nfor (let i = 0; i < 3; i++) { try { if (i === 1) continue; log.push(i) } finally { log.push(\"f\") } }\nreturn log",
+  "inputs": {},
+  "result": [
+   0,
+   "f",
+   "f",
+   2,
+   "f"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "try { throw new RangeError(\"bad\") } catch (e) { return [e.name, e.message, e instanceof RangeError, e instanceof Error, e instanceof TypeError, String(e)] }",
+  "inputs": {},
+  "result": [
+   "RangeError",
+   "bad",
+   true,
+   true,
+   false,
+   "RangeError: bad"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "try { [1].map(x => { throw new Error(\"in map\") }) } catch (e) { return e.message }",
+  "inputs": {},
+  "result": "in map",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "try { throw { code: 42 } } catch (e) { return e.code }",
+  "inputs": {},
+  "result": 42,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "try { throw 1 } catch { return \"caught\" }",
+  "inputs": {},
+  "result": "caught",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const log = []\ntry { log.push(\"t\") } finally { log.push(\"f\") }\nreturn log",
+  "inputs": {},
+  "result": [
+   "t",
+   "f"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "throw new TypeError(\"boom\")",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const e = new Error(\"m\")\ne.code = 7\nreturn [e.message, e.code]",
+  "inputs": {},
+  "result": [
+   "m",
+   7
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return rows.filter(r => r.amount > threshold).map(r => r.name)",
+  "inputs": {
+   "rows": [
+    {
+     "name": "a",
+     "amount": 5
+    },
+    {
+     "name": "b",
+     "amount": 15
+    }
+   ],
+   "threshold": 10
+  },
+  "result": [
+   "b"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return typeof missing",
+  "inputs": {},
+  "result": "undefined",
+  "override": false
+ },
+ {
+  "mode": "expression",
+  "src": "rec.Amount > 1000",
+  "inputs": {
+   "rec": {
+    "Amount": 1500
+   }
+  },
+  "result": true,
+  "override": false
+ },
+ {
+  "mode": "expression",
+  "src": "{ Name: rec.Name, Total: rec.Amount * rate }",
+  "inputs": {
+   "rec": {
+    "Name": "X",
+    "Amount": 100
+   },
+   "rate": 2
+  },
+  "result": {
+   "Name": "X",
+   "Total": 200
+  },
+  "override": false
+ },
+ {
+  "mode": "expression",
+  "src": "`${rec.FirstName} ${rec.LastName}`",
+  "inputs": {
+   "rec": {
+    "FirstName": "Ada",
+    "LastName": "L"
+   }
+  },
+  "result": "Ada L",
+  "override": false
+ },
+ {
+  "mode": "expression",
+  "src": "rows.map(r => r.v).reduce((a, b) => a + b, 0)",
+  "inputs": {
+   "rows": [
+    {
+     "v": 1
+    },
+    {
+     "v": 2
+    }
+   ]
+  },
+  "result": 3,
+  "override": false
+ },
+ {
+  "mode": "expression",
+  "src": "rows.filter(r => { const ok = r.v > 1; return ok }).length",
+  "inputs": {
+   "rows": [
+    {
+     "v": 1
+    },
+    {
+     "v": 2
+    }
+   ]
+  },
+  "result": 1,
+  "override": false
+ }
+]
