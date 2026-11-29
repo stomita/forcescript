@@ -492,7 +492,16 @@ public with sharing class FjsVm {
                         }
                         when 34, 35 {
                             sp--;
-                            Boolean r = FjsValues.strictEquals(stack[sp - 1], stack[sp]);
+                            Object b = stack[sp];
+                            Object a = stack[sp - 1];
+                            Boolean r;
+                            if (a instanceof String && b instanceof String) {
+                                r = ((String) a).equals((String) b);
+                            } else if (a instanceof Integer && b instanceof Integer) {
+                                r = (Integer) a == (Integer) b;
+                            } else {
+                                r = FjsValues.strictEquals(a, b);
+                            }
                             stack[sp - 1] = op == 34 ? r : !r;
                         }
                         when 20 {
@@ -509,8 +518,28 @@ public with sharing class FjsVm {
                         }
                         when 21, 22, 23, 24, 25 {
                             sp--;
+                            Object b = stack[sp];
+                            Object a = stack[sp - 1];
+                            if (a instanceof Integer && b instanceof Integer) {
+                                Long x = (Integer) a;
+                                Long y = (Integer) b;
+                                Long r = null;
+                                if (op == 21) {
+                                    r = x - y;
+                                } else if (op == 22) {
+                                    r = x * y;
+                                } else if (op == 23 && y != 0 && Math.mod(x, y) == 0) {
+                                    r = x / y;
+                                } else if (op == 24 && y != 0) {
+                                    r = Math.mod(x, y);
+                                }
+                                if (r != null && r >= -2147483647L - 1 && r <= 2147483647L) {
+                                    stack[sp - 1] = r.intValue();
+                                    continue;
+                                }
+                            }
                             String o = op == 21 ? '-' : (op == 22 ? '*' : (op == 23 ? '/' : (op == 24 ? '%' : '**')));
-                            stack[sp - 1] = FjsValues.arith(o, stack[sp - 1], stack[sp]);
+                            stack[sp - 1] = FjsValues.arith(o, a, b);
                         }
                         when 44 {
                             Integer t = code[pc++];
