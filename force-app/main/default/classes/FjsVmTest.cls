@@ -261,4 +261,49 @@ private class FjsVmTest {
         System.assertEquals('{"x":3,"y":4,"z":1}', rt.run('return JSON.stringify({ ...p, z: 1 })', inputs));
         System.assertEquals('TypeError', rt.run('try { p.x = 1 } catch (e) { return e.name }', inputs));
     }
+
+    // Runs a script on the same runtime from inside an external function
+    private class NestedRun implements FjsFunction {
+        public FjsRuntime rt;
+        public FjsSignature signature() {
+            return new FjsSignature().param('x', FjsKind.NUMERIC).returns(FjsKind.NUMERIC);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            return rt.evaluate('x * 10', new Map<String, Object>{ 'x' => args[0] });
+        }
+    }
+
+    @IsTest
+    static void reusesTheMachineAcrossRuns() {
+        FjsRuntime rt = new FjsRuntime();
+        System.assertEquals(3, rt.evaluate('a + b', new Map<String, Object>{ 'a' => 1, 'b' => 2 }));
+        System.assertEquals('undefined', rt.evaluate('typeof b', new Map<String, Object>{ 'a' => 1 }), 'Inputs of the previous run are not visible');
+        try {
+            rt.evaluate('b', null);
+            System.assert(false);
+        } catch (FjsException e) {
+            System.assertEquals('ReferenceError', e.errorKind);
+        }
+        rt.define('k', 5);
+        System.assertEquals(6, rt.evaluate('k + 1', null), 'A define after a run takes effect from the next run');
+        NestedRun nested = new NestedRun();
+        nested.rt = rt;
+        rt.register('inner', nested);
+        System.assertEquals(new List<Object>{ 10, 20, 30 }, rt.run('const xs = [1, 2, 3].map(x => inner(x))\nreturn xs', null), 'The outer run continues after a nested run');
+        try {
+            rt.run('const xs = [1, 2]\nreturn xs.map(x => { if (x === 2) throw new Error("boom"); return x })', null);
+            System.assert(false);
+        } catch (FjsException e) {
+            System.assertEquals('Error', e.errorKind);
+        }
+        rt.maxSteps = 50;
+        try {
+            rt.run('let i = 0\nwhile (true) { i++ }', null);
+            System.assert(false);
+        } catch (FjsException e) {
+            System.assertEquals('BudgetExceeded', e.errorKind);
+        }
+        rt.maxSteps = 5000000;
+        System.assertEquals(55, rt.run('let s = 0\nfor (let i = 1; i <= 10; i++) s += i\nreturn s', null), 'A run after an error or an exhausted budget starts from a clean state');
+    }
 }

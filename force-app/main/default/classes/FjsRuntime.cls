@@ -11,6 +11,10 @@ public with sharing class FjsRuntime {
     private Map<String, FjsMarshal.HostFn> functions = new Map<String, FjsMarshal.HostFn>();
     private Map<String, Object> definitions = new Map<String, Object>();
     private List<FjsHostAdapter> adapters = new List<FjsHostAdapter>();
+    // Reused across runs: the table of registered functions and defined values (rebuilt when registrations change), the VM, and the default budget policy
+    private Map<String, Object> hostNames;
+    private FjsVm vm;
+    private FjsLimitsBudget defaultBudget;
 
     /** A runtime with the Salesforce components (FjsSalesforce) installed. */
     public FjsRuntime() {
@@ -44,6 +48,7 @@ public with sharing class FjsRuntime {
     public FjsRuntime define(String name, Object value) {
         checkName(name);
         definitions.put(name, value);
+        hostNames = null;
         return this;
     }
 
@@ -64,6 +69,7 @@ public with sharing class FjsRuntime {
             throw new FjsException('The external function "' + name + '" has no signature');
         }
         functions.put(name, new FjsMarshal.HostFn(name, fn, sig));
+        hostNames = null;
         return this;
     }
 
@@ -93,28 +99,54 @@ public with sharing class FjsRuntime {
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs) {
-        FjsBudgetPolicy policy = budgetPolicy != null ? budgetPolicy : new FjsLimitsBudget(reserveCpuMs, reserveHeapBytes);
+        FjsBudgetPolicy policy = budgetPolicy;
+        if (policy == null) {
+            if (defaultBudget == null || defaultBudget.reserveCpuMs != reserveCpuMs || defaultBudget.reserveHeapBytes != reserveHeapBytes) {
+                defaultBudget = new FjsLimitsBudget(reserveCpuMs, reserveHeapBytes);
+            }
+            policy = defaultBudget;
+        }
         FjsBudget.State previousBudget = FjsBudget.begin(policy);
         List<FjsHostAdapter> previousAdapters = FjsValues.adapters;
         FjsValues.adapters = adapters;
         try {
-            Map<String, Object> hostNames = new Map<String, Object>(definitions);
-            for (String fnName : functions.keySet()) {
-                hostNames.put(fnName, functions.get(fnName));
+            if (hostNames == null) {
+                hostNames = new Map<String, Object>(definitions);
+                for (String fnName : functions.keySet()) {
+                    hostNames.put(fnName, functions.get(fnName));
+                }
             }
-            if (inputs != null) {
+            Map<String, Object> inputNames = null;
+            if (inputs != null && !inputs.isEmpty()) {
+                inputNames = new Map<String, Object>();
                 for (String name : inputs.keySet()) {
                     if (hostNames.containsKey(name)) {
                         throw new FjsException('The input name "' + name + '" clashes with a registered external function or a defined name');
                     }
-                    hostNames.put(name, FjsMarshal.toScript(inputs.get(name), 0));
+                    inputNames.put(name, FjsMarshal.toScript(inputs.get(name), 0));
                 }
             }
-            FjsVm vm = new FjsVm(program, hostNames, maxSteps, maxDepth);
-            Object result = vm.runMain();
-            Object out = FjsValues.toHost(result);
-            vm.checkBudgetNow();
-            return out;
+            // Reuses the VM. Creates a separate one only when run is called on the same runtime from inside an external function (the reused VM is in the middle of a run)
+            FjsVm machine;
+            if (vm == null || vm.busy) {
+                machine = new FjsVm(program, hostNames, maxSteps, maxDepth);
+                machine.reset(program, hostNames, inputNames, maxSteps, maxDepth);
+                if (vm == null) {
+                    vm = machine;
+                }
+            } else {
+                machine = vm;
+                machine.reset(program, hostNames, inputNames, maxSteps, maxDepth);
+            }
+            machine.busy = true;
+            try {
+                Object result = machine.runMain();
+                Object out = FjsValues.toHost(result);
+                machine.checkBudgetNow();
+                return out;
+            } finally {
+                machine.busy = false;
+            }
         } catch (FjsError.ThrowException ex) {
             throw FjsException.uncaught(ex, program);
         } finally {

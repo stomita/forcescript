@@ -79,7 +79,11 @@ public with sharing class FjsVm {
     public static final Integer CHECK_INTERVAL = 1024;
 
     private FjsProgram program;
+    // Names supplied by the host: registered functions and defined values (held by the runtime, the same table across runs), and the inputs of the run
     private Map<String, Object> hostNames;
+    private Map<String, Object> inputNames;
+    // Whether a run is in progress (when run is called on the same runtime from inside an external function, this VM is not used)
+    public Boolean busy = false;
     private Map<String, Object> builtins;
     private List<Object> stack = new List<Object>();
     private Integer sp = 0;
@@ -96,15 +100,25 @@ public with sharing class FjsVm {
     private Integer maxDepth;
 
     public FjsVm(FjsProgram program, Map<String, Object> hostNames, Integer maxSteps, Integer maxDepth) {
+        this.builtins = FjsBuiltins.globals();
+        reset(program, hostNames, null, maxSteps, maxDepth);
+    }
+
+    /** Resets to the initial state for the next run (the stack and frame arrays keep their allocated storage). */
+    public void reset(FjsProgram program, Map<String, Object> hostNames, Map<String, Object> inputNames, Integer maxSteps, Integer maxDepth) {
         this.program = program;
         this.hostNames = hostNames;
-        this.builtins = FjsBuiltins.globals();
+        this.inputNames = inputNames;
         this.maxSteps = maxSteps;
         this.maxDepth = maxDepth;
+        sp = 0;
+        frames.clear();
+        handlers.clear();
+        steps = 0;
+        nextCheck = CHECK_INTERVAL;
+        iterWork = 0;
         List<FjsHostAdapter> adapters = FjsValues.adapters;
-        if (!adapters.isEmpty() && adapters[0] instanceof FjsSObjectAdapter) {
-            recordAdapter = (FjsSObjectAdapter) adapters[0];
-        }
+        recordAdapter = !adapters.isEmpty() && adapters[0] instanceof FjsSObjectAdapter ? (FjsSObjectAdapter) adapters[0] : null;
     }
 
     private void countIterWork() {
@@ -840,6 +854,9 @@ public with sharing class FjsVm {
                             String name = (String) consts[code[pc++]];
                             if (builtins.containsKey(name)) {
                                 Object v = builtins.get(name);
+                                push(op == 15 ? v : FjsValues.typeOf(v));
+                            } else if (inputNames != null && inputNames.containsKey(name)) {
+                                Object v = inputNames.get(name);
                                 push(op == 15 ? v : FjsValues.typeOf(v));
                             } else if (hostNames.containsKey(name)) {
                                 Object v = hostNames.get(name);
