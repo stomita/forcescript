@@ -45,6 +45,16 @@ public with sharing class FjsVm {
         String name;
         // The callback frame. Reused during one map call and the like (safe to reuse, because captured variables live in environments, not frames)
         Frame cbFrame;
+        // State of the merge sort for sort. Merges items into buf and swaps them after each pass
+        List<Object> target;
+        List<Object> buf;
+        Integer undefCount;
+        Integer width;
+        Integer lo;
+        Integer mid;
+        Integer hi;
+        Integer j;
+        Integer k;
     }
 
     private class Frame {
@@ -178,6 +188,9 @@ public with sharing class FjsVm {
         if (!FjsBuiltins.isIterationMethod(fnValue.id) || !(receiver instanceof List<Object>) || args.isEmpty() || !(args[0] instanceof Closure)) {
             return null;
         }
+        if (fnValue.id == FjsBuiltins.A_SORT) {
+            return startSort((List<Object>) receiver, (Closure) args[0]);
+        }
         List<Object> items = (List<Object>) receiver;
         IterState s = new IterState();
         s.kind = fnValue.id;
@@ -205,10 +218,129 @@ public with sharing class FjsVm {
         return advanceIteration(itf, null, false);
     }
 
+    // ---- sort with a comparator (a stable merge sort; each comparison enters the comparator frame and continues when it returns) ----
+
+    private Frame startSort(List<Object> target, Closure cb) {
+        if (target instanceof List<SObject>) {
+            // An immutable array. The builtins raise the error
+            return null;
+        }
+        IterState s = new IterState();
+        s.kind = FjsBuiltins.A_SORT;
+        s.name = 'sort';
+        s.cb = cb;
+        s.target = target;
+        s.items = new List<Object>();
+        s.undefCount = 0;
+        // As in ECMAScript, undefined is not compared and goes to the end
+        for (Object v : target) {
+            if (v instanceof FjsValues.Undefined) {
+                s.undefCount++;
+            } else {
+                s.items.add(v);
+            }
+        }
+        s.len = s.items.size();
+        s.buf = new List<Object>(s.items);
+        s.width = 1;
+        s.lo = 0;
+        setupRun(s);
+        Frame itf = new Frame();
+        itf.iter = s;
+        itf.base = sp;
+        itf.handlerBase = handlers.size();
+        frames.add(itf);
+        return advanceSort(itf, null, false);
+    }
+
+    private void setupRun(IterState s) {
+        s.mid = Math.min(s.lo + s.width, s.len);
+        s.hi = Math.min(s.lo + 2 * s.width, s.len);
+        s.i = s.lo;
+        s.j = s.mid;
+        s.k = s.lo;
+    }
+
+    private Frame advanceSort(Frame itf, Object result, Boolean hasResult) {
+        IterState s = itf.iter;
+        List<Object> items = s.items;
+        List<Object> buf = s.buf;
+        if (hasResult) {
+            Boolean takeRight;
+            if (result instanceof Integer) {
+                takeRight = (Integer) result > 0;
+            } else {
+                Object n = FjsBuiltins.toNumber(result);
+                takeRight = n instanceof FjsValues.NonFinite ? ((FjsValues.NonFinite) n).sign > 0 : (Decimal) n > 0;
+            }
+            if (takeRight) {
+                buf[s.k++] = items[s.j++];
+            } else {
+                buf[s.k++] = items[s.i++];
+            }
+        }
+        while (s.width < s.len) {
+            if (s.i < s.mid && s.j < s.hi) {
+                FjsBudget.step(1);
+                return enterCallback(s, items[s.i], items[s.j]);
+            }
+            while (s.i < s.mid) {
+                buf[s.k++] = items[s.i++];
+            }
+            while (s.j < s.hi) {
+                buf[s.k++] = items[s.j++];
+            }
+            s.lo += 2 * s.width;
+            if (s.lo >= s.len) {
+                s.items = buf;
+                s.buf = items;
+                items = s.items;
+                buf = s.buf;
+                s.width *= 2;
+                s.lo = 0;
+            }
+            setupRun(s);
+        }
+        List<Object> target = s.target;
+        for (Integer x = 0; x < s.len; x++) {
+            target[x] = items[x];
+        }
+        for (Integer x = s.len; x < s.len + s.undefCount && x < target.size(); x++) {
+            target[x] = FjsValues.UNDEFINED;
+        }
+        return finishIteration(itf, target);
+    }
+
+    /** Enters the comparator frame (two arguments; the frame is reused). */
+    private Frame enterCallback(IterState s, Object a0, Object a1) {
+        Frame fr = s.cbFrame;
+        if (fr == null) {
+            fr = pushCallbackFrame(s.cb, a0, a1, null, null, 2);
+            s.cbFrame = fr;
+            return fr;
+        }
+        fr.pc = 0;
+        fr.env = s.cb.env;
+        fr.base = sp;
+        fr.handlerBase = handlers.size();
+        Object[] lv = fr.locals;
+        Integer pcount = s.cb.fn.paramCount;
+        if (pcount > 0) { lv[0] = a0; }
+        if (pcount > 1) { lv[1] = a1; }
+        for (Integer pi = 2; pi < pcount; pi++) {
+            lv[pi] = FjsValues.UNDEFINED;
+        }
+        frames.add(fr);
+        return fr;
+    }
+
     /** Advances the iteration by one step. Returns the callback frame if a callback is to be called, or the caller's frame when done. */
     private Frame advanceIteration(Frame itf, Object result, Boolean hasResult) {
         IterState s = itf.iter;
         Integer k = s.kind;
+        if (k == FjsBuiltins.A_SORT) {
+            return advanceSort(itf, result, hasResult);
+        }
         if (hasResult) {
             if (k == FjsBuiltins.A_MAP) {
                 s.out.add(result);
@@ -416,11 +548,16 @@ public with sharing class FjsVm {
                                     v = FjsValues.UNDEFINED;
                                 }
                                 stack[sp - 1] = v;
+                            } else if (o instanceof String && !key.isNumeric()) {
+                                // String methods and length (indexes are read by the generic path below)
+                                stack[sp - 1] = key.equals('length') ? (Object) ((String) o).length() : FjsBuiltins.stringMethod(key);
+                            } else if (o instanceof FjsCollections.Base) {
+                                stack[sp - 1] = key.equals('size') ? (Object) ((FjsCollections.Base) o).size : FjsCollections.method((FjsCollections.Base) o, key);
                             } else if (lastAdapter != null && lastAdapter.handles(o)) {
                                 // Tries the most recently used host object adapter first (reading a list of records uses the same adapter repeatedly)
                                 stack[sp - 1] = lastAdapter.get(o, key);
                             } else {
-                                if (!(o instanceof List<Object>) && !(o instanceof String)) {
+                                if (!(o instanceof List<Object>) && !(o instanceof String) && !FjsDates.isDateValue(o)) {
                                     FjsHostAdapter ad = FjsValues.adapterFor(o);
                                     if (ad != null) {
                                         lastAdapter = ad;
@@ -484,7 +621,9 @@ public with sharing class FjsVm {
                                 locals = f.locals;
                                 pc = 0;
                             } else if (callee instanceof FjsBuiltins.Fn) {
-                                Frame next = tryStartIteration((FjsBuiltins.Fn) callee, receiver, args);
+                                Integer fid = ((FjsBuiltins.Fn) callee).id;
+                                // Only array methods with ids from A_MAP to A_SORT can run in a dedicated iteration frame
+                                Frame next = fid >= FjsBuiltins.A_MAP && fid <= FjsBuiltins.A_SORT ? tryStartIteration((FjsBuiltins.Fn) callee, receiver, args) : null;
                                 if (next != null) {
                                     f = next;
                                     code = f.fn.code;

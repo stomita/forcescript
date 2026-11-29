@@ -135,6 +135,13 @@ export const evalCases = [
   p('const m = new Map([["a", 1]])\nm.clear()\nreturn [m.size, m.get("a")]'),
   p('return Map()'),
   p('return [...new Set(["b", "a", "b"])].sort()'),
+  // sort with a comparator (a merge sort run in a dedicated iteration frame)
+  p('const rows = [5, 3, 5, 1, 3, 9, 1, 5, 2, 8, 3, 7, 0, 5, 6, 4, 2, 9, 1, 3, 8].map((k, id) => ({ k, id }))\nreturn rows.sort((a, b) => a.k - b.k).map(r => r.k + ":" + r.id)'),
+  p('const a = [3, undefined, 1, undefined, 2]\nconst seen = []\nconst r = a.sort((x, y) => { seen.push(x === undefined || y === undefined); return x - y })\nreturn [r === a, a, seen.includes(true)]'),
+  p('return [[].sort((a, b) => a - b), [1].sort((a, b) => a - b), [3, 1, 2].sort(() => NaN), [3, 1, 2].sort((a, b) => b - a), ["b", "c", "a"].sort((a, b) => a < b ? -1 : a > b ? 1 : 0)]'),
+  p('try {\n  [2, 1].sort(() => { throw new Error("cmp") })\n} catch (e) {\n  return e.message\n}'),
+  p('const groups = [[3, 1], [2, 2, 1]]\nreturn groups.map(g => g.sort((a, b) => a - b)).sort((a, b) => a.length - b.length || a[0] - b[0])'),
+  p('const a = [0.5, -1.5, 2.25, -0.75]\nreturn a.sort((x, y) => x - y)'),
 
   // Host inputs
   p('return rows.filter(r => r.amount > threshold).map(r => r.name)', {

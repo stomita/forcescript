@@ -59,7 +59,7 @@ public with sharing class FjsBuiltins {
     /** Whether the array method can run in a dedicated iteration frame. */
     public static Boolean isIterationMethod(Integer id) {
         return id == A_MAP || id == A_FILTER || id == A_REDUCE || id == A_FOREACH || id == A_FIND ||
-            id == A_FINDINDEX || id == A_SOME || id == A_EVERY || id == A_FLATMAP;
+            id == A_FINDINDEX || id == A_SOME || id == A_EVERY || id == A_FLATMAP || id == A_SORT;
     }
 
     public static Object arrayMethod(String name) {
@@ -220,7 +220,11 @@ public with sharing class FjsBuiltins {
     }
 
     private static Integer relIndex(Object v, Integer len, Integer dflt) {
-        if (FjsValues.isUndefined(v)) {
+        if (v instanceof Integer) {
+            Integer i = (Integer) v;
+            return i < 0 ? Math.max(len + i, 0) : Math.min(i, len);
+        }
+        if (v instanceof FjsValues.Undefined) {
             return dflt;
         }
         Decimal d = toInteger(v);
@@ -284,20 +288,21 @@ public with sharing class FjsBuiltins {
 
     public static Object invoke(FjsVm vm, Fn f, Object receiver, List<Object> args) {
         Integer id = f.id;
+        // Dispatches by id range (comparisons are written inline, because calling a small predicate method costs about 3µs per call)
         if (id < 30) {
             return invokeArray(vm, f, requireArray(receiver, f.name), args);
         }
-        if (FjsCollections.isMethodId(id)) {
+        if (id < 60) {
+            return invokeString(f, requireString(receiver, f.name), args);
+        }
+        if (id >= FjsCollections.C_GET && id <= FjsCollections.C_ADD) {
             return FjsCollections.invoke(vm, f, receiver, args);
         }
         if (id == F_MAP || id == F_SET) {
             throw FjsError.typeError(f.name + ' must be called with new');
         }
-        if (FjsDates.isId(id)) {
+        if (id >= FjsDates.F_DATE && id <= FjsDates.V_TODATE) {
             return FjsDates.invoke(f, receiver, args);
-        }
-        if (id < 60) {
-            return invokeString(f, requireString(receiver, f.name), args);
         }
         switch on id {
             when 61, 62, 63, 64, 67 {
@@ -744,7 +749,11 @@ public with sharing class FjsBuiltins {
     }
 
     private static Integer relIndexNonNeg(Object v, Integer len, Integer dflt) {
-        if (FjsValues.isUndefined(v)) {
+        if (v instanceof Integer) {
+            Integer i = (Integer) v;
+            return i < 0 ? 0 : Math.min(i, len);
+        }
+        if (v instanceof FjsValues.Undefined) {
             return dflt;
         }
         Decimal d = toInteger(v);

@@ -42,6 +42,10 @@ public with sharing class FjsDates {
         Integer k = kind(v);
         if (k == K_DATE) {
             Date d = (Date) v;
+            if (d.year() >= 1000) {
+                // String.valueOf returns the form "2026-11-29 00:00:00". With a 4-digit year, the first 10 characters are the date
+                return String.valueOf(d).left(10);
+            }
             return pad(d.year(), 4) + '-' + pad(d.month(), 2) + '-' + pad(d.day(), 2);
         }
         if (k == K_DATETIME) {
