@@ -41,6 +41,8 @@ public with sharing class FjsVm {
         Object acc;
         Object cur;
         String name;
+        // The callback frame. Reused during one map call and the like (safe to reuse, because captured variables live in environments, not frames)
+        Frame cbFrame;
     }
 
     private class Frame {
@@ -254,10 +256,37 @@ public with sharing class FjsVm {
             } else {
                 s.cur = s.items[idx];
             }
-            if (k == FjsBuiltins.A_REDUCE) {
-                return pushCallbackFrame(s.cb, s.acc, s.cur, idx, s.items, 4);
+            Frame fr = s.cbFrame;
+            if (fr == null) {
+                if (k == FjsBuiltins.A_REDUCE) {
+                    fr = pushCallbackFrame(s.cb, s.acc, s.cur, idx, s.items, 4);
+                } else {
+                    fr = pushCallbackFrame(s.cb, s.cur, idx, s.items, null, 3);
+                }
+                s.cbFrame = fr;
+                return fr;
             }
-            return pushCallbackFrame(s.cb, s.cur, idx, s.items, null, 3);
+            fr.pc = 0;
+            fr.env = s.cb.env;
+            fr.base = sp;
+            fr.handlerBase = handlers.size();
+            Object[] lv = fr.locals;
+            Integer pcount = s.cb.fn.paramCount;
+            if (k == FjsBuiltins.A_REDUCE) {
+                if (pcount > 0) { lv[0] = s.acc; }
+                if (pcount > 1) { lv[1] = s.cur; }
+                if (pcount > 2) { lv[2] = idx; }
+                if (pcount > 3) { lv[3] = s.items; }
+            } else {
+                if (pcount > 0) { lv[0] = s.cur; }
+                if (pcount > 1) { lv[1] = idx; }
+                if (pcount > 2) { lv[2] = s.items; }
+            }
+            for (Integer pi = 4; pi < pcount; pi++) {
+                lv[pi] = FjsValues.UNDEFINED;
+            }
+            frames.add(fr);
+            return fr;
         }
         Object done;
         if (k == FjsBuiltins.A_MAP || k == FjsBuiltins.A_FILTER || k == FjsBuiltins.A_FLATMAP) {
@@ -384,6 +413,8 @@ public with sharing class FjsVm {
                                     v = FjsValues.UNDEFINED;
                                 }
                                 stack[sp - 1] = v;
+                            } else if (o instanceof SObject && !(o instanceof List<Object>)) {
+                                stack[sp - 1] = FjsRecords.get((SObject) o, key);
                             } else {
                                 stack[sp - 1] = FjsValues.getProp(o, key);
                             }
@@ -394,7 +425,12 @@ public with sharing class FjsVm {
                             if (v === FjsValues.TDZ) {
                                 throw FjsError.referenceError('Read "' + consts[k] + '" before initialization');
                             }
-                            push(v);
+                            if (sp < stack.size()) {
+                                stack[sp] = v;
+                            } else {
+                                stack.add(v);
+                            }
+                            sp++;
                         }
                         when 68, 69 {
                             Object result = op == 68 ? pop() : FjsValues.UNDEFINED;
@@ -461,7 +497,15 @@ public with sharing class FjsVm {
                         }
                         when 20 {
                             sp--;
-                            stack[sp - 1] = FjsValues.add(stack[sp - 1], stack[sp]);
+                            Object b = stack[sp];
+                            Object a = stack[sp - 1];
+                            if (a instanceof Integer && b instanceof Integer) {
+                                Long r = (Integer) a;
+                                r = r + (Integer) b;
+                                stack[sp - 1] = (r >= -2147483647L - 1 && r <= 2147483647L) ? (Object) r.intValue() : (Object) Decimal.valueOf(r);
+                            } else {
+                                stack[sp - 1] = FjsValues.add(a, b);
+                            }
                         }
                         when 21, 22, 23, 24, 25 {
                             sp--;
@@ -477,13 +521,20 @@ public with sharing class FjsVm {
                             }
                         }
                         when 9 {
-                            locals[code[pc++]] = pop();
+                            sp--;
+                            locals[code[pc++]] = stack[sp];
                         }
                         when 3 {
                             sp--;
                         }
                         when 4 {
-                            push(stack[sp - 1]);
+                            Object v = stack[sp - 1];
+                            if (sp < stack.size()) {
+                                stack[sp] = v;
+                            } else {
+                                stack.add(v);
+                            }
+                            sp++;
                         }
                         when 12 {
                             Integer h = code[pc++];
@@ -523,10 +574,18 @@ public with sharing class FjsVm {
                             }
                         }
                         when 30, 31, 32, 33 {
-                            Object b = pop();
-                            Object a = pop();
-                            String o = op == 30 ? '<' : (op == 31 ? '>' : (op == 32 ? '<=' : '>='));
-                            Integer c = FjsValues.compare(a, b, o);
+                            sp--;
+                            Object b = stack[sp];
+                            Object a = stack[sp - 1];
+                            Integer c;
+                            if (a instanceof Integer && b instanceof Integer) {
+                                Integer x = (Integer) a;
+                                Integer y = (Integer) b;
+                                c = x < y ? -1 : (x > y ? 1 : 0);
+                            } else {
+                                String o = op == 30 ? '<' : (op == 31 ? '>' : (op == 32 ? '<=' : '>='));
+                                c = FjsValues.compare(a, b, o);
+                            }
                             Boolean r;
                             if (c == 2) {
                                 r = false;
@@ -539,7 +598,7 @@ public with sharing class FjsVm {
                             } else {
                                 r = c >= 0;
                             }
-                            push(r);
+                            stack[sp - 1] = r;
                         }
                         when 46, 47, 48 {
                             Integer t = code[pc++];
@@ -580,12 +639,13 @@ public with sharing class FjsVm {
                             push(FjsValues.UNDEFINED);
                         }
                         when 10 {
-                            Integer s = code[pc++];
+                            Integer slot = code[pc++];
                             Integer k = code[pc++];
-                            if (locals[s] === FjsValues.TDZ) {
+                            if (locals[slot] === FjsValues.TDZ) {
                                 throw FjsError.referenceError('Assigned to "' + consts[k] + '" before initialization');
                             }
-                            locals[s] = pop();
+                            sp--;
+                            locals[slot] = stack[sp];
                         }
                         when 13, 14 {
                             Integer h = code[pc++];
@@ -627,7 +687,12 @@ public with sharing class FjsVm {
                             push(FjsValues.negate(pop()));
                         }
                         when 40 {
-                            push(FjsValues.increment(pop(), 1));
+                            Object v = stack[sp - 1];
+                            if (v instanceof Integer && (Integer) v < 2147483647) {
+                                stack[sp - 1] = (Integer) v + 1;
+                            } else {
+                                stack[sp - 1] = FjsValues.increment(v, 1);
+                            }
                         }
                         when 42 {
                             Object v = stack[sp - 1];
@@ -724,7 +789,12 @@ public with sharing class FjsVm {
                             push(FjsValues.isInstanceOf(v, ctor));
                         }
                         when 41 {
-                            push(FjsValues.increment(pop(), -1));
+                            Object v = stack[sp - 1];
+                            if (v instanceof Integer && (Integer) v > -2147483647) {
+                                stack[sp - 1] = (Integer) v - 1;
+                            } else {
+                                stack[sp - 1] = FjsValues.increment(v, -1);
+                            }
                         }
                         when 50 {
                             Integer t = code[pc++];

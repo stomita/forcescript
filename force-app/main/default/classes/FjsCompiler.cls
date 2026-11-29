@@ -186,6 +186,14 @@ public with sharing class FjsCompiler {
     }
 
     private void loadBinding(FjsAnalyzer.Binding b) {
+        loadBinding(b, false);
+    }
+
+    private void loadBinding(FjsAnalyzer.Binding b, Boolean noTdz) {
+        if (!b.captured && noTdz) {
+            emit(FjsProgram.LOAD_LOCAL, b.slot);
+            return;
+        }
         if (b.captured) {
             emit(FjsProgram.LOAD_ENV, hops(b.scope), b.envIndex, constant(b.name));
         } else if (b.needsTdz()) {
@@ -206,6 +214,14 @@ public with sharing class FjsCompiler {
 
     /** Assignment. Pops the value from the stack. */
     private void assignBinding(FjsAnalyzer.Binding b) {
+        assignBinding(b, false);
+    }
+
+    private void assignBinding(FjsAnalyzer.Binding b, Boolean noTdz) {
+        if (!b.captured && noTdz) {
+            emit(FjsProgram.STORE_LOCAL, b.slot);
+            return;
+        }
         if (b.captured) {
             emit(FjsProgram.STORE_ENV_TDZ, hops(b.scope), b.envIndex, constant(b.name));
         } else if (b.needsTdz()) {
@@ -283,8 +299,7 @@ public with sharing class FjsCompiler {
         at(st);
         String t = (String) st.get('type');
         if (t.equals('ExpressionStatement')) {
-            compileExpr((Map<String, Object>) st.get('expression'));
-            emit(FjsProgram.POP);
+            compileExprVoid((Map<String, Object>) st.get('expression'));
         } else if (t.equals('VariableDeclaration')) {
             compileDeclaration(st);
         } else if (t.equals('BlockStatement')) {
@@ -412,8 +427,7 @@ public with sharing class FjsCompiler {
             emit(FjsProgram.COPY_ENV);
         }
         if (st.get('update') != null) {
-            compileExpr((Map<String, Object>) st.get('update'));
-            emit(FjsProgram.POP);
+            compileExprVoid((Map<String, Object>) st.get('update'));
         }
         emitJump(FjsProgram.JUMP, top);
         place(endL);
@@ -574,6 +588,41 @@ public with sharing class FjsCompiler {
         compileExprIn(e, null);
     }
 
+    /** An expression whose value is not used (an expression statement, the update of a for). Assignments to variables, ++ and -- are compiled so that they leave no value on the stack. */
+    private void compileExprVoid(Map<String, Object> e) {
+        at(e);
+        String t = typeOf(e);
+        if (t.equals('UpdateExpression') && typeOf((Map<String, Object>) e.get('argument')).equals('Identifier')) {
+            Map<String, Object> arg = (Map<String, Object>) e.get('argument');
+            FjsAnalyzer.Binding b = bindingOf(arg);
+            Boolean noTdz = arg.get('__noTdz') == true;
+            loadBinding(b, noTdz);
+            emit('++'.equals(e.get('operator')) ? FjsProgram.INC : FjsProgram.DEC);
+            assignBinding(b, noTdz);
+            return;
+        }
+        if (t.equals('AssignmentExpression') && typeOf((Map<String, Object>) e.get('left')).equals('Identifier')) {
+            String op = (String) e.get('operator');
+            if (!op.equals('||=') && !op.equals('&&=') && !op.equals('??=')) {
+                Map<String, Object> left = (Map<String, Object>) e.get('left');
+                FjsAnalyzer.Binding b = bindingOf(left);
+                Boolean noTdz = left.get('__noTdz') == true;
+                if (!op.equals('=')) {
+                    loadBinding(b, noTdz);
+                }
+                compileExpr((Map<String, Object>) e.get('right'));
+                at(e);
+                if (!op.equals('=')) {
+                    emit(binaryOp(op.substring(0, op.length() - 1)));
+                }
+                assignBinding(b, noTdz);
+                return;
+            }
+        }
+        compileExpr(e);
+        emit(FjsProgram.POP);
+    }
+
     /** chainEnd is the jump target when an optional chain hits null or undefined. */
     private void compileExprIn(Map<String, Object> e, Label chainEnd) {
         at(e);
@@ -583,7 +632,7 @@ public with sharing class FjsCompiler {
         } else if (t.equals('Identifier')) {
             FjsAnalyzer.Binding b = bindingOf(e);
             if (b != null) {
-                loadBinding(b);
+                loadBinding(b, e.get('__noTdz') == true);
             } else {
                 emit(FjsProgram.LOAD_GLOBAL, constant(e.get('name')));
             }

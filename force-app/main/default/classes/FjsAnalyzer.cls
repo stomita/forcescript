@@ -36,6 +36,8 @@ public with sharing class FjsAnalyzer {
         public Boolean captured = false;
         public Integer slot = -1;
         public Integer envIndex = -1;
+        // The source position where the declaration (initialization) ends. A read after this point from the same function cannot see the uninitialized state
+        public Integer declEnd = 2147483647;
         public Boolean needsTdz() {
             return kind.equals('let') || kind.equals('const');
         }
@@ -126,7 +128,8 @@ public with sharing class FjsAnalyzer {
             if ('VariableDeclaration'.equals(st.get('type'))) {
                 String kind = (String) st.get('kind');
                 for (Object d : (List<Object>) st.get('declarations')) {
-                    declare((Map<String, Object>) ((Map<String, Object>) d).get('id'), kind);
+                    Binding b = declare((Map<String, Object>) ((Map<String, Object>) d).get('id'), kind);
+                    b.declEnd = (Integer) ((Map<String, Object>) d).get('end');
                 }
             }
         }
@@ -249,12 +252,13 @@ public with sharing class FjsAnalyzer {
                 String kind = (String) left.get('kind');
                 Map<String, Object> decl = (Map<String, Object>) ((List<Object>) left.get('declarations'))[0];
                 Map<String, Object> id = (Map<String, Object>) decl.get('id');
+                Integer leftEnd = (Integer) left.get('end');
                 if ('ArrayPattern'.equals(id.get('type'))) {
                     for (Object el : (List<Object>) id.get('elements')) {
-                        declare((Map<String, Object>) el, kind);
+                        declare((Map<String, Object>) el, kind).declEnd = leftEnd;
                     }
                 } else {
-                    declare(id, kind);
+                    declare(id, kind).declEnd = leftEnd;
                 }
             } else {
                 visitAssignTarget(left);
@@ -304,6 +308,7 @@ public with sharing class FjsAnalyzer {
                 throw compileError('Cannot assign to const "' + name + '"', target);
             }
             target.put('__binding', b);
+            markSafe(target, b);
         } else {
             visitExpr(target);
         }
@@ -320,6 +325,7 @@ public with sharing class FjsAnalyzer {
                 }
             } else {
                 e.put('__binding', b);
+                markSafe(e, b);
             }
         } else if (t.equals('Literal')) {
             return;
@@ -374,6 +380,13 @@ public with sharing class FjsAnalyzer {
             visitExpr((Map<String, Object>) e.get('expression'));
         } else if (t.equals('ArrowFunctionExpression')) {
             visitArrow(e);
+        }
+    }
+
+    /** For a variable that is not captured, reads and writes after the declaration do not need to check for the uninitialized state. */
+    private void markSafe(Map<String, Object> id, Binding b) {
+        if (b.needsTdz() && !b.captured && b.scope.fn === current.fn && (Integer) id.get('start') >= b.declEnd) {
+            id.put('__noTdz', true);
         }
     }
 

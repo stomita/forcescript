@@ -16,6 +16,8 @@ public with sharing class FjsRecords {
 
     private static Map<Schema.SObjectType, TypeInfo> infoByType = new Map<Schema.SObjectType, TypeInfo>();
     private static Map<String, Object> typeByName = new Map<String, Object>();
+    // The exact field names of every type described so far. Used for the fast read path
+    private static Set<String> knownFieldNames = new Set<String>();
 
     // How scripts read records directly (the host decides for each run)
     public static Boolean strictRead = false;
@@ -32,6 +34,7 @@ public with sharing class FjsRecords {
         for (Schema.SObjectField f : d.fields.getMap().values()) {
             Schema.DescribeFieldResult fd = f.getDescribe();
             ti.fields.put(fd.getName(), fd.getType());
+            knownFieldNames.add(fd.getName());
             ti.fieldOrder.add(fd.getName());
             if (fd.getType() == Schema.DisplayType.REFERENCE && fd.getRelationshipName() != null) {
                 ti.parentRelationships.add(fd.getRelationshipName());
@@ -74,6 +77,28 @@ public with sharing class FjsRecords {
     }
 
     public static Object get(SObject rec, String name) {
+        // Fast path: if the name is an exact field name of some type, read it without looking up the type (getSObjectType and isSet each take about 5µs per call).
+        // Only when the value is null, isSet tells "queried and empty" from "not queried". A name that is not a field of this type throws, so it goes to the regular path
+        if (knownFieldNames.contains(name)) {
+            try {
+                Object v = rec.get(name);
+                if (v != null) {
+                    if (v instanceof String || v instanceof Integer) {
+                        return v;
+                    }
+                    return fieldValue(null, name, v);
+                }
+                if (rec.isSet(name)) {
+                    return null;
+                }
+            } catch (SObjectException e) {
+                // Decided by the regular path
+            }
+        }
+        return getSlow(rec, name);
+    }
+
+    private static Object getSlow(SObject rec, String name) {
         TypeInfo ti = info(rec.getSObjectType());
         if (ti.fields.containsKey(name)) {
             if (!rec.isSet(name)) {
@@ -120,7 +145,7 @@ public with sharing class FjsRecords {
             return String.valueOf(v);
         }
         if (v instanceof Blob) {
-            throw FjsError.typeError(ti.name + '.' + name + ' is a field of a type ForceScript does not support');
+            throw FjsError.typeError((ti == null ? '' : ti.name + '.') + name + ' is a field of a type ForceScript does not support');
         }
         if (v instanceof Decimal && !(v instanceof Integer)) {
             return FjsValues.num((Decimal) v);
