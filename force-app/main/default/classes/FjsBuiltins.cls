@@ -38,7 +38,7 @@ public with sharing class FjsBuiltins {
     }
 
     // Array methods
-    private static final Integer A_PUSH = 1, A_POP = 2, A_SLICE = 3, A_CONCAT = 4, A_JOIN = 5, A_INCLUDES = 6,
+    public static final Integer A_PUSH = 1, A_POP = 2, A_SLICE = 3, A_CONCAT = 4, A_JOIN = 5, A_INCLUDES = 6,
         A_INDEXOF = 7, A_MAP = 8, A_FILTER = 9, A_REDUCE = 10, A_FOREACH = 11, A_FIND = 12, A_FINDINDEX = 13,
         A_SOME = 14, A_EVERY = 15, A_FLATMAP = 16, A_SORT = 17;
     // String methods
@@ -60,6 +60,12 @@ public with sharing class FjsBuiltins {
 
     private static Fn fn(String name, Integer id) {
         return new Fn(name, id);
+    }
+
+    /** Whether the array method can run in a dedicated iteration frame. */
+    public static Boolean isIterationMethod(Integer id) {
+        return id == A_MAP || id == A_FILTER || id == A_REDUCE || id == A_FOREACH || id == A_FIND ||
+            id == A_FINDINDEX || id == A_SOME || id == A_EVERY || id == A_FLATMAP;
     }
 
     public static Object arrayMethod(String name) {

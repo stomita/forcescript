@@ -30,7 +30,22 @@ public with sharing class FjsVm {
         public Integer i = 0;
     }
 
+    // Iteration state for map, filter and the like. Held by the dedicated iteration frame
+    private class IterState {
+        Integer kind;
+        List<Object> items;
+        Integer len;
+        Integer i = 0;
+        Closure cb;
+        List<Object> out;
+        Object acc;
+        Object cur;
+        String name;
+    }
+
     private class Frame {
+        // Set only for dedicated iteration frames (fn is null)
+        IterState iter;
         FjsProgram.FnProto fn;
         Integer pc = 0;
         Object[] locals;
@@ -133,6 +148,141 @@ public with sharing class FjsVm {
         return fr;
     }
 
+    private Frame pushCallbackFrame(Closure c, Object a0, Object a1, Object a2, Object a3, Integer argc) {
+        if (frames.size() >= maxDepth) {
+            throw FjsError.rangeError('Function calls are nested too deeply (the limit is ' + maxDepth + ')');
+        }
+        Frame fr = new Frame();
+        fr.fn = c.fn;
+        Object[] locals = new Object[c.fn.numSlots];
+        Integer pcount = c.fn.paramCount;
+        for (Integer i = 0; i < pcount; i++) {
+            Object v = i >= argc ? FjsValues.UNDEFINED : (i == 0 ? a0 : (i == 1 ? a1 : (i == 2 ? a2 : a3)));
+            locals[i] = v;
+        }
+        fr.locals = locals;
+        fr.env = c.env;
+        fr.base = sp;
+        fr.handlerBase = handlers.size();
+        frames.add(fr);
+        return fr;
+    }
+
+    /** Whether the array method can start in a dedicated iteration frame. If so, starts it and returns the next frame to run; otherwise null. */
+    private Frame tryStartIteration(FjsBuiltins.Fn fnValue, Object receiver, List<Object> args) {
+        if (!FjsBuiltins.isIterationMethod(fnValue.id) || !(receiver instanceof List<Object>) || args.isEmpty() || !(args[0] instanceof Closure)) {
+            return null;
+        }
+        List<Object> items = (List<Object>) receiver;
+        IterState s = new IterState();
+        s.kind = fnValue.id;
+        s.name = fnValue.name;
+        s.items = items;
+        s.len = items.size();
+        s.cb = (Closure) args[0];
+        s.out = new List<Object>();
+        if (s.kind == FjsBuiltins.A_REDUCE) {
+            if (args.size() >= 2) {
+                s.acc = args[1];
+            } else {
+                if (s.len == 0) {
+                    throw FjsError.typeError('reduce of an empty array needs an initial value');
+                }
+                s.acc = items[0];
+                s.i = 1;
+            }
+        }
+        Frame itf = new Frame();
+        itf.iter = s;
+        itf.base = sp;
+        itf.handlerBase = handlers.size();
+        frames.add(itf);
+        return advanceIteration(itf, null, false);
+    }
+
+    /** Advances the iteration by one step. Returns the callback frame if a callback is to be called, or the caller's frame when done. */
+    private Frame advanceIteration(Frame itf, Object result, Boolean hasResult) {
+        IterState s = itf.iter;
+        Integer k = s.kind;
+        if (hasResult) {
+            if (k == FjsBuiltins.A_MAP) {
+                s.out.add(result);
+            } else if (k == FjsBuiltins.A_FILTER) {
+                if (FjsValues.toBoolean(result)) {
+                    s.out.add(s.cur);
+                }
+            } else if (k == FjsBuiltins.A_REDUCE) {
+                s.acc = result;
+            } else if (k == FjsBuiltins.A_FIND) {
+                if (FjsValues.toBoolean(result)) {
+                    return finishIteration(itf, s.cur);
+                }
+            } else if (k == FjsBuiltins.A_FINDINDEX) {
+                if (FjsValues.toBoolean(result)) {
+                    return finishIteration(itf, s.i - 1);
+                }
+            } else if (k == FjsBuiltins.A_SOME) {
+                if (FjsValues.toBoolean(result)) {
+                    return finishIteration(itf, true);
+                }
+            } else if (k == FjsBuiltins.A_EVERY) {
+                if (!FjsValues.toBoolean(result)) {
+                    return finishIteration(itf, false);
+                }
+            } else if (k == FjsBuiltins.A_FLATMAP) {
+                if (result instanceof List<Object>) {
+                    s.out.addAll((List<Object>) result);
+                } else {
+                    s.out.add(result);
+                }
+            }
+        }
+        while (s.i < s.len) {
+            Integer idx = s.i;
+            s.i++;
+            FjsBudget.step(1);
+            if (idx >= s.items.size()) {
+                // The array shrank midway. find and findIndex read the missing positions as undefined; the others skip them
+                if (k == FjsBuiltins.A_MAP) {
+                    s.out.add(FjsValues.UNDEFINED);
+                    continue;
+                }
+                if (k != FjsBuiltins.A_FIND && k != FjsBuiltins.A_FINDINDEX) {
+                    continue;
+                }
+                s.cur = FjsValues.UNDEFINED;
+            } else {
+                s.cur = s.items[idx];
+            }
+            if (k == FjsBuiltins.A_REDUCE) {
+                return pushCallbackFrame(s.cb, s.acc, s.cur, idx, s.items, 4);
+            }
+            return pushCallbackFrame(s.cb, s.cur, idx, s.items, null, 3);
+        }
+        Object done;
+        if (k == FjsBuiltins.A_MAP || k == FjsBuiltins.A_FILTER || k == FjsBuiltins.A_FLATMAP) {
+            done = s.out;
+        } else if (k == FjsBuiltins.A_REDUCE) {
+            done = s.acc;
+        } else if (k == FjsBuiltins.A_FINDINDEX) {
+            done = -1;
+        } else if (k == FjsBuiltins.A_SOME) {
+            done = false;
+        } else if (k == FjsBuiltins.A_EVERY) {
+            done = true;
+        } else {
+            done = FjsValues.UNDEFINED;
+        }
+        return finishIteration(itf, done);
+    }
+
+    private Frame finishIteration(Frame itf, Object value) {
+        frames.remove(frames.size() - 1);
+        sp = itf.base;
+        push(value);
+        return frames[frames.size() - 1];
+    }
+
     private void checkBudget(Frame f, Integer pc) {
         nextCheck = steps + CHECK_INTERVAL;
         if (steps > maxSteps) {
@@ -168,6 +318,10 @@ public with sharing class FjsVm {
         List<String> trace = new List<String>();
         for (Integer i = frames.size() - 1; i >= 0; i--) {
             Frame fr = frames[i];
+            if (fr.iter != null) {
+                trace.add('at ' + fr.iter.name + ' (builtin)');
+                continue;
+            }
             Integer pc = i == frames.size() - 1 ? topPc : fr.pc - 1;
             Integer offset = pc >= 0 && pc < fr.fn.pos.size() ? fr.fn.pos[pc] : null;
             List<Integer> lc = program.lineCol(offset);
@@ -200,31 +354,39 @@ public with sharing class FjsVm {
                         checkBudget(f, pc);
                     }
                     Integer op = code[pc++];
+                    // Frequently used instructions come first (Apex switch compares from the top, so later instructions are slower)
                     switch on op {
-                        when 1 {
-                            push(consts[code[pc++]]);
-                        }
-                        when 2 {
-                            push(FjsValues.UNDEFINED);
-                        }
-                        when 3 {
-                            sp--;
-                        }
-                        when 4 {
-                            push(stack[sp - 1]);
-                        }
-                        when 5 {
-                            push(stack[sp - 2]);
-                            push(stack[sp - 2]);
-                        }
-                        when 6 {
-                            Integer n = code[pc++];
-                            Object v = pop();
-                            sp -= n;
-                            push(v);
-                        }
                         when 7 {
-                            push(locals[code[pc++]]);
+                            Object v = locals[code[pc++]];
+                            if (sp < stack.size()) {
+                                stack[sp] = v;
+                            } else {
+                                stack.add(v);
+                            }
+                            sp++;
+                        }
+                        when 1 {
+                            Object v = consts[code[pc++]];
+                            if (sp < stack.size()) {
+                                stack[sp] = v;
+                            } else {
+                                stack.add(v);
+                            }
+                            sp++;
+                        }
+                        when 57 {
+                            String key = (String) consts[code[pc++]];
+                            Object o = stack[sp - 1];
+                            if (o instanceof Map<String, Object>) {
+                                Map<String, Object> m = (Map<String, Object>) o;
+                                Object v = m.get(key);
+                                if (v == null && !m.containsKey(key)) {
+                                    v = FjsValues.UNDEFINED;
+                                }
+                                stack[sp - 1] = v;
+                            } else {
+                                stack[sp - 1] = FjsValues.getProp(o, key);
+                            }
                         }
                         when 8 {
                             Object v = locals[code[pc++]];
@@ -234,19 +396,94 @@ public with sharing class FjsVm {
                             }
                             push(v);
                         }
+                        when 68, 69 {
+                            Object result = op == 68 ? pop() : FjsValues.UNDEFINED;
+                            Frame done = frames.remove(frames.size() - 1);
+                            sp = done.base;
+                            while (handlers.size() > done.handlerBase) {
+                                handlers.remove(handlers.size() - 1);
+                            }
+                            if (frames.size() == stopDepth) {
+                                return result;
+                            }
+                            f = frames[frames.size() - 1];
+                            if (f.iter != null) {
+                                f = advanceIteration(f, result, true);
+                                code = f.fn.code;
+                                consts = f.fn.consts;
+                                locals = f.locals;
+                                pc = f.pc;
+                            } else {
+                                code = f.fn.code;
+                                consts = f.fn.consts;
+                                locals = f.locals;
+                                pc = f.pc;
+                                push(result);
+                            }
+                        }
+                        when 61, 62, 63, 64 {
+                            List<Object> args;
+                            if (op == 61 || op == 62) {
+                                args = popArgs(code[pc++]);
+                            } else {
+                                args = (List<Object>) pop();
+                            }
+                            Object callee = pop();
+                            Object receiver = (op == 62 || op == 64) ? pop() : FjsValues.UNDEFINED;
+                            f.pc = pc;
+                            if (callee instanceof Closure) {
+                                f = pushFrame((Closure) callee, args);
+                                code = f.fn.code;
+                                consts = f.fn.consts;
+                                locals = f.locals;
+                                pc = 0;
+                            } else if (callee instanceof FjsBuiltins.Fn) {
+                                Frame next = tryStartIteration((FjsBuiltins.Fn) callee, receiver, args);
+                                if (next != null) {
+                                    f = next;
+                                    code = f.fn.code;
+                                    consts = f.fn.consts;
+                                    locals = f.locals;
+                                    pc = f.pc;
+                                } else {
+                                    push(FjsBuiltins.invoke(this, (FjsBuiltins.Fn) callee, receiver, args));
+                                }
+                            } else if (callee instanceof FjsMarshal.HostFn) {
+                                push(FjsMarshal.callHost((FjsMarshal.HostFn) callee, args));
+                            } else {
+                                throw FjsError.typeError('Called a value that is not a function (' + FjsValues.typeOf(callee) + ')');
+                            }
+                        }
+                        when 34, 35 {
+                            sp--;
+                            Boolean r = FjsValues.strictEquals(stack[sp - 1], stack[sp]);
+                            stack[sp - 1] = op == 34 ? r : !r;
+                        }
+                        when 20 {
+                            sp--;
+                            stack[sp - 1] = FjsValues.add(stack[sp - 1], stack[sp]);
+                        }
+                        when 21, 22, 23, 24, 25 {
+                            sp--;
+                            String o = op == 21 ? '-' : (op == 22 ? '*' : (op == 23 ? '/' : (op == 24 ? '%' : '**')));
+                            stack[sp - 1] = FjsValues.arith(o, stack[sp - 1], stack[sp]);
+                        }
+                        when 44 {
+                            Integer t = code[pc++];
+                            sp--;
+                            Object v = stack[sp];
+                            if (v instanceof Boolean ? !(Boolean) v : !FjsValues.toBoolean(v)) {
+                                pc = t;
+                            }
+                        }
                         when 9 {
                             locals[code[pc++]] = pop();
                         }
-                        when 10 {
-                            Integer s = code[pc++];
-                            Integer k = code[pc++];
-                            if (locals[s] === FjsValues.TDZ) {
-                                throw FjsError.referenceError('Assigned to "' + consts[k] + '" before initialization');
-                            }
-                            locals[s] = pop();
+                        when 3 {
+                            sp--;
                         }
-                        when 11 {
-                            locals[code[pc++]] = FjsValues.TDZ;
+                        when 4 {
+                            push(stack[sp - 1]);
                         }
                         when 12 {
                             Integer h = code[pc++];
@@ -262,21 +499,6 @@ public with sharing class FjsVm {
                             }
                             push(v);
                         }
-                        when 13, 14 {
-                            Integer h = code[pc++];
-                            Integer idx = code[pc++];
-                            Env e = f.env;
-                            for (Integer i = 0; i < h; i++) {
-                                e = e.parent;
-                            }
-                            if (op == 14) {
-                                Integer k = code[pc++];
-                                if (e.vars[idx] === FjsValues.TDZ) {
-                                    throw FjsError.referenceError('Assigned to "' + consts[k] + '" before initialization');
-                                }
-                            }
-                            e.vars[idx] = pop();
-                        }
                         when 15, 16 {
                             String name = (String) consts[code[pc++]];
                             if (builtins.containsKey(name)) {
@@ -291,39 +513,14 @@ public with sharing class FjsVm {
                                 throw FjsError.referenceError('"' + name + '" is not defined');
                             }
                         }
-                        when 17 {
-                            f.env = new Env(code[pc++], f.env);
+                        when 43 {
+                            pc = code[pc];
                         }
-                        when 18 {
-                            f.env = f.env.parent;
-                        }
-                        when 19 {
-                            Env copy = new Env(0, f.env.parent);
-                            copy.vars = f.env.vars.clone();
-                            f.env = copy;
-                        }
-                        when 20 {
-                            Object b = pop();
-                            Object a = pop();
-                            push(FjsValues.add(a, b));
-                        }
-                        when 21, 22, 23, 24, 25 {
-                            Object b = pop();
-                            Object a = pop();
-                            String o = op == 21 ? '-' : (op == 22 ? '*' : (op == 23 ? '/' : (op == 24 ? '%' : '**')));
-                            push(FjsValues.arith(o, a, b));
-                        }
-                        when 26 {
-                            push(FjsValues.negate(pop()));
-                        }
-                        when 27 {
-                            push(FjsValues.plus(pop()));
-                        }
-                        when 28 {
-                            push(!FjsValues.toBoolean(pop()));
-                        }
-                        when 29 {
-                            push(FjsValues.typeOf(pop()));
+                        when 45 {
+                            Integer t = code[pc++];
+                            if (FjsValues.toBoolean(pop())) {
+                                pc = t;
+                            }
                         }
                         when 30, 31, 32, 33 {
                             Object b = pop();
@@ -344,55 +541,6 @@ public with sharing class FjsVm {
                             }
                             push(r);
                         }
-                        when 34, 35 {
-                            Object b = pop();
-                            Object a = pop();
-                            Boolean r = FjsValues.strictEquals(a, b);
-                            push(op == 34 ? r : !r);
-                        }
-                        when 36, 37 {
-                            Object b = pop();
-                            Object a = pop();
-                            Boolean r = FjsValues.looseEquals(a, b);
-                            push(op == 36 ? r : !r);
-                        }
-                        when 38 {
-                            Object obj = pop();
-                            Object key = pop();
-                            push(FjsValues.hasProperty(obj, key));
-                        }
-                        when 39 {
-                            Object ctor = pop();
-                            Object v = pop();
-                            push(FjsValues.isInstanceOf(v, ctor));
-                        }
-                        when 40 {
-                            push(FjsValues.increment(pop(), 1));
-                        }
-                        when 41 {
-                            push(FjsValues.increment(pop(), -1));
-                        }
-                        when 42 {
-                            Object v = stack[sp - 1];
-                            if (!FjsValues.isNumber(v)) {
-                                throw FjsError.typeError('++ and -- can only be used on numbers (got ' + FjsValues.typeOf(v) + ')');
-                            }
-                        }
-                        when 43 {
-                            pc = code[pc];
-                        }
-                        when 44 {
-                            Integer t = code[pc++];
-                            if (!FjsValues.toBoolean(pop())) {
-                                pc = t;
-                            }
-                        }
-                        when 45 {
-                            Integer t = code[pc++];
-                            if (FjsValues.toBoolean(pop())) {
-                                pc = t;
-                            }
-                        }
                         when 46, 47, 48 {
                             Integer t = code[pc++];
                             Object v = stack[sp - 1];
@@ -404,53 +552,55 @@ public with sharing class FjsVm {
                                 sp--;
                             }
                         }
-                        when 49 {
+                        when 58 {
+                            Object key = pop();
+                            stack[sp - 1] = FjsValues.getProp(stack[sp - 1], key);
+                        }
+                        when 74 {
                             Integer t = code[pc++];
-                            if (FjsValues.isNullish(stack[sp - 1])) {
-                                stack[sp - 1] = FjsValues.UNDEFINED;
+                            Iter it = (Iter) stack[sp - 1];
+                            if (it.i < it.items.size()) {
+                                push(it.items[it.i]);
+                                it.i++;
+                            } else {
+                                sp--;
                                 pc = t;
                             }
-                        }
-                        when 50 {
-                            Integer t = code[pc++];
-                            if (FjsValues.isNullish(stack[sp - 1])) {
-                                sp -= 2;
-                                push(FjsValues.UNDEFINED);
-                                pc = t;
-                            }
-                        }
-                        when 51 {
-                            push(new List<Object>());
                         }
                         when 52 {
                             Object v = pop();
                             ((List<Object>) stack[sp - 1]).add(v);
-                        }
-                        when 53 {
-                            Object v = pop();
-                            List<Object> items = FjsBuiltins.iterate(v, 'spread');
-                            FjsBudget.step(items.size());
-                            ((List<Object>) stack[sp - 1]).addAll(items);
-                        }
-                        when 54 {
-                            push(new Map<String, Object>());
                         }
                         when 55 {
                             Object v = pop();
                             Object key = pop();
                             ((Map<String, Object>) stack[sp - 1]).put(FjsValues.toKey(key), v);
                         }
-                        when 56 {
-                            Object src = pop();
-                            spreadInto((Map<String, Object>) stack[sp - 1], src);
+                        when 2 {
+                            push(FjsValues.UNDEFINED);
                         }
-                        when 57 {
-                            String key = (String) consts[code[pc++]];
-                            stack[sp - 1] = FjsValues.getProp(stack[sp - 1], key);
+                        when 10 {
+                            Integer s = code[pc++];
+                            Integer k = code[pc++];
+                            if (locals[s] === FjsValues.TDZ) {
+                                throw FjsError.referenceError('Assigned to "' + consts[k] + '" before initialization');
+                            }
+                            locals[s] = pop();
                         }
-                        when 58 {
-                            Object key = pop();
-                            stack[sp - 1] = FjsValues.getProp(stack[sp - 1], key);
+                        when 13, 14 {
+                            Integer h = code[pc++];
+                            Integer idx = code[pc++];
+                            Env e = f.env;
+                            for (Integer i = 0; i < h; i++) {
+                                e = e.parent;
+                            }
+                            if (op == 14) {
+                                Integer k = code[pc++];
+                                if (e.vars[idx] === FjsValues.TDZ) {
+                                    throw FjsError.referenceError('Assigned to "' + consts[k] + '" before initialization');
+                                }
+                            }
+                            e.vars[idx] = pop();
                         }
                         when 59 {
                             String key = (String) consts[code[pc++]];
@@ -464,59 +614,51 @@ public with sharing class FjsVm {
                             Object obj = pop();
                             push(FjsValues.setProp(obj, key, v));
                         }
-                        when 61, 62, 63, 64 {
-                            List<Object> args;
-                            if (op == 61 || op == 62) {
-                                args = popArgs(code[pc++]);
-                            } else {
-                                args = (List<Object>) pop();
-                            }
-                            Object callee = pop();
-                            Object receiver = (op == 62 || op == 64) ? pop() : FjsValues.UNDEFINED;
-                            f.pc = pc;
-                            if (callee instanceof Closure) {
-                                f = pushFrame((Closure) callee, args);
-                                code = f.fn.code;
-                                consts = f.fn.consts;
-                                locals = f.locals;
-                                pc = 0;
-                            } else if (callee instanceof FjsBuiltins.Fn) {
-                                push(FjsBuiltins.invoke(this, (FjsBuiltins.Fn) callee, receiver, args));
-                            } else if (callee instanceof FjsMarshal.HostFn) {
-                                push(FjsMarshal.callHost((FjsMarshal.HostFn) callee, args));
-                            } else {
-                                throw FjsError.typeError('Called a value that is not a function (' + FjsValues.typeOf(callee) + ')');
+                        when 36, 37 {
+                            Object b = pop();
+                            Object a = pop();
+                            Boolean r = FjsValues.looseEquals(a, b);
+                            push(op == 36 ? r : !r);
+                        }
+                        when 28 {
+                            push(!FjsValues.toBoolean(pop()));
+                        }
+                        when 26 {
+                            push(FjsValues.negate(pop()));
+                        }
+                        when 40 {
+                            push(FjsValues.increment(pop(), 1));
+                        }
+                        when 42 {
+                            Object v = stack[sp - 1];
+                            if (!FjsValues.isNumber(v)) {
+                                throw FjsError.typeError('++ and -- can only be used on numbers (got ' + FjsValues.typeOf(v) + ')');
                             }
                         }
-                        when 65, 66 {
-                            List<Object> args = op == 65 ? popArgs(code[pc++]) : (List<Object>) pop();
-                            Object callee = pop();
-                            f.pc = pc;
-                            push(FjsBuiltins.construct(callee, args));
+                        when 49 {
+                            Integer t = code[pc++];
+                            if (FjsValues.isNullish(stack[sp - 1])) {
+                                stack[sp - 1] = FjsValues.UNDEFINED;
+                                pc = t;
+                            }
+                        }
+                        when 75 {
+                            Integer n = code[pc++];
+                            List<String> parts = new List<String>();
+                            for (Integer i = sp - n; i < sp; i++) {
+                                parts.add(FjsValues.toStr(stack[i]));
+                            }
+                            sp -= n;
+                            push(String.join(parts, ''));
+                        }
+                        when 51 {
+                            push(new List<Object>());
+                        }
+                        when 54 {
+                            push(new Map<String, Object>());
                         }
                         when 67 {
                             push(new Closure(program.fns[code[pc++]], f.env));
-                        }
-                        when 68, 69 {
-                            Object result = op == 68 ? pop() : FjsValues.UNDEFINED;
-                            Frame done = frames.remove(frames.size() - 1);
-                            sp = done.base;
-                            while (handlers.size() > done.handlerBase) {
-                                handlers.remove(handlers.size() - 1);
-                            }
-                            if (frames.size() == stopDepth) {
-                                return result;
-                            }
-                            f = frames[frames.size() - 1];
-                            code = f.fn.code;
-                            consts = f.fn.consts;
-                            locals = f.locals;
-                            pc = f.pc;
-                            push(result);
-                        }
-                        when 70 {
-                            Object v = pop();
-                            throw FjsError.raise(v);
                         }
                         when 71, 76 {
                             Handler h = new Handler();
@@ -530,21 +672,9 @@ public with sharing class FjsVm {
                         when 72 {
                             handlers.remove(handlers.size() - 1);
                         }
-                        when 73 {
-                            Iter it = new Iter();
-                            it.items = FjsBuiltins.iterate(pop(), 'for...of');
-                            push(it);
-                        }
-                        when 74 {
-                            Integer t = code[pc++];
-                            Iter it = (Iter) stack[sp - 1];
-                            if (it.i < it.items.size()) {
-                                push(it.items[it.i]);
-                                it.i++;
-                            } else {
-                                sp--;
-                                pc = t;
-                            }
+                        when 70 {
+                            Object v = pop();
+                            throw FjsError.raise(v);
                         }
                         when 77 {
                             Object v = pop();
@@ -553,14 +683,77 @@ public with sharing class FjsVm {
                             }
                             throw FjsError.raise(v);
                         }
-                        when 75 {
+                        when 5 {
+                            push(stack[sp - 2]);
+                            push(stack[sp - 2]);
+                        }
+                        when 6 {
                             Integer n = code[pc++];
-                            List<String> parts = new List<String>();
-                            for (Integer i = sp - n; i < sp; i++) {
-                                parts.add(FjsValues.toStr(stack[i]));
-                            }
+                            Object v = pop();
                             sp -= n;
-                            push(String.join(parts, ''));
+                            push(v);
+                        }
+                        when 11 {
+                            locals[code[pc++]] = FjsValues.TDZ;
+                        }
+                        when 17 {
+                            f.env = new Env(code[pc++], f.env);
+                        }
+                        when 18 {
+                            f.env = f.env.parent;
+                        }
+                        when 19 {
+                            Env copy = new Env(0, f.env.parent);
+                            copy.vars = f.env.vars.clone();
+                            f.env = copy;
+                        }
+                        when 27 {
+                            push(FjsValues.plus(pop()));
+                        }
+                        when 29 {
+                            push(FjsValues.typeOf(pop()));
+                        }
+                        when 38 {
+                            Object obj = pop();
+                            Object key = pop();
+                            push(FjsValues.hasProperty(obj, key));
+                        }
+                        when 39 {
+                            Object ctor = pop();
+                            Object v = pop();
+                            push(FjsValues.isInstanceOf(v, ctor));
+                        }
+                        when 41 {
+                            push(FjsValues.increment(pop(), -1));
+                        }
+                        when 50 {
+                            Integer t = code[pc++];
+                            if (FjsValues.isNullish(stack[sp - 1])) {
+                                sp -= 2;
+                                push(FjsValues.UNDEFINED);
+                                pc = t;
+                            }
+                        }
+                        when 53 {
+                            Object v = pop();
+                            List<Object> items = FjsBuiltins.iterate(v, 'spread');
+                            FjsBudget.step(items.size());
+                            ((List<Object>) stack[sp - 1]).addAll(items);
+                        }
+                        when 56 {
+                            Object src = pop();
+                            spreadInto((Map<String, Object>) stack[sp - 1], src);
+                        }
+                        when 65, 66 {
+                            List<Object> args = op == 65 ? popArgs(code[pc++]) : (List<Object>) pop();
+                            Object callee = pop();
+                            f.pc = pc;
+                            push(FjsBuiltins.construct(callee, args));
+                        }
+                        when 73 {
+                            Iter it = new Iter();
+                            it.items = FjsBuiltins.iterate(pop(), 'for...of');
+                            push(it);
                         }
                         when else {
                             throw new FjsException('Internal error: unknown instruction ' + op);
