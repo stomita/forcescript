@@ -76,6 +76,9 @@ public with sharing class FjsRecords {
     }
 
     private static Object getSlow(SObject rec, String name, Boolean strictRead) {
+        if (rec instanceof AggregateResult) {
+            return aggregateValue((AggregateResult) rec, name, strictRead);
+        }
         TypeInfo ti = info(rec.getSObjectType());
         if (ti.fields.containsKey(name)) {
             if (!rec.isSet(name)) {
@@ -134,7 +137,30 @@ public with sharing class FjsRecords {
         return v;
     }
 
+    // ---- Aggregate SOQL results (AggregateResult) ----
+    // There is no field definition (describe), so column names (aliases, expr0 and the like, grouped fields) are read as they are with Apex get.
+    // A name that is not a column throws SObjectException, so it becomes undefined, like a field that was not queried
+
+    private static Object aggregateValue(AggregateResult rec, String name, Boolean strictRead) {
+        try {
+            return fieldValue(null, name, rec.get(name));
+        } catch (SObjectException e) {
+            if (strictRead) {
+                throw FjsError.typeError('The aggregate result has no column "' + name + '" (strict record reads)');
+            }
+            return FjsValues.UNDEFINED;
+        }
+    }
+
     public static Boolean has(SObject rec, String name) {
+        if (rec instanceof AggregateResult) {
+            try {
+                rec.get(name);
+                return true;
+            } catch (SObjectException e) {
+                return false;
+            }
+        }
         TypeInfo ti = info(rec.getSObjectType());
         if (ti.fields.containsKey(name)) {
             return rec.isSet(name);
@@ -160,6 +186,10 @@ public with sharing class FjsRecords {
 
     /** What Object.keys and spread cover: fields that have been set, and parent relationships that have a value. */
     public static List<String> keys(SObject rec) {
+        if (rec instanceof AggregateResult) {
+            // In aggregate results, columns whose value is null are also in getPopulatedFieldsAsMap (every column in the SELECT is listed)
+            return new List<String>(rec.getPopulatedFieldsAsMap().keySet());
+        }
         TypeInfo ti = info(rec.getSObjectType());
         List<String> out = new List<String>();
         for (String f : ti.fieldOrder) {

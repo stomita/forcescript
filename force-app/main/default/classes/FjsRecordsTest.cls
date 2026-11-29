@@ -28,6 +28,24 @@ private class FjsRecordsTest {
     }
 
     @IsTest
+    static void readsAggregateResults() {
+        List<AggregateResult> rows = [
+            SELECT LastName n, COUNT(Id) c, MAX(Email) m, AccountId FROM Contact GROUP BY LastName, AccountId ORDER BY LastName
+        ];
+        List<Object> r = (List<Object>) run(
+            'return [rows.length, rows.map(x => [x.n, x.c, x.m, x.AccountId === acc, x.missing]), Object.keys(rows[0]), "c" in rows[0], "x" in rows[0], JSON.stringify({ ...rows[0], AccountId: 0 })]',
+            new Map<String, Object>{ 'rows' => rows, 'acc' => (String) queried().Id }
+        );
+        System.assertEquals(2, r[0]);
+        System.assertEquals(new List<Object>{ 'Jones', 1, null, true, null }, ((List<Object>) r[1])[0], 'An alias, a grouped field, a null column and a missing column');
+        System.assertEquals(new Set<String>{ 'n', 'c', 'm', 'AccountId' }, new Set<String>((List<String>) JSON.deserialize(JSON.serialize(r[2]), List<String>.class)), 'Columns whose value is null are included as columns of the aggregate result');
+        System.assertEquals(new List<Object>{ true, false }, new List<Object>{ r[3], r[4] });
+        System.assertEquals('{"n":"Jones","c":1,"m":null,"AccountId":0}', r[5]);
+        FjsRuntime strict = new FjsRuntime().strictRecordRead(true);
+        System.assertEquals('TypeError', errorKindOf(strict, 'return rows[0].missing', new Map<String, Object>{ 'rows' => rows }));
+    }
+
+    @IsTest
     static void readsFieldsAndRelationships() {
         Account acc = queried();
         List<Object> r = (List<Object>) run(
