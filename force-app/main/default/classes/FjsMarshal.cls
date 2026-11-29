@@ -150,6 +150,10 @@ public with sharing class FjsMarshal {
         return fromHostReturn(fn, ret);
     }
 
+    private static Integer dateKind(FjsKind kind) {
+        return kind == FjsKind.DATE_VALUE ? FjsDates.K_DATE : (kind == FjsKind.DATETIME_VALUE ? FjsDates.K_DATETIME : FjsDates.K_TIME);
+    }
+
     public static FjsException contractViolation(String message) {
         FjsException e = new FjsException(message);
         e.errorKind = 'HostContractViolation';
@@ -174,6 +178,11 @@ public with sharing class FjsMarshal {
             }
             when BOOL {
                 if (v instanceof Boolean) {
+                    return v;
+                }
+            }
+            when DATE_VALUE, DATETIME_VALUE, TIME_VALUE {
+                if (FjsDates.kind(v) == dateKind(kind)) {
                     return v;
                 }
             }
@@ -361,6 +370,11 @@ public with sharing class FjsMarshal {
             }
             when BOOL {
                 if (ret instanceof Boolean) {
+                    return ret;
+                }
+            }
+            when DATE_VALUE, DATETIME_VALUE, TIME_VALUE {
+                if (FjsDates.kind(ret) == dateKind(sig.returnKind)) {
                     return ret;
                 }
             }

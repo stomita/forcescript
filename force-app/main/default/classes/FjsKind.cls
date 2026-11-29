@@ -14,6 +14,9 @@ public enum FjsKind {
     SET_STRING,
     SET_ID,
     SET_DECIMAL,
+    DATE_VALUE,
+    DATETIME_VALUE,
+    TIME_VALUE,
     ANY_VALUE,
     LAMBDA,
     // No return value (the script gets undefined)

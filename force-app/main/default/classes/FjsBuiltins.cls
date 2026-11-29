@@ -117,6 +117,15 @@ public with sharing class FjsBuiltins {
             'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED,
             'Map' => ctorLike('Map', F_MAP), 'Set' => ctorLike('Set', F_SET)
         });
+        Fn dateFn = ctorLike('Date', FjsDates.F_DATE);
+        dateFn.statics = new Map<String, Object>{
+            'today' => fn('today', FjsDates.D_TODAY), 'parse' => fn('parse', FjsDates.D_PARSE), 'of' => fn('of', FjsDates.D_OF)
+        };
+        Fn datetimeFn = ctorLike('Datetime', FjsDates.F_DATETIME);
+        datetimeFn.statics = new Map<String, Object>{ 'now' => fn('now', FjsDates.DT_NOW), 'parse' => fn('parse', FjsDates.DT_PARSE) };
+        Fn timeFn = ctorLike('Time', FjsDates.F_TIME);
+        timeFn.statics = new Map<String, Object>{ 'parse' => fn('parse', FjsDates.T_PARSE), 'of' => fn('of', FjsDates.T_OF) };
+        globals.putAll(new Map<String, Object>{ 'Date' => dateFn, 'Datetime' => datetimeFn, 'Time' => timeFn });
         for (String errName : new List<String>{ 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError' }) {
             globals.put(errName, ctorLike(errName, F_ERROR));
         }
@@ -147,6 +156,15 @@ public with sharing class FjsBuiltins {
         if (ctor.id == F_ERROR) {
             return v instanceof FjsError && ((FjsError) v).isKindOf(n);
         }
+        if (ctor.id == FjsDates.F_DATE) {
+            return FjsDates.kind(v) == FjsDates.K_DATE;
+        }
+        if (ctor.id == FjsDates.F_DATETIME) {
+            return FjsDates.kind(v) == FjsDates.K_DATETIME;
+        }
+        if (ctor.id == FjsDates.F_TIME) {
+            return FjsDates.kind(v) == FjsDates.K_TIME;
+        }
 
         return false;
     }
@@ -164,6 +182,9 @@ public with sharing class FjsBuiltins {
         }
         if (callee instanceof Fn && (((Fn) callee).id == F_MAP || ((Fn) callee).id == F_SET)) {
             return FjsCollections.construct(((Fn) callee).id == F_MAP, args.isEmpty() ? FjsValues.UNDEFINED : args[0]);
+        }
+        if (callee instanceof Fn && FjsDates.isId(((Fn) callee).id)) {
+            throw FjsError.typeError('new ' + ((Fn) callee).name + '(...) is not supported. ' + FjsDates.hint(((Fn) callee).id));
         }
         if (callee instanceof Fn && ((Fn) callee).isConstructorLike) {
             throw FjsError.typeError('new ' + ((Fn) callee).name + '(...) is not supported');
@@ -271,6 +292,9 @@ public with sharing class FjsBuiltins {
         }
         if (id == F_MAP || id == F_SET) {
             throw FjsError.typeError(f.name + ' must be called with new');
+        }
+        if (FjsDates.isId(id)) {
+            return FjsDates.invoke(f, receiver, args);
         }
         if (id < 60) {
             return invokeString(f, requireString(receiver, f.name), args);

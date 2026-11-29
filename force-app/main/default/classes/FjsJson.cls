@@ -61,8 +61,8 @@ public with sharing class FjsJson {
             out.add(']');
         } else if (v instanceof Map<String, Object>) {
             writeObject((Map<String, Object>) v, out, indent, current, level);
-        } else if (v instanceof Date || v instanceof Datetime) {
-            out.add(JSON.serialize(v));
+        } else if (FjsDates.isDateValue(v)) {
+            out.add(JSON.serialize(FjsDates.toStr(v)));
         } else if (v instanceof FjsError) {
             writeObject(((FjsError) v).props, out, indent, current, level);
         } else {

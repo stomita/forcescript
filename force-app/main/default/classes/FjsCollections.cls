@@ -125,6 +125,9 @@ public with sharing class FjsCollections {
         if (key instanceof FjsValues.Undefined) {
             return 'u';
         }
+        if (FjsDates.isDateValue(key)) {
+            return FjsDates.key(key);
+        }
         return null;
     }
 

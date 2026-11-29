@@ -218,6 +218,17 @@ public with sharing class FjsRecords {
         }
     }
 
+    private static Object dateForField(Integer k, Object v, String where0, String expected) {
+        if (FjsDates.kind(v) == k) {
+            return v;
+        }
+        Object r = v instanceof String ? FjsDates.parse(k, (String) v) : null;
+        if (r == null) {
+            throw FjsError.typeError(where0 + ' must be ' + expected);
+        }
+        return r;
+    }
+
     private static Object convertForField(TypeInfo ti, String name, Object v) {
         Schema.DisplayType t = ti.fields.get(name);
         String where0 = ti.name + '.' + name;
@@ -247,30 +258,13 @@ public with sharing class FjsRecords {
                 return v;
             }
             when DATE {
-                if (v instanceof Date) {
-                    return v;
-                }
-                if (v instanceof String) {
-                    try {
-                        return Date.valueOf((String) v);
-                    } catch (Exception e) {
-                        throw FjsError.typeError(where0 + ' must be a date like "2026-12-01"');
-                    }
-                }
-                throw FjsError.typeError(where0 + ' must be a date');
+                return dateForField(FjsDates.K_DATE, v, where0, 'a Date or a string like "2026-12-01"');
             }
             when DATETIME {
-                if (v instanceof Datetime) {
-                    return v;
-                }
-                if (v instanceof String) {
-                    try {
-                        return (Datetime) JSON.deserialize('"' + (String) v + '"', Datetime.class);
-                    } catch (Exception e) {
-                        throw FjsError.typeError(where0 + ' must be an ISO 8601 datetime');
-                    }
-                }
-                throw FjsError.typeError(where0 + ' must be a datetime');
+                return dateForField(FjsDates.K_DATETIME, v, where0, 'a Datetime or a string like "2026-12-01T03:00:00Z"');
+            }
+            when TIME {
+                return dateForField(FjsDates.K_TIME, v, where0, 'a Time or a string like "09:00"');
             }
             when ID, REFERENCE {
                 if (!(v instanceof String)) {

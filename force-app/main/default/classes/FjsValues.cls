@@ -319,7 +319,10 @@ public with sharing class FjsValues {
             Decimal y = (Decimal) b;
             return x < y ? -1 : (x > y ? 1 : 0);
         }
-        throw FjsError.typeError('The operator "' + op + '" requires both sides to be numbers or both strings');
+        if (FjsDates.isDateValue(a) || FjsDates.isDateValue(b)) {
+            return FjsDates.compare(a, b, op);
+        }
+        throw FjsError.typeError('The operator "' + op + '" requires both sides to be numbers, both strings, or both dates of the same kind');
     }
 
     public static Boolean strictEquals(Object a, Object b) {
@@ -337,6 +340,9 @@ public with sharing class FjsValues {
         }
         if (a instanceof Boolean) {
             return b instanceof Boolean && (Boolean) a == (Boolean) b;
+        }
+        if (FjsDates.isDateValue(a)) {
+            return FjsDates.equals(a, b);
         }
         return a === b;
     }
@@ -380,6 +386,9 @@ public with sharing class FjsValues {
                 return '0';
             }
             return d.stripTrailingZeros().toPlainString();
+        }
+        if (FjsDates.isDateValue(v)) {
+            return FjsDates.toStr(v);
         }
         if (v instanceof List<Object>) {
             if (level > 100) {
@@ -466,6 +475,9 @@ public with sharing class FjsValues {
                 return ((FjsCollections.Base) obj).size;
             }
             return FjsCollections.method((FjsCollections.Base) obj, k);
+        }
+        if (FjsDates.isDateValue(obj)) {
+            return FjsDates.getProp(obj, toKey(key));
         }
         FjsHostAdapter a = adapterFor(obj);
         if (a != null) {
@@ -560,7 +572,7 @@ public with sharing class FjsValues {
             String k = toKey(key);
             return k.equals('name') || k.equals('message') || ((FjsError) obj).props.containsKey(k);
         }
-        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn || obj instanceof FjsHostConstructor || obj instanceof FjsCollections.Base) {
+        if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn || obj instanceof FjsHostConstructor || obj instanceof FjsCollections.Base || FjsDates.isDateValue(obj)) {
             return !(getProp(obj, key) instanceof Undefined);
         }
         FjsHostAdapter a = adapterFor(obj);
