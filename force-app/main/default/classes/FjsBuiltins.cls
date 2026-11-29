@@ -37,11 +37,11 @@ public with sharing class FjsBuiltins {
         A_INDEXOF = 7, A_MAP = 8, A_FILTER = 9, A_REDUCE = 10, A_FOREACH = 11, A_FIND = 12, A_FINDINDEX = 13,
         A_SOME = 14, A_EVERY = 15, A_FLATMAP = 16, A_SORT = 17;
     // String methods
-    private static final Integer S_UPPER = 31, S_LOWER = 32, S_TRIM = 33, S_STARTS = 34, S_ENDS = 35,
+    public static final Integer S_UPPER = 31, S_LOWER = 32, S_TRIM = 33, S_STARTS = 34, S_ENDS = 35,
         S_INCLUDES = 36, S_INDEXOF = 37, S_SLICE = 38, S_SUBSTRING = 39, S_SPLIT = 40, S_REPLACE = 41,
         S_REPLACEALL = 42, S_PADSTART = 43, S_PADEND = 44;
     // Other functions
-    private static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
+    public static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
         M_SQRT = 67, F_NUMBER = 70, F_STRING = 71, F_BOOLEAN = 72, N_ISNAN = 73, N_ISFINITE = 74,
         F_OBJECT = 80, O_KEYS = 81, O_VALUES = 82, O_ENTRIES = 83, O_ISFROZEN = 84,
         F_ARRAY = 90, AR_ISARRAY = 91, AR_FROM = 92, J_STRINGIFY = 100, J_PARSE = 101, F_ERROR = 110,

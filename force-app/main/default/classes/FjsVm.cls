@@ -86,7 +86,11 @@ public with sharing class FjsVm {
     private List<Frame> frames = new List<Frame>();
     private List<Handler> handlers = new List<Handler>();
     private Integer steps = 0;
-    private FjsHostAdapter lastAdapter;
+    // If the first registered adapter is the standard record adapter, record reads go straight to it (the precedence by registration order is unchanged)
+    private FjsSObjectAdapter recordAdapter;
+    // The number of elements advanced by dedicated iteration frames. Passed to FjsBudget in batches
+    private Integer iterWork = 0;
+    private static final Integer ITER_WORK_BATCH = 64;
     private Integer nextCheck = CHECK_INTERVAL;
     private Integer maxSteps;
     private Integer maxDepth;
@@ -97,6 +101,18 @@ public with sharing class FjsVm {
         this.builtins = FjsBuiltins.globals();
         this.maxSteps = maxSteps;
         this.maxDepth = maxDepth;
+        List<FjsHostAdapter> adapters = FjsValues.adapters;
+        if (!adapters.isEmpty() && adapters[0] instanceof FjsSObjectAdapter) {
+            recordAdapter = (FjsSObjectAdapter) adapters[0];
+        }
+    }
+
+    private void countIterWork() {
+        iterWork++;
+        if (iterWork >= ITER_WORK_BATCH) {
+            FjsBudget.step(iterWork);
+            iterWork = 0;
+        }
     }
 
     /** Runs the program to the end and returns the top-level result. */
@@ -281,7 +297,7 @@ public with sharing class FjsVm {
         }
         while (s.width < s.len) {
             if (s.i < s.mid && s.j < s.hi) {
-                FjsBudget.step(1);
+                countIterWork();
                 return enterCallback(s, items[s.i], items[s.j]);
             }
             while (s.i < s.mid) {
@@ -377,7 +393,7 @@ public with sharing class FjsVm {
         while (s.i < s.len) {
             Integer idx = s.i;
             s.i++;
-            FjsBudget.step(1);
+            countIterWork();
             if (idx >= s.items.size()) {
                 // The array shrank midway. find and findIndex read the missing positions as undefined; the others skip them
                 if (k == FjsBuiltins.A_MAP) {
@@ -405,21 +421,7 @@ public with sharing class FjsVm {
             fr.env = s.cb.env;
             fr.base = sp;
             fr.handlerBase = handlers.size();
-            Object[] lv = fr.locals;
-            Integer pcount = s.cb.fn.paramCount;
-            if (k == FjsBuiltins.A_REDUCE) {
-                if (pcount > 0) { lv[0] = s.acc; }
-                if (pcount > 1) { lv[1] = s.cur; }
-                if (pcount > 2) { lv[2] = idx; }
-                if (pcount > 3) { lv[3] = s.items; }
-            } else {
-                if (pcount > 0) { lv[0] = s.cur; }
-                if (pcount > 1) { lv[1] = idx; }
-                if (pcount > 2) { lv[2] = s.items; }
-            }
-            for (Integer pi = 4; pi < pcount; pi++) {
-                lv[pi] = FjsValues.UNDEFINED;
-            }
+            setCallbackArgs(s, fr.locals, idx);
             frames.add(fr);
             return fr;
         }
@@ -438,6 +440,27 @@ public with sharing class FjsVm {
             done = FjsValues.UNDEFINED;
         }
         return finishIteration(itf, done);
+    }
+
+    /** Puts the arguments for the next element into the reused callback frame (parameters that are not passed are reset to undefined). */
+    private static void setCallbackArgs(IterState s, Object[] lv, Integer idx) {
+        Integer pcount = s.cb.fn.paramCount;
+        Integer argc;
+        if (s.kind == FjsBuiltins.A_REDUCE) {
+            if (pcount > 0) { lv[0] = s.acc; }
+            if (pcount > 1) { lv[1] = s.cur; }
+            if (pcount > 2) { lv[2] = idx; }
+            if (pcount > 3) { lv[3] = s.items; }
+            argc = 4;
+        } else {
+            if (pcount > 0) { lv[0] = s.cur; }
+            if (pcount > 1) { lv[1] = idx; }
+            if (pcount > 2) { lv[2] = s.items; }
+            argc = 3;
+        }
+        for (Integer pi = argc; pi < pcount; pi++) {
+            lv[pi] = FjsValues.UNDEFINED;
+        }
     }
 
     private Frame finishIteration(Frame itf, Object value) {
@@ -553,16 +576,12 @@ public with sharing class FjsVm {
                                 stack[sp - 1] = key.equals('length') ? (Object) ((String) o).length() : FjsBuiltins.stringMethod(key);
                             } else if (o instanceof FjsCollections.Base) {
                                 stack[sp - 1] = key.equals('size') ? (Object) ((FjsCollections.Base) o).size : FjsCollections.method((FjsCollections.Base) o, key);
-                            } else if (lastAdapter != null && lastAdapter.handles(o)) {
-                                // Tries the most recently used host object adapter first (reading a list of records uses the same adapter repeatedly)
-                                stack[sp - 1] = lastAdapter.get(o, key);
+                            } else if (recordAdapter != null && o instanceof SObject && !(o instanceof List<Object>)) {
+                                // Records match none of the builtin values and are handled by the first registered adapter, so the result is the same as the generic path
+                                stack[sp - 1] = FjsRecords.get((SObject) o, key, recordAdapter.strictRead);
+                            } else if (o instanceof Date) {
+                                stack[sp - 1] = FjsDates.getProp(o, key);
                             } else {
-                                if (!(o instanceof List<Object>) && !(o instanceof String) && !FjsDates.isDateValue(o)) {
-                                    FjsHostAdapter ad = FjsValues.adapterFor(o);
-                                    if (ad != null) {
-                                        lastAdapter = ad;
-                                    }
-                                }
                                 stack[sp - 1] = FjsValues.getProp(o, key);
                             }
                         }
@@ -580,7 +599,51 @@ public with sharing class FjsVm {
                             sp++;
                         }
                         when 68, 69 {
-                            Object result = op == 68 ? pop() : FjsValues.UNDEFINED;
+                            Object result;
+                            if (op == 68) {
+                                sp--;
+                                result = stack[sp];
+                            } else {
+                                result = FjsValues.UNDEFINED;
+                            }
+                            Integer fsz = frames.size();
+                            IterState its = fsz - 2 >= stopDepth ? frames[fsz - 2].iter : null;
+                            if (its != null && its.cbFrame === f && its.kind != FjsBuiltins.A_SORT && its.kind <= FjsBuiltins.A_FOREACH) {
+                                // Returned from a map, filter, reduce or forEach callback. Applies the result and, if there is a next element,
+                                // reruns from the start with the frame still pushed and the arguments replaced (skipping the frame push, pop and reload)
+                                Integer ik = its.kind;
+                                if (ik == FjsBuiltins.A_MAP) {
+                                    its.out.add(result);
+                                } else if (ik == FjsBuiltins.A_FILTER) {
+                                    if (result instanceof Boolean ? (Boolean) result : FjsValues.toBoolean(result)) {
+                                        its.out.add(its.cur);
+                                    }
+                                } else if (ik == FjsBuiltins.A_REDUCE) {
+                                    its.acc = result;
+                                }
+                                Integer idx = its.i;
+                                sp = f.base;
+                                while (handlers.size() > f.handlerBase) {
+                                    handlers.remove(handlers.size() - 1);
+                                }
+                                if (idx < its.len && idx < its.items.size()) {
+                                    its.i++;
+                                    countIterWork();
+                                    its.cur = its.items[idx];
+                                    f.env = its.cb.env;
+                                    setCallbackArgs(its, locals, idx);
+                                    pc = 0;
+                                    continue;
+                                }
+                                // Finished (or the array shrank midway). The result has been applied, so the rest is left to the normal path
+                                frames.remove(fsz - 1);
+                                f = advanceIteration(frames[fsz - 2], null, false);
+                                code = f.fn.code;
+                                consts = f.fn.consts;
+                                locals = f.locals;
+                                pc = f.pc;
+                                continue;
+                            }
                             Frame done = frames.remove(frames.size() - 1);
                             sp = done.base;
                             while (handlers.size() > done.handlerBase) {
@@ -605,6 +668,49 @@ public with sharing class FjsVm {
                             }
                         }
                         when 61, 62, 63, 64 {
+                            if (op == 62) {
+                                // Frequently used builtin methods with a fixed argument count take their arguments directly from the stack, without building an argument list
+                                Integer argc = code[pc];
+                                Object callee = stack[sp - 1 - argc];
+                                if (callee instanceof FjsBuiltins.Fn) {
+                                    Integer fid = ((FjsBuiltins.Fn) callee).id;
+                                    Object recv = stack[sp - 2 - argc];
+                                    Boolean hit = true;
+                                    Object res;
+                                    if (fid == FjsCollections.C_GET && argc == 1 && recv instanceof FjsCollections.Base) {
+                                        res = ((FjsCollections.Base) recv).getValue(stack[sp - 1]);
+                                    } else if (fid == FjsCollections.C_SET && argc == 2 && recv instanceof FjsCollections.Base) {
+                                        ((FjsCollections.Base) recv).put(stack[sp - 2], stack[sp - 1]);
+                                        res = recv;
+                                    } else if (fid == FjsBuiltins.S_SLICE && argc == 2 && recv instanceof String && stack[sp - 2] instanceof Integer && stack[sp - 1] instanceof Integer) {
+                                        String str = (String) recv;
+                                        Integer len = str.length();
+                                        Integer st = (Integer) stack[sp - 2];
+                                        Integer en = (Integer) stack[sp - 1];
+                                        st = st < 0 ? Math.max(len + st, 0) : Math.min(st, len);
+                                        en = en < 0 ? Math.max(len + en, 0) : Math.min(en, len);
+                                        res = st < en ? str.substring(st, en) : '';
+                                    } else {
+                                        hit = false;
+                                        res = null;
+                                    }
+                                    if (hit) {
+                                        sp -= argc + 2;
+                                        stack[sp] = res;
+                                        sp++;
+                                        pc++;
+                                        continue;
+                                    }
+                                }
+                            } else if (op == 61 && code[pc] == 1) {
+                                Object callee = stack[sp - 2];
+                                if (callee instanceof FjsBuiltins.Fn && ((FjsBuiltins.Fn) callee).id == FjsBuiltins.F_STRING) {
+                                    sp--;
+                                    stack[sp - 1] = FjsValues.toStr(stack[sp]);
+                                    pc++;
+                                    continue;
+                                }
+                            }
                             List<Object> args;
                             if (op == 61 || op == 62) {
                                 args = popArgs(code[pc++]);
@@ -762,6 +868,11 @@ public with sharing class FjsVm {
                                 Integer x = (Integer) a;
                                 Integer y = (Integer) b;
                                 c = x < y ? -1 : (x > y ? 1 : 0);
+                            } else if (a instanceof Date && b instanceof Date) {
+                                // In Apex a Date is also instanceof Datetime, but a Datetime is not instanceof Date
+                                Date x = (Date) a;
+                                Date y = (Date) b;
+                                c = x < y ? -1 : (x > y ? 1 : 0);
                             } else {
                                 String o = op == 30 ? '<' : (op == 31 ? '>' : (op == 32 ? '<=' : '>='));
                                 c = FjsValues.compare(a, b, o);
@@ -783,8 +894,13 @@ public with sharing class FjsVm {
                         when 46, 47, 48 {
                             Integer t = code[pc++];
                             Object v = stack[sp - 1];
-                            Boolean jump = op == 46 ? !FjsValues.toBoolean(v)
-                                : (op == 47 ? FjsValues.toBoolean(v) : !FjsValues.isNullish(v));
+                            Boolean jump;
+                            if (op == 48) {
+                                jump = !FjsValues.isNullish(v);
+                            } else {
+                                Boolean truthy = v instanceof Boolean ? (Boolean) v : FjsValues.toBoolean(v);
+                                jump = op == 46 ? !truthy : truthy;
+                            }
                             if (jump) {
                                 pc = t;
                             } else {

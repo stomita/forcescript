@@ -57,8 +57,11 @@ public with sharing class FjsRecords {
             try {
                 Object v = rec.get(name);
                 if (v != null) {
-                    if (v instanceof String || v instanceof Integer) {
+                    if (v instanceof String || v instanceof Integer || v instanceof Boolean || v instanceof Date) {
                         return v;
+                    }
+                    if (v instanceof Decimal) {
+                        return FjsValues.num((Decimal) v);
                     }
                     return fieldValue(null, name, v);
                 }

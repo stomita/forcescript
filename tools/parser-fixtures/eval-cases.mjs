@@ -142,6 +142,19 @@ export const evalCases = [
   p('try {\n  [2, 1].sort(() => { throw new Error("cmp") })\n} catch (e) {\n  return e.message\n}'),
   p('const groups = [[3, 1], [2, 2, 1]]\nreturn groups.map(g => g.sort((a, b) => a - b)).sort((a, b) => a.length - b.length || a[0] - b[0])'),
   p('const a = [0.5, -1.5, 2.25, -0.75]\nreturn a.sort((x, y) => x - y)'),
+  // The path that moves to the next element with the callback frame still pushed (map, filter, reduce, forEach)
+  p('return [1, 2, 3].map((x, i, arr, extra) => { const before = extra; extra = x * 10; return [before, extra, i, arr.length] })'),
+  p('return [1, 2, 3].reduce((acc, x, i, arr, extra) => { const seen = extra; extra = 1; return acc + (seen === undefined ? x : 100) }, 0)'),
+  p('const a = [1, 2, 3, 4, 5]\nconst seen = []\na.forEach((x) => { seen.push(x); if (x === 2) a.length = 3 })\nreturn [seen, a.map(x => { if (x === 1) a.pop(); return x * 2 }), a]'),
+  p('return [[1, 2], [3, 4, 5]].map(row => row.filter(x => x % 2 === 1).map(x => [1, 2].reduce((s, y) => s + x * y, 0)))'),
+  p('const out = []\ntry {\n  [1, 2, 3].map(x => { if (x === 2) throw new Error("at " + x); out.push(x); return x })\n} catch (e) {\n  out.push(e.message)\n}\nreturn [out, [4, 5].map(x => x + 1)]'),
+  p('const r = [3, 0, "", null, "a", 1].filter(x => x)\nconst fs = [1, 2, 3].map(x => () => x * 2)\nreturn [r, fs.map(f => f())]'),
+  p('const r = [1, 2, 3].map(x => { for (const y of [x]) { if (y === 2) return "two" } return x })\nreturn r'),
+  // Fast paths for builtin methods with a fixed argument count (Map get and set, string slice, String)
+  p('const m = new Map()\nconst k = {}\nm.set(k, 1).set("1", 2).set(1, 3).set(NaN, 4)\nreturn [m.get(k), m.get({}), m.get("1"), m.get(1), m.get(NaN), m.get("x"), m.size, m.get()]'),
+  p('const s = "abcdefg"\nreturn [s.slice(0, 7), s.slice(-3, -1), s.slice(5, 2), s.slice(2, 100), s.slice(-100, 2), s.slice(1.5, 3), s.slice(2), "".slice(0, 1)]'),
+  p('return [String(1), String(null), String(undefined), String([1, [2, 3]]), String({}), String(true), String(), String(1, 2)]'),
+  p('const date = { a: 1 }\nreturn [date.a < 2 && "lt", 0 && "x", "" || "fallback", null ?? "n"]'),
 
   // Host inputs
   p('return rows.filter(r => r.amount > threshold).map(r => r.name)', {
