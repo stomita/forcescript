@@ -93,6 +93,8 @@ public with sharing class FjsProgram {
     public static final Integer LIST_REST = 80; // index
     // Destructuring: pops a list of keys and the object under it, and pushes a plain object with the other properties
     public static final Integer OBJ_REST = 81;
+    // delete obj[key]: pops the key and the object, and pushes true
+    public static final Integer DELETE_PROP = 82;
 
     public class FnProto {
         public List<Integer> code = new List<Integer>();

@@ -1010,6 +1010,17 @@ public with sharing class FjsCompiler {
     private void compileUnary(Map<String, Object> e) {
         String op = (String) e.get('operator');
         Map<String, Object> arg = (Map<String, Object>) e.get('argument');
+        if (op.equals('delete')) {
+            compileExpr((Map<String, Object>) arg.get('object'));
+            if (arg.get('computed') == true) {
+                compileExpr((Map<String, Object>) arg.get('property'));
+            } else {
+                emit(FjsProgram.PUSH_CONST, constant(propName(arg)));
+            }
+            at(e);
+            emit(FjsProgram.DELETE_PROP);
+            return;
+        }
         if (op.equals('typeof') && typeOf(arg).equals('Identifier') && bindingOf(arg) == null) {
             emit(FjsProgram.TYPEOF_GLOBAL, constant(arg.get('name')));
             return;

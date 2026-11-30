@@ -492,6 +492,57 @@
  },
  {
   "mode": "program",
+  "src": "const o = { a: 1, b: 2, c: 3 }\nconst k = \"c\"\nconst r = [delete o.a, delete o[k], delete o.missing]\nreturn [r, o, Object.keys(o)]",
+  "inputs": {},
+  "result": [
+   [
+    true,
+    true,
+    true
+   ],
+   {
+    "b": 2
+   },
+   [
+    "b"
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [1, 2, 3]\ndelete a[1]\ndelete a[9]\nreturn [a.length, a[1] === undefined, JSON.stringify(a)]",
+  "inputs": {},
+  "result": [
+   3,
+   true,
+   "[1,null,3]"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const s = \"abc\"\ndelete s.length",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const o = null\ndelete o.a",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const m = new Map()\ndelete m.size",
+  "inputs": {},
+  "error": "TypeError",
+  "override": true
+ },
+ {
+  "mode": "program",
   "src": "return [(1.25).toFixed(1), (2.5).toFixed(0), (-2.5).toFixed(0), (1234.5678).toFixed(2), (0.000001).toFixed(3), (-0.001).toFixed(2), (5).toFixed(), (1e3).toFixed(2), Infinity.toFixed(2)]",
   "inputs": {},
   "result": [

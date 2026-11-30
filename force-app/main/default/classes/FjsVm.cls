@@ -1190,6 +1190,12 @@ public with sharing class FjsVm {
                             FjsBudget.step(rest.size());
                             stack[sp - 1] = rest;
                         }
+                        when 82 {
+                            Object key = pop();
+                            Object obj = pop();
+                            FjsValues.deleteProp(obj, key);
+                            push(true);
+                        }
                         when 81 {
                             List<Object> taken = (List<Object>) pop();
                             Object src = pop();

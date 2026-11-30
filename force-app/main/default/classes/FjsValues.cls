@@ -493,6 +493,36 @@ public with sharing class FjsValues {
         return UNDEFINED;
     }
 
+    /**
+     * delete obj[key]. Removes a property of a plain object. For an array index, the element becomes undefined
+     * (ForceScript arrays have no holes, so the length stays and `i in arr` stays true). Records, other host
+     * objects and the other values cannot be changed, so deleting from them is a TypeError.
+     */
+    public static void deleteProp(Object obj, Object key) {
+        if (obj instanceof List<SObject>) {
+            throw FjsError.typeError('Arrays of child relationships cannot be modified');
+        }
+        if (obj instanceof Map<String, Object>) {
+            ((Map<String, Object>) obj).remove(toKey(key));
+            return;
+        }
+        if (obj instanceof List<Object>) {
+            List<Object> items = (List<Object>) obj;
+            Integer idx = toIndex(key);
+            if (idx != null) {
+                if (idx < items.size()) {
+                    items[idx] = UNDEFINED;
+                }
+                return;
+            }
+            if (toKey(key).equals('length')) {
+                throw FjsError.typeError('Cannot delete property "length" of an array');
+            }
+            return;
+        }
+        throw FjsError.typeError('Cannot delete property "' + toKey(key) + '" of ' + (isNullish(obj) ? toStr(obj) : typeOf(obj)));
+    }
+
     public static Object setProp(Object obj, Object key, Object value) {
         if (obj instanceof List<SObject>) {
             throw FjsError.typeError('Arrays of child relationships cannot be modified');

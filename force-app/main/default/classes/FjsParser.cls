@@ -1125,7 +1125,19 @@ public with sharing class FjsParser {
                 return parseUnaryOperator(t);
             }
             if (t.text.equals('delete')) {
-                throw fail('delete is not supported');
+                Map<String, Object> d = parseUnaryOperator(t);
+                Map<String, Object> target = (Map<String, Object>) d.get('argument');
+                String k = typeOf(target);
+                if (k.equals('Identifier')) {
+                    throw failAt('A variable cannot be deleted (delete works on a property: obj.key or obj[key])', t.startPos);
+                }
+                if (k.equals('ChainExpression')) {
+                    throw failAt('delete of an optional chain (?.) is not supported', t.startPos);
+                }
+                if (!k.equals('MemberExpression')) {
+                    throw failAt('delete works only on a property (obj.key or obj[key])', t.startPos);
+                }
+                return d;
             }
             if (t.text.equals('void')) {
                 throw fail('void is not supported');
