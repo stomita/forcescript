@@ -56,6 +56,8 @@ export const evalCases = [
   p('return 1 ? "a" : "b"'),
   p('if (0) return "a"\nelse if ("") return "b"\nelse return "c"'),
   p('let r = 0\nfor (;;) { r++; if (r === 3) break }\nreturn r'),
+  p('let i = 10, n = 0\ndo { n++ } while (i < 5)\nlet out = []\ndo { i--; if (i % 2) continue; out.push(i); if (i < 4) break } while (i > 0)\nreturn [n, out, i]'),
+  p('const fs = []\nlet k = 0\ndo { const v = k; fs.push(() => v) } while (++k < 3)\nreturn fs.map(f => f())'),
   p('return [twice(3), fact(5)]\nfunction twice(x) { return x * 2 }\nfunction fact(n) { return n <= 1 ? 1 : n * fact(n - 1) }'),
   p('const g = function (a, b = 2) { return a + b }\nconst h = function self(n) { return n > 0 ? self(n - 1) + 1 : 0 }\nreturn [g(1), h(3), typeof self, [1, 2].map(function (x) { return x * 10 })]'),
   p('const o = { total(xs) { return xs.reduce((s, x) => s + x, 0) }, label(n = "x") { return "v:" + n } }\nreturn [o.total([1, 2, 3]), o.label(), o.label("y"), typeof o.total]'),

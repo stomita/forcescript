@@ -4907,8 +4907,136 @@
  {
   "mode": "program",
   "src": "do {} while (a)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "DoWhileStatement",
+    "body": {
+     "type": "BlockStatement",
+     "body": []
+    },
+    "test": {
+     "type": "Identifier",
+     "name": "a"
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "do x++; while (x < 3) y = 1",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "DoWhileStatement",
+    "body": {
+     "type": "ExpressionStatement",
+     "expression": {
+      "type": "UpdateExpression",
+      "operator": "++",
+      "prefix": false,
+      "argument": {
+       "type": "Identifier",
+       "name": "x"
+      }
+     }
+    },
+    "test": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "operator": "<",
+     "right": {
+      "type": "Literal",
+      "value": 3
+     }
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "=",
+     "left": {
+      "type": "Identifier",
+      "name": "y"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "do { if (a) continue; if (b) break } while (c);\nz = 1",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "DoWhileStatement",
+    "body": {
+     "type": "BlockStatement",
+     "body": [
+      {
+       "type": "IfStatement",
+       "test": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "consequent": {
+        "type": "ContinueStatement",
+        "label": null
+       },
+       "alternate": null
+      },
+      {
+       "type": "IfStatement",
+       "test": {
+        "type": "Identifier",
+        "name": "b"
+       },
+       "consequent": {
+        "type": "BreakStatement",
+        "label": null
+       },
+       "alternate": null
+      }
+     ]
+    },
+    "test": {
+     "type": "Identifier",
+     "name": "c"
+    }
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "=",
+     "left": {
+      "type": "Identifier",
+      "name": "z"
+     },
+     "right": {
+      "type": "Literal",
+      "value": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "do let x = 1; while (a)",
   "error": true,
-  "reject": true,
+  "reject": false,
   "ast": null
  },
  {

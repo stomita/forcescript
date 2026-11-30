@@ -32,7 +32,6 @@ public with sharing class FjsParser {
     private static final Map<String, String> UNSUPPORTED_STATEMENTS = new Map<String, String>{
         'var' => 'var is not supported (use let or const)',
         'class' => 'class is not supported',
-        'do' => 'do...while is not supported (use while)',
         'with' => 'with is not supported',
         'debugger' => 'debugger is not supported',
         'import' => 'import is not supported',
@@ -255,6 +254,9 @@ public with sharing class FjsParser {
             if (w.equals('while')) {
                 return parseWhile();
             }
+            if (w.equals('do')) {
+                return parseDoWhile();
+            }
             if (w.equals('for')) {
                 return parseFor();
             }
@@ -433,6 +435,21 @@ public with sharing class FjsParser {
         popScope();
         expectP('}');
         st.put('cases', cases);
+        return finish(st);
+    }
+
+    private Map<String, Object> parseDoWhile() {
+        Map<String, Object> st = node('DoWhileStatement', advance().startPos);
+        st.put('body', parseLoopBody());
+        if (!isName('while')) {
+            throw fail('Expected "while"');
+        }
+        advance();
+        st.put('test', parseParenExpression());
+        // As in ECMAScript, the semicolon after do...while can be omitted even on the same line
+        if (isP(';')) {
+            advance();
+        }
         return finish(st);
     }
 

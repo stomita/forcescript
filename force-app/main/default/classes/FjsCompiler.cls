@@ -360,6 +360,18 @@ public with sharing class FjsCompiler {
             ctxs.remove(ctxs.size() - 1);
             emitJump(FjsProgram.JUMP, top);
             place(endL);
+        } else if (t.equals('DoWhileStatement')) {
+            Label top = new Label();
+            Label testL = new Label();
+            Label endL = new Label();
+            place(top);
+            pushLoop(endL, testL);
+            compileStatement((Map<String, Object>) st.get('body'));
+            ctxs.remove(ctxs.size() - 1);
+            place(testL);
+            compileExpr((Map<String, Object>) st.get('test'));
+            emitJump(FjsProgram.JUMP_IF_TRUE, top);
+            place(endL);
         } else if (t.equals('ForStatement')) {
             compileFor(st);
         } else if (t.equals('ForOfStatement')) {

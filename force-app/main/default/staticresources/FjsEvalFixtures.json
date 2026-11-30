@@ -492,6 +492,33 @@
  },
  {
   "mode": "program",
+  "src": "let i = 10, n = 0\ndo { n++ } while (i < 5)\nlet out = []\ndo { i--; if (i % 2) continue; out.push(i); if (i < 4) break } while (i > 0)\nreturn [n, out, i]",
+  "inputs": {},
+  "result": [
+   1,
+   [
+    8,
+    6,
+    4,
+    2
+   ],
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const fs = []\nlet k = 0\ndo { const v = k; fs.push(() => v) } while (++k < 3)\nreturn fs.map(f => f())",
+  "inputs": {},
+  "result": [
+   0,
+   1,
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "return [twice(3), fact(5)]\nfunction twice(x) { return x * 2 }\nfunction fact(n) { return n <= 1 ? 1 : n * fact(n - 1) }",
   "inputs": {},
   "result": [

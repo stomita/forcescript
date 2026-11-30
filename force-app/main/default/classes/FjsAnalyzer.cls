@@ -258,6 +258,9 @@ public with sharing class FjsAnalyzer {
         } else if (t.equals('WhileStatement')) {
             visitExpr((Map<String, Object>) st.get('test'));
             visitStatement((Map<String, Object>) st.get('body'));
+        } else if (t.equals('DoWhileStatement')) {
+            visitStatement((Map<String, Object>) st.get('body'));
+            visitExpr((Map<String, Object>) st.get('test'));
         } else if (t.equals('ForStatement')) {
             pushScope(st, false, current.fn);
             Map<String, Object> init = (Map<String, Object>) st.get('init');
