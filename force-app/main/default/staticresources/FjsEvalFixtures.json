@@ -492,6 +492,203 @@
  },
  {
   "mode": "program",
+  "src": "const { a, b: { c = 5 }, d = a + 1, ...rest } = { a: 1, b: {}, x: 9, y: 8 }\nreturn [a, c, d, rest]",
+  "inputs": {},
+  "result": [
+   1,
+   5,
+   2,
+   {
+    "x": 9,
+    "y": 8
+   }
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const [x, , y = 3, ...more] = [1, 2, undefined, 4, 5]\nreturn [x, y, more]",
+  "inputs": {},
+  "result": [
+   1,
+   3,
+   [
+    4,
+    5
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const [a, b] = \"hé\"\nconst [m, n] = new Set([1, 2])\nconst [[k, v]] = new Map([[\"key\", 7]])\nreturn [a, b, m, n, k, v]",
+  "inputs": {},
+  "result": [
+   "h",
+   "é",
+   1,
+   2,
+   "key",
+   7
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const key = \"z\"\nconst { [key]: z, [\"w\" + 1]: w, ...others } = { z: 1, w1: 2, q: 3 }\nreturn [z, w, others]",
+  "inputs": {},
+  "result": [
+   1,
+   2,
+   {
+    "q": 3
+   }
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const { length, 0: first } = \"abc\"\nreturn [length, first]",
+  "inputs": {},
+  "result": [
+   3,
+   "a"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const f = ({ a, b = 2 }, [c, ...d], e = a + c, ...args) => [a, b, c, d, e, args]\nreturn [f({ a: 1 }, [3, 4, 5]), f({ a: 1, b: null }, [3], 10, \"x\", \"y\")]",
+  "inputs": {},
+  "result": [
+   [
+    1,
+    2,
+    3,
+    [
+     4,
+     5
+    ],
+    4,
+    []
+   ],
+   [
+    1,
+    null,
+    3,
+    [],
+    10,
+    [
+     "x",
+     "y"
+    ]
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const sum = (...xs) => xs.reduce((s, x) => s + x, 0)\nreturn [sum(), sum(1, 2, 3), [[1, 2], [3, 4]].map(([a, b]) => a * b), [1, 2, 3].map((...a) => a.length)]",
+  "inputs": {},
+  "result": [
+   0,
+   6,
+   [
+    2,
+    12
+   ],
+   [
+    3,
+    3,
+    3
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nfor (const { n, tags: [t = \"none\"] = [] } of [{ n: 1, tags: [\"a\"] }, { n: 2 }]) out.push(n + t)\nreturn out",
+  "inputs": {},
+  "result": [
+   "1a",
+   "2none"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "try { throw new TypeError(\"bad\") } catch ({ name, message }) { return [name, message] }",
+  "inputs": {},
+  "result": [
+   "TypeError",
+   "bad"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const fs = []\nfor (const [i] of [[1], [2]]) fs.push(() => i)\nconst g = ({ v }) => () => v\nreturn [fs.map(f => f()), g({ v: 4 })()]",
+  "inputs": {},
+  "result": [
+   [
+    1,
+    2
+   ],
+   4
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const { a } = null",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const [a] = undefined",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const [a] = 1",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const { a = b, b = 1 } = {}",
+  "inputs": {},
+  "error": "ReferenceError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let calls = 0\nconst d = () => { calls++; return 9 }\nconst { a = d(), b = d() } = { a: 1 }\nreturn [a, b, calls]",
+  "inputs": {},
+  "result": [
+   1,
+   9,
+   1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const { f = () => 1 } = {}\nconst [g = x => x] = []\nreturn [f(), g(2)]",
+  "inputs": {},
+  "result": [
+   1,
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "const f = x => { switch (x) { case 1: return \"one\"; case \"1\": return \"string one\"; case null: return \"null\"; default: return \"other\" } }\nreturn [f(1), f(\"1\"), f(null), f(undefined), f(2)]",
   "inputs": {},
   "result": [

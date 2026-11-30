@@ -105,6 +105,7 @@ public with sharing class FjsCompiler {
         FjsAnalyzer.Scope scope = (FjsAnalyzer.Scope) node.get('__scope');
         proto.numSlots = info.slots;
         proto.paramCount = info.params.size();
+        proto.restSlot = info.rest == null ? -1 : info.rest.slot;
         proto.name = info.name;
         Ctx boundary = new Ctx();
         boundary.kind = 'fn';
@@ -112,11 +113,20 @@ public with sharing class FjsCompiler {
         Integer depth = ctxs.size();
         at(node);
         enterScope(scope);
-        for (FjsAnalyzer.Binding p : info.params) {
+        List<FjsAnalyzer.Binding> slots = new List<FjsAnalyzer.Binding>(info.params);
+        if (info.rest != null) {
+            slots.add(info.rest);
+        }
+        for (FjsAnalyzer.Binding p : slots) {
             if (p.captured) {
                 emit(FjsProgram.LOAD_LOCAL, p.slot);
                 emit(FjsProgram.STORE_ENV, 0, p.envIndex);
             }
+        }
+        // Parameters written as patterns or with default values
+        for (FjsAnalyzer.ParamPattern pp : info.patterns) {
+            emit(FjsProgram.LOAD_LOCAL, pp.slot.slot);
+            bindPattern(pp.pattern);
         }
         String t = (String) node.get('type');
         if (t.equals('Program')) {
@@ -443,7 +453,7 @@ public with sharing class FjsCompiler {
             } else {
                 emit(FjsProgram.UNDEF);
             }
-            initBinding(bindingOf((Map<String, Object>) d.get('id')));
+            bindPattern((Map<String, Object>) d.get('id'));
         }
     }
 
@@ -510,19 +520,7 @@ public with sharing class FjsCompiler {
         enterScope(scope);
         if ('VariableDeclaration'.equals(left.get('type'))) {
             Map<String, Object> decl = (Map<String, Object>) ((List<Object>) left.get('declarations'))[0];
-            Map<String, Object> id = (Map<String, Object>) decl.get('id');
-            if ('ArrayPattern'.equals(id.get('type'))) {
-                List<Object> elements = (List<Object>) id.get('elements');
-                for (Integer i = 0; i < elements.size(); i++) {
-                    emit(FjsProgram.DUP);
-                    emit(FjsProgram.PUSH_CONST, constant(i));
-                    emit(FjsProgram.GET_PROP);
-                    initBinding(bindingOf((Map<String, Object>) elements[i]));
-                }
-                emit(FjsProgram.POP);
-            } else {
-                initBinding(bindingOf(id));
-            }
+            bindPattern((Map<String, Object>) decl.get('id'));
         } else {
             storeTo(left);
         }
@@ -534,6 +532,101 @@ public with sharing class FjsCompiler {
         // break arrives here after removing the iteration state. When the loop runs to the end, ITER_NEXT removes it and jumps to endL
         place(breakL);
         place(endL);
+    }
+
+    // ---- Destructuring ----
+
+    /**
+     * Pops the value on top of the stack and binds it to a declaration target: a name, or an array or object
+     * pattern with default values, holes and rest elements, nested in any way.
+     */
+    private void bindPattern(Map<String, Object> target) {
+        String t = (String) target.get('type');
+        if (t.equals('Identifier')) {
+            initBinding(bindingOf(target));
+            return;
+        }
+        if (t.equals('AssignmentPattern')) {
+            // The default value is used only when the value is undefined
+            Label keep = new Label();
+            emit(FjsProgram.DUP);
+            emit(FjsProgram.UNDEF);
+            emit(FjsProgram.SEQ);
+            emitJump(FjsProgram.JUMP_IF_FALSE, keep);
+            emit(FjsProgram.POP);
+            compileExpr((Map<String, Object>) target.get('right'));
+            place(keep);
+            bindPattern((Map<String, Object>) target.get('left'));
+            return;
+        }
+        at(target);
+        if (t.equals('ArrayPattern')) {
+            emit(FjsProgram.ITER_TO_LIST);
+            List<Object> elements = (List<Object>) target.get('elements');
+            for (Integer i = 0; i < elements.size(); i++) {
+                Map<String, Object> el = (Map<String, Object>) elements[i];
+                if (el == null) {
+                    continue;
+                }
+                emit(FjsProgram.DUP);
+                if ('RestElement'.equals(el.get('type'))) {
+                    emit(FjsProgram.LIST_REST, i);
+                    bindPattern((Map<String, Object>) el.get('argument'));
+                } else {
+                    emit(FjsProgram.PUSH_CONST, constant(i));
+                    emit(FjsProgram.GET_PROP);
+                    bindPattern(el);
+                }
+            }
+            emit(FjsProgram.POP);
+            return;
+        }
+        // ObjectPattern
+        emit(FjsProgram.DESTRUCTURE_CHECK);
+        List<Object> props = (List<Object>) target.get('properties');
+        // Keys already taken, for a rest element: constant keys, and temporary slots holding computed keys
+        List<Object> takenKeys = new List<Object>();
+        for (Object o : props) {
+            Map<String, Object> prop = (Map<String, Object>) o;
+            if ('RestElement'.equals(prop.get('type'))) {
+                emit(FjsProgram.DUP);
+                emit(FjsProgram.NEW_ARRAY);
+                for (Object k : takenKeys) {
+                    if (k instanceof Integer) {
+                        emit(FjsProgram.LOAD_LOCAL, (Integer) k);
+                    } else {
+                        emit(FjsProgram.PUSH_CONST, constant(k));
+                    }
+                    emit(FjsProgram.ARRAY_PUSH);
+                }
+                emit(FjsProgram.OBJ_REST);
+                bindPattern((Map<String, Object>) prop.get('argument'));
+                continue;
+            }
+            emit(FjsProgram.DUP);
+            if (prop.get('computed') == true) {
+                compileExpr((Map<String, Object>) prop.get('key'));
+                Integer temp = allocTemp();
+                emit(FjsProgram.DUP);
+                emit(FjsProgram.STORE_LOCAL, temp);
+                takenKeys.add(temp);
+                emit(FjsProgram.GET_PROP);
+            } else {
+                String name = keyName((Map<String, Object>) prop.get('key'));
+                takenKeys.add(name);
+                emit(FjsProgram.GET_PROP_K, constant(name));
+            }
+            bindPattern((Map<String, Object>) prop.get('value'));
+        }
+        emit(FjsProgram.POP);
+    }
+
+    /** The property name of a non-computed key (a name, a string or a number). */
+    private static String keyName(Map<String, Object> key) {
+        if ('Identifier'.equals(key.get('type'))) {
+            return (String) key.get('name');
+        }
+        return FjsValues.toKey(key.get('value'));
     }
 
     /** Pops the top of the stack and stores it into the assignment target (the left side of for...of). */
@@ -597,7 +690,7 @@ public with sharing class FjsCompiler {
             enterScope(scope);
             Map<String, Object> param = (Map<String, Object>) handler.get('param');
             if (param != null) {
-                initBinding(bindingOf(param));
+                bindPattern(param);
             } else {
                 emit(FjsProgram.POP);
             }

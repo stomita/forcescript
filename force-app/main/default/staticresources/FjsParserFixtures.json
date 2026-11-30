@@ -4579,16 +4579,73 @@
  {
   "mode": "program",
   "src": "let [a] = xs",
-  "error": true,
-  "reject": true,
-  "ast": null
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "ArrayPattern",
+       "elements": [
+        {
+         "type": "Identifier",
+         "name": "a"
+        }
+       ]
+      },
+      "init": {
+       "type": "Identifier",
+       "name": "xs"
+      }
+     }
+    ],
+    "kind": "let"
+   }
+  ]
  },
  {
   "mode": "program",
   "src": "let {a} = o",
-  "error": true,
-  "reject": true,
-  "ast": null
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "ObjectPattern",
+       "properties": [
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": true,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "a"
+         },
+         "kind": "init",
+         "value": {
+          "type": "Identifier",
+          "name": "a"
+         }
+        }
+       ]
+      },
+      "init": {
+       "type": "Identifier",
+       "name": "o"
+      }
+     }
+    ],
+    "kind": "let"
+   }
+  ]
  },
  {
   "mode": "program",
@@ -4599,14 +4656,773 @@
  },
  {
   "mode": "program",
-  "src": "return (a = 1) => a",
+  "src": "({ a } = o)",
   "error": true,
   "reject": true,
   "ast": null
  },
  {
   "mode": "program",
+  "src": "return (a = 1) => a",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "AssignmentPattern",
+       "left": {
+        "type": "Identifier",
+        "name": "a"
+       },
+       "right": {
+        "type": "Literal",
+        "value": 1
+       }
+      }
+     ],
+     "body": {
+      "type": "Identifier",
+      "name": "a"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
   "src": "return (...a) => a",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "RestElement",
+       "argument": {
+        "type": "Identifier",
+        "name": "a"
+       }
+      }
+     ],
+     "body": {
+      "type": "Identifier",
+      "name": "a"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const [a, , b = 2, ...rest] = xs",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "ArrayPattern",
+       "elements": [
+        {
+         "type": "Identifier",
+         "name": "a"
+        },
+        null,
+        {
+         "type": "AssignmentPattern",
+         "left": {
+          "type": "Identifier",
+          "name": "b"
+         },
+         "right": {
+          "type": "Literal",
+          "value": 2
+         }
+        },
+        {
+         "type": "RestElement",
+         "argument": {
+          "type": "Identifier",
+          "name": "rest"
+         }
+        }
+       ]
+      },
+      "init": {
+       "type": "Identifier",
+       "name": "xs"
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const { a, b: { c = 1 }, \"d-e\": d, 0: z, [k]: v, ...others } = o",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "ObjectPattern",
+       "properties": [
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": true,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "a"
+         },
+         "kind": "init",
+         "value": {
+          "type": "Identifier",
+          "name": "a"
+         }
+        },
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": false,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "b"
+         },
+         "value": {
+          "type": "ObjectPattern",
+          "properties": [
+           {
+            "type": "Property",
+            "method": false,
+            "shorthand": true,
+            "computed": false,
+            "key": {
+             "type": "Identifier",
+             "name": "c"
+            },
+            "kind": "init",
+            "value": {
+             "type": "AssignmentPattern",
+             "left": {
+              "type": "Identifier",
+              "name": "c"
+             },
+             "right": {
+              "type": "Literal",
+              "value": 1
+             }
+            }
+           }
+          ]
+         },
+         "kind": "init"
+        },
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": false,
+         "computed": false,
+         "key": {
+          "type": "Literal",
+          "value": "d-e"
+         },
+         "value": {
+          "type": "Identifier",
+          "name": "d"
+         },
+         "kind": "init"
+        },
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": false,
+         "computed": false,
+         "key": {
+          "type": "Literal",
+          "value": 0
+         },
+         "value": {
+          "type": "Identifier",
+          "name": "z"
+         },
+         "kind": "init"
+        },
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": false,
+         "computed": true,
+         "key": {
+          "type": "Identifier",
+          "name": "k"
+         },
+         "value": {
+          "type": "Identifier",
+          "name": "v"
+         },
+         "kind": "init"
+        },
+        {
+         "type": "RestElement",
+         "argument": {
+          "type": "Identifier",
+          "name": "others"
+         }
+        }
+       ]
+      },
+      "init": {
+       "type": "Identifier",
+       "name": "o"
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const { a = 1, b: [x, y] = [] } = o, [p] = q",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "ObjectPattern",
+       "properties": [
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": true,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "a"
+         },
+         "kind": "init",
+         "value": {
+          "type": "AssignmentPattern",
+          "left": {
+           "type": "Identifier",
+           "name": "a"
+          },
+          "right": {
+           "type": "Literal",
+           "value": 1
+          }
+         }
+        },
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": false,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "b"
+         },
+         "value": {
+          "type": "AssignmentPattern",
+          "left": {
+           "type": "ArrayPattern",
+           "elements": [
+            {
+             "type": "Identifier",
+             "name": "x"
+            },
+            {
+             "type": "Identifier",
+             "name": "y"
+            }
+           ]
+          },
+          "right": {
+           "type": "ArrayExpression",
+           "elements": []
+          }
+         },
+         "kind": "init"
+        }
+       ]
+      },
+      "init": {
+       "type": "Identifier",
+       "name": "o"
+      }
+     },
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "ArrayPattern",
+       "elements": [
+        {
+         "type": "Identifier",
+         "name": "p"
+        }
+       ]
+      },
+      "init": {
+       "type": "Identifier",
+       "name": "q"
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return ({ a, b: [c] }, [d = 1, ...e], f = () => 1, ...{ length }) => a",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "ObjectPattern",
+       "properties": [
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": true,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "a"
+         },
+         "kind": "init",
+         "value": {
+          "type": "Identifier",
+          "name": "a"
+         }
+        },
+        {
+         "type": "Property",
+         "method": false,
+         "shorthand": false,
+         "computed": false,
+         "key": {
+          "type": "Identifier",
+          "name": "b"
+         },
+         "value": {
+          "type": "ArrayPattern",
+          "elements": [
+           {
+            "type": "Identifier",
+            "name": "c"
+           }
+          ]
+         },
+         "kind": "init"
+        }
+       ]
+      },
+      {
+       "type": "ArrayPattern",
+       "elements": [
+        {
+         "type": "AssignmentPattern",
+         "left": {
+          "type": "Identifier",
+          "name": "d"
+         },
+         "right": {
+          "type": "Literal",
+          "value": 1
+         }
+        },
+        {
+         "type": "RestElement",
+         "argument": {
+          "type": "Identifier",
+          "name": "e"
+         }
+        }
+       ]
+      },
+      {
+       "type": "AssignmentPattern",
+       "left": {
+        "type": "Identifier",
+        "name": "f"
+       },
+       "right": {
+        "type": "ArrowFunctionExpression",
+        "id": null,
+        "expression": true,
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+         "type": "Literal",
+         "value": 1
+        }
+       }
+      },
+      {
+       "type": "RestElement",
+       "argument": {
+        "type": "ObjectPattern",
+        "properties": [
+         {
+          "type": "Property",
+          "method": false,
+          "shorthand": true,
+          "computed": false,
+          "key": {
+           "type": "Identifier",
+           "name": "length"
+          },
+          "kind": "init",
+          "value": {
+           "type": "Identifier",
+           "name": "length"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "body": {
+      "type": "Identifier",
+      "name": "a"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return ([k, v]) => k",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "ArrowFunctionExpression",
+     "id": null,
+     "expression": true,
+     "generator": false,
+     "async": false,
+     "params": [
+      {
+       "type": "ArrayPattern",
+       "elements": [
+        {
+         "type": "Identifier",
+         "name": "k"
+        },
+        {
+         "type": "Identifier",
+         "name": "v"
+        }
+       ]
+      }
+     ],
+     "body": {
+      "type": "Identifier",
+      "name": "k"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "for (const { a, b = 2 } of xs) {}",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ForOfStatement",
+    "await": false,
+    "left": {
+     "type": "VariableDeclaration",
+     "declarations": [
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "ObjectPattern",
+        "properties": [
+         {
+          "type": "Property",
+          "method": false,
+          "shorthand": true,
+          "computed": false,
+          "key": {
+           "type": "Identifier",
+           "name": "a"
+          },
+          "kind": "init",
+          "value": {
+           "type": "Identifier",
+           "name": "a"
+          }
+         },
+         {
+          "type": "Property",
+          "method": false,
+          "shorthand": true,
+          "computed": false,
+          "key": {
+           "type": "Identifier",
+           "name": "b"
+          },
+          "kind": "init",
+          "value": {
+           "type": "AssignmentPattern",
+           "left": {
+            "type": "Identifier",
+            "name": "b"
+           },
+           "right": {
+            "type": "Literal",
+            "value": 2
+           }
+          }
+         }
+        ]
+       },
+       "init": null
+      }
+     ],
+     "kind": "const"
+    },
+    "right": {
+     "type": "Identifier",
+     "name": "xs"
+    },
+    "body": {
+     "type": "BlockStatement",
+     "body": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "for (let [i, [j, k]] of xs) {}",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ForOfStatement",
+    "await": false,
+    "left": {
+     "type": "VariableDeclaration",
+     "declarations": [
+      {
+       "type": "VariableDeclarator",
+       "id": {
+        "type": "ArrayPattern",
+        "elements": [
+         {
+          "type": "Identifier",
+          "name": "i"
+         },
+         {
+          "type": "ArrayPattern",
+          "elements": [
+           {
+            "type": "Identifier",
+            "name": "j"
+           },
+           {
+            "type": "Identifier",
+            "name": "k"
+           }
+          ]
+         }
+        ]
+       },
+       "init": null
+      }
+     ],
+     "kind": "let"
+    },
+    "right": {
+     "type": "Identifier",
+     "name": "xs"
+    },
+    "body": {
+     "type": "BlockStatement",
+     "body": []
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "try {} catch ({ message, code = 0 }) {}",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "TryStatement",
+    "block": {
+     "type": "BlockStatement",
+     "body": []
+    },
+    "handler": {
+     "type": "CatchClause",
+     "param": {
+      "type": "ObjectPattern",
+      "properties": [
+       {
+        "type": "Property",
+        "method": false,
+        "shorthand": true,
+        "computed": false,
+        "key": {
+         "type": "Identifier",
+         "name": "message"
+        },
+        "kind": "init",
+        "value": {
+         "type": "Identifier",
+         "name": "message"
+        }
+       },
+       {
+        "type": "Property",
+        "method": false,
+        "shorthand": true,
+        "computed": false,
+        "key": {
+         "type": "Identifier",
+         "name": "code"
+        },
+        "kind": "init",
+        "value": {
+         "type": "AssignmentPattern",
+         "left": {
+          "type": "Identifier",
+          "name": "code"
+         },
+         "right": {
+          "type": "Literal",
+          "value": 0
+         }
+        }
+       }
+      ]
+     },
+     "body": {
+      "type": "BlockStatement",
+      "body": []
+     }
+    },
+    "finalizer": null
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "let [a]",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const { a }",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const [...a, b] = xs",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const { ...a, b } = o",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const { ...[a] } = o",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const [a, a] = xs",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "const { if } = o",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return (a, a = 1) => a",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return ([a], { a }) => a",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "for (const [a, b] = xs; ;) {}",
   "error": true,
   "reject": true,
   "ast": null

@@ -306,13 +306,12 @@ public with sharing class FjsParser {
         decl.put('kind', kw.text);
         List<Object> ds = new List<Object>();
         while (true) {
-            if (isP('[') || isP('{')) {
-                throw fail('Destructuring assignment is not supported');
-            }
             Map<String, Object> d = node('VariableDeclarator', cur().startPos);
-            Map<String, Object> id = parseBindingIdentifier();
-            declare((String) id.get('name'), startOf(id));
+            Map<String, Object> id = parseDeclaredTarget();
             d.put('id', id);
+            if (!typeOf(id).equals('Identifier') && !isP('=')) {
+                throw fail('A destructuring declaration needs an initial value');
+            }
             parseDeclaratorInit(d, kw.text);
             ds.add(finish(d));
             if (isP(',')) {
@@ -446,15 +445,7 @@ public with sharing class FjsParser {
             Map<String, Object> decl = node('VariableDeclaration', kw.startPos);
             decl.put('kind', kw.text);
             Map<String, Object> d = node('VariableDeclarator', cur().startPos);
-            Map<String, Object> binding;
-            if (isP('[')) {
-                binding = parseArrayPattern();
-            } else if (isP('{')) {
-                throw fail('Destructuring assignment is not supported');
-            } else {
-                binding = parseBindingIdentifier();
-                declare((String) binding.get('name'), startOf(binding));
-            }
+            Map<String, Object> binding = parseDeclaredTarget();
             d.put('id', binding);
             if (isName('of')) {
                 advance();
@@ -466,8 +457,8 @@ public with sharing class FjsParser {
             } else if (isName('in')) {
                 throw fail('for...in is not supported (use Object.keys or the like)');
             } else {
-                if (typeOf(binding).equals('ArrayPattern')) {
-                    throw fail('Destructuring assignment is not supported (only for for...of variables)');
+                if (!typeOf(binding).equals('Identifier')) {
+                    throw fail('Destructuring in a for (;;) declaration is not supported');
                 }
                 List<Object> ds = new List<Object>();
                 parseDeclaratorInit(d, kw.text);
@@ -503,32 +494,196 @@ public with sharing class FjsParser {
         return result;
     }
 
-    private Map<String, Object> parseArrayPattern() {
+    // ---- Destructuring patterns ----
+
+    /** Reads a binding target (a name or a pattern) and declares its names in the current scope. */
+    private Map<String, Object> parseDeclaredTarget() {
+        List<Map<String, Object>> names = new List<Map<String, Object>>();
+        Map<String, Object> target = parseBindingTarget(names);
+        for (Map<String, Object> id : names) {
+            declare((String) id.get('name'), startOf(id));
+        }
+        return target;
+    }
+
+    /** A name, an array pattern or an object pattern. The names it binds are added to names. */
+    private Map<String, Object> parseBindingTarget(List<Map<String, Object>> names) {
+        enter();
+        Map<String, Object> result;
+        if (isP('[')) {
+            result = parseArrayPattern(names);
+        } else if (isP('{')) {
+            result = parseObjectPattern(names);
+        } else {
+            result = parseBindingIdentifier();
+            names.add(result);
+        }
+        leave();
+        return result;
+    }
+
+    /** A binding target with an optional default value (target = value). */
+    private Map<String, Object> parseBindingElement(List<Map<String, Object>> names) {
+        Map<String, Object> target = parseBindingTarget(names);
+        if (!isP('=')) {
+            return target;
+        }
+        advance();
+        Map<String, Object> a = node('AssignmentPattern', startOf(target));
+        a.put('left', target);
+        a.put('right', parseAssignment());
+        return finish(a);
+    }
+
+    private Map<String, Object> parseRestElement(List<Map<String, Object>> names, Boolean nameOnly) {
+        Map<String, Object> r = node('RestElement', advance().startPos);
+        if (nameOnly) {
+            Map<String, Object> id = parseBindingIdentifier();
+            names.add(id);
+            r.put('argument', id);
+        } else {
+            r.put('argument', parseBindingTarget(names));
+        }
+        return finish(r);
+    }
+
+    private Map<String, Object> parseArrayPattern(List<Map<String, Object>> names) {
         Map<String, Object> pat = node('ArrayPattern', cur().startPos);
         expectP('[');
+        nest++;
         List<Object> elements = new List<Object>();
         while (!isP(']')) {
             if (isP(',')) {
-                throw fail('Holes in destructuring are not supported');
+                // A hole skips one element
+                advance();
+                elements.add(null);
+                continue;
             }
-            if (isP('...') || isP('[') || isP('{')) {
-                throw fail('Destructuring in for...of only supports a list of names ([k, v])');
+            if (isP('...')) {
+                elements.add(parseRestElement(names, false));
+                if (!isP(']')) {
+                    throw fail('A rest element must be last');
+                }
+                break;
             }
-            Map<String, Object> id = parseBindingIdentifier();
-            declare((String) id.get('name'), startOf(id));
-            if (isP('=')) {
-                throw fail('Default values in destructuring are not supported');
-            }
-            elements.add(id);
+            elements.add(parseBindingElement(names));
             if (isP(',')) {
                 advance();
             } else {
                 break;
             }
         }
+        nest--;
         expectP(']');
         pat.put('elements', elements);
         return finish(pat);
+    }
+
+    private Map<String, Object> parseObjectPattern(List<Map<String, Object>> names) {
+        Map<String, Object> pat = node('ObjectPattern', cur().startPos);
+        expectP('{');
+        nest++;
+        List<Object> props = new List<Object>();
+        while (!isP('}')) {
+            if (isP('...')) {
+                props.add(parseRestElement(names, true));
+                if (!isP('}')) {
+                    throw fail('A rest element must be last');
+                }
+                break;
+            }
+            FjsLexer.Token kt = cur();
+            Map<String, Object> prop = node('Property', kt.startPos);
+            Boolean computed = false;
+            Map<String, Object> key;
+            if (kt.kind == FjsLexer.NAME) {
+                key = node('Identifier', kt.startPos);
+                key.put('name', kt.text);
+                advance();
+                finish(key);
+            } else if (kt.kind == FjsLexer.STR) {
+                key = node('Literal', kt.startPos);
+                key.put('value', kt.text);
+                advance();
+                finish(key);
+            } else if (kt.kind == FjsLexer.NUM) {
+                key = node('Literal', kt.startPos);
+                key.put('value', kt.num);
+                key.put('raw', kt.text);
+                advance();
+                finish(key);
+            } else if (isP('[')) {
+                advance();
+                key = parseAssignment();
+                expectP(']');
+                computed = true;
+            } else {
+                throw fail('Expected a property name');
+            }
+            Boolean shorthand = false;
+            Map<String, Object> value;
+            if (isP(':')) {
+                advance();
+                value = parseBindingElement(names);
+            } else if (kt.kind == FjsLexer.NAME && !computed) {
+                // { name } and { name = default }
+                Integer saved = p;
+                p = p - 1;
+                Map<String, Object> id = parseBindingIdentifier();
+                p = saved;
+                names.add(id);
+                shorthand = true;
+                value = id;
+                if (isP('=')) {
+                    advance();
+                    Map<String, Object> a = node('AssignmentPattern', kt.startPos);
+                    a.put('left', id);
+                    a.put('right', parseAssignment());
+                    value = finish(a);
+                }
+            } else {
+                throw fail('Expected ":"');
+            }
+            prop.put('method', false);
+            prop.put('shorthand', shorthand);
+            prop.put('computed', computed);
+            prop.put('key', key);
+            prop.put('value', value);
+            prop.put('kind', 'init');
+            props.add(finish(prop));
+            if (isP(',')) {
+                advance();
+            } else {
+                break;
+            }
+        }
+        nest--;
+        expectP('}');
+        pat.put('properties', props);
+        return finish(pat);
+    }
+
+    /** Adds the names bound by a parameter or a pattern to names. */
+    private static void collectNames(Map<String, Object> target, List<Map<String, Object>> names) {
+        String t = (String) target.get('type');
+        if (t.equals('Identifier')) {
+            names.add(target);
+        } else if (t.equals('AssignmentPattern')) {
+            collectNames((Map<String, Object>) target.get('left'), names);
+        } else if (t.equals('RestElement')) {
+            collectNames((Map<String, Object>) target.get('argument'), names);
+        } else if (t.equals('ArrayPattern')) {
+            for (Object o : (List<Object>) target.get('elements')) {
+                if (o != null) {
+                    collectNames((Map<String, Object>) o, names);
+                }
+            }
+        } else if (t.equals('ObjectPattern')) {
+            for (Object o : (List<Object>) target.get('properties')) {
+                Map<String, Object> prop = (Map<String, Object>) o;
+                collectNames((Map<String, Object>) ('RestElement'.equals(prop.get('type')) ? prop : prop.get('value')), names);
+            }
+        }
     }
 
     private Map<String, Object> finishForOf(Integer startPos, Map<String, Object> left) {
@@ -600,12 +755,7 @@ public with sharing class FjsParser {
             pushScope();
             if (isP('(')) {
                 advance();
-                if (isP('[') || isP('{')) {
-                    throw fail('Destructuring assignment is not supported');
-                }
-                Map<String, Object> param = parseBindingIdentifier();
-                declare((String) param.get('name'), startOf(param));
-                handler.put('param', param);
+                handler.put('param', parseDeclaredTarget());
                 expectP(')');
             } else {
                 handler.put('param', null);
@@ -732,29 +882,31 @@ public with sharing class FjsParser {
         expectP('(');
         List<Object> params = new List<Object>();
         Set<String> seen = new Set<String>();
+        nest++;
         while (!isP(')')) {
+            List<Map<String, Object>> names = new List<Map<String, Object>>();
             if (isP('...')) {
-                throw fail('Rest parameters (...) are not supported');
+                params.add(parseRestElement(names, false));
+                if (!isP(')')) {
+                    throw fail('A rest parameter must be last');
+                }
+            } else {
+                params.add(parseBindingElement(names));
             }
-            if (isP('[') || isP('{')) {
-                throw fail('Destructuring parameters are not supported');
+            for (Map<String, Object> id : names) {
+                String name = (String) id.get('name');
+                if (seen.contains(name)) {
+                    throw failAt('Duplicate parameter "' + name + '"', startOf(id));
+                }
+                seen.add(name);
             }
-            Map<String, Object> id = parseBindingIdentifier();
-            String name = (String) id.get('name');
-            if (seen.contains(name)) {
-                throw failAt('Duplicate parameter "' + name + '"', startOf(id));
-            }
-            seen.add(name);
-            if (isP('=')) {
-                throw fail('Default parameter values are not supported');
-            }
-            params.add(id);
             if (isP(',')) {
                 advance();
             } else {
                 break;
             }
         }
+        nest--;
         expectP(')');
         return parseArrowRest(startPos, params);
     }
@@ -767,8 +919,11 @@ public with sharing class FjsParser {
         fn.put('async', false);
         fn.put('params', params);
         pushScope();
+        List<Map<String, Object>> names = new List<Map<String, Object>>();
         for (Object o : params) {
-            Map<String, Object> id = (Map<String, Object>) o;
+            collectNames((Map<String, Object>) o, names);
+        }
+        for (Map<String, Object> id : names) {
             declare((String) id.get('name'), startOf(id));
         }
         Integer savedLoop = loopDepth;

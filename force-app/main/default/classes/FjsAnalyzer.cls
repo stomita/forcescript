@@ -14,6 +14,16 @@ public with sharing class FjsAnalyzer {
         public List<Binding> params = new List<Binding>();
         public String name;
         public Boolean paramsAssigned = false;
+        // The rest parameter (...args), or null. Its slot comes right after the parameters
+        public Binding rest;
+        // Parameters written as patterns or with default values: the slot that receives the argument, and the
+        // pattern to destructure it into at the start of the function
+        public List<ParamPattern> patterns = new List<ParamPattern>();
+    }
+
+    public class ParamPattern {
+        public Binding slot;
+        public Map<String, Object> pattern;
     }
 
     public class Scope {
@@ -128,8 +138,10 @@ public with sharing class FjsAnalyzer {
             if ('VariableDeclaration'.equals(st.get('type'))) {
                 String kind = (String) st.get('kind');
                 for (Object d : (List<Object>) st.get('declarations')) {
-                    Binding b = declare((Map<String, Object>) ((Map<String, Object>) d).get('id'), kind);
-                    b.declEnd = (Integer) ((Map<String, Object>) d).get('end');
+                    Integer declEnd = (Integer) ((Map<String, Object>) d).get('end');
+                    for (Map<String, Object> id : boundNames((Map<String, Object>) ((Map<String, Object>) d).get('id'))) {
+                        declare(id, kind).declEnd = declEnd;
+                    }
                 }
             }
         }
@@ -158,10 +170,36 @@ public with sharing class FjsAnalyzer {
         fn.name = (String) nd.get('__name');
         nd.put('__fn', fn);
         pushScope(nd, true, fn);
-        for (Object p : (List<Object>) nd.get('params')) {
-            fn.params.add(declare((Map<String, Object>) p, 'param'));
-        }
         Map<String, Object> body = (Map<String, Object>) nd.get('body');
+        // Names bound by parameter patterns behave like let declarations that end where the body starts
+        Integer paramsEnd = (Integer) body.get('start');
+        List<Object> params = (List<Object>) nd.get('params');
+        for (Integer i = 0; i < params.size(); i++) {
+            Map<String, Object> p = (Map<String, Object>) params[i];
+            Boolean isRest = 'RestElement'.equals(p.get('type'));
+            Map<String, Object> target = isRest ? (Map<String, Object>) p.get('argument') : p;
+            Binding slot;
+            if ('Identifier'.equals(target.get('type'))) {
+                slot = declare(target, 'param');
+            } else {
+                slot = declare(new Map<String, Object>{ 'name' => '%param' + i }, 'param');
+                for (Map<String, Object> id : boundNames(target)) {
+                    declare(id, 'let').declEnd = paramsEnd;
+                }
+                ParamPattern pp = new ParamPattern();
+                pp.slot = slot;
+                pp.pattern = target;
+                fn.patterns.add(pp);
+            }
+            if (isRest) {
+                fn.rest = slot;
+            } else {
+                fn.params.add(slot);
+            }
+        }
+        for (ParamPattern pp : fn.patterns) {
+            visitPattern(pp.pattern);
+        }
         if (nd.get('expression') == true) {
             visitExpr(body);
         } else {
@@ -196,10 +234,12 @@ public with sharing class FjsAnalyzer {
             for (Object d : (List<Object>) st.get('declarations')) {
                 Map<String, Object> decl = (Map<String, Object>) d;
                 Map<String, Object> init = (Map<String, Object>) decl.get('init');
+                Map<String, Object> id = (Map<String, Object>) decl.get('id');
                 if (init != null) {
-                    nameFunction(init, (String) ((Map<String, Object>) decl.get('id')).get('name'));
+                    nameFunction(init, (String) id.get('name'));
                     visitExpr(init);
                 }
+                visitPattern(id);
             }
         } else if (t.equals('BlockStatement')) {
             visitBlock(st);
@@ -239,10 +279,8 @@ public with sharing class FjsAnalyzer {
             pushScope(tdzOwner, false, current.fn);
             if ('VariableDeclaration'.equals(left.get('type'))) {
                 Map<String, Object> d0 = (Map<String, Object>) ((List<Object>) left.get('declarations'))[0];
-                Map<String, Object> id0 = (Map<String, Object>) d0.get('id');
-                List<Object> ids = 'ArrayPattern'.equals(id0.get('type')) ? (List<Object>) id0.get('elements') : new List<Object>{ id0 };
-                for (Object o : ids) {
-                    declare(new Map<String, Object>{ 'name' => ((Map<String, Object>) o).get('name') }, 'let');
+                for (Map<String, Object> id0 : boundNames((Map<String, Object>) d0.get('id'))) {
+                    declare(new Map<String, Object>{ 'name' => id0.get('name') }, 'let');
                 }
             }
             visitExpr((Map<String, Object>) st.get('right'));
@@ -253,13 +291,10 @@ public with sharing class FjsAnalyzer {
                 Map<String, Object> decl = (Map<String, Object>) ((List<Object>) left.get('declarations'))[0];
                 Map<String, Object> id = (Map<String, Object>) decl.get('id');
                 Integer leftEnd = (Integer) left.get('end');
-                if ('ArrayPattern'.equals(id.get('type'))) {
-                    for (Object el : (List<Object>) id.get('elements')) {
-                        declare((Map<String, Object>) el, kind).declEnd = leftEnd;
-                    }
-                } else {
-                    declare(id, kind).declEnd = leftEnd;
+                for (Map<String, Object> el : boundNames(id)) {
+                    declare(el, kind).declEnd = leftEnd;
                 }
+                visitPattern(id);
             } else {
                 visitAssignTarget(left);
             }
@@ -297,7 +332,11 @@ public with sharing class FjsAnalyzer {
             if (handler != null) {
                 pushScope(handler, false, current.fn);
                 if (handler.get('param') != null) {
-                    declare((Map<String, Object>) handler.get('param'), 'catch');
+                    Map<String, Object> param = (Map<String, Object>) handler.get('param');
+                    for (Map<String, Object> id : boundNames(param)) {
+                        declare(id, 'catch');
+                    }
+                    visitPattern(param);
                 }
                 List<Object> body = (List<Object>) ((Map<String, Object>) handler.get('body')).get('body');
                 hoist(body);
@@ -405,6 +444,71 @@ public with sharing class FjsAnalyzer {
         }
     }
 
+    // ---- Destructuring patterns ----
+
+    /** The identifiers a binding target (a name or a pattern) binds, in source order. */
+    public static List<Map<String, Object>> boundNames(Map<String, Object> target) {
+        List<Map<String, Object>> out = new List<Map<String, Object>>();
+        addBoundNames(target, out);
+        return out;
+    }
+
+    private static void addBoundNames(Map<String, Object> target, List<Map<String, Object>> out) {
+        String t = (String) target.get('type');
+        if (t.equals('Identifier')) {
+            out.add(target);
+        } else if (t.equals('AssignmentPattern')) {
+            addBoundNames((Map<String, Object>) target.get('left'), out);
+        } else if (t.equals('RestElement')) {
+            addBoundNames((Map<String, Object>) target.get('argument'), out);
+        } else if (t.equals('ArrayPattern')) {
+            for (Object o : (List<Object>) target.get('elements')) {
+                if (o != null) {
+                    addBoundNames((Map<String, Object>) o, out);
+                }
+            }
+        } else if (t.equals('ObjectPattern')) {
+            for (Object o : (List<Object>) target.get('properties')) {
+                Map<String, Object> prop = (Map<String, Object>) o;
+                addBoundNames((Map<String, Object>) ('RestElement'.equals(prop.get('type')) ? prop : prop.get('value')), out);
+            }
+        }
+    }
+
+    /** Visits the expressions inside a pattern (default values and computed keys). */
+    private void visitPattern(Map<String, Object> target) {
+        String t = (String) target.get('type');
+        if (t.equals('AssignmentPattern')) {
+            Map<String, Object> left = (Map<String, Object>) target.get('left');
+            Map<String, Object> right = (Map<String, Object>) target.get('right');
+            if ('Identifier'.equals(left.get('type'))) {
+                nameFunction(right, (String) left.get('name'));
+            }
+            visitExpr(right);
+            visitPattern(left);
+        } else if (t.equals('RestElement')) {
+            visitPattern((Map<String, Object>) target.get('argument'));
+        } else if (t.equals('ArrayPattern')) {
+            for (Object o : (List<Object>) target.get('elements')) {
+                if (o != null) {
+                    visitPattern((Map<String, Object>) o);
+                }
+            }
+        } else if (t.equals('ObjectPattern')) {
+            for (Object o : (List<Object>) target.get('properties')) {
+                Map<String, Object> prop = (Map<String, Object>) o;
+                if ('RestElement'.equals(prop.get('type'))) {
+                    visitPattern((Map<String, Object>) prop.get('argument'));
+                } else {
+                    if (prop.get('computed') == true) {
+                        visitExpr((Map<String, Object>) prop.get('key'));
+                    }
+                    visitPattern((Map<String, Object>) prop.get('value'));
+                }
+            }
+        }
+    }
+
     /** For a variable that is not captured, reads and writes after the declaration do not need to check for the uninitialized state. */
     private void markSafe(Map<String, Object> id, Binding b) {
         if (b.needsTdz() && !b.captured && b.scope.fn === current.fn && (Integer) id.get('start') >= b.declEnd) {
@@ -427,6 +531,9 @@ public with sharing class FjsAnalyzer {
                 s.fn.paramsAssigned = true;
                 for (Binding p : s.fn.params) {
                     p.slot = s.fn.slots++;
+                }
+                if (s.fn.rest != null) {
+                    s.fn.rest.slot = s.fn.slots++;
                 }
             }
         }

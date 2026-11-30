@@ -186,6 +186,13 @@ public with sharing class FjsVm {
         for (Integer i = 0; i < pc; i++) {
             fr.locals[i] = i < args.size() ? args[i] : FjsValues.UNDEFINED;
         }
+        if (c.fn.restSlot >= 0) {
+            List<Object> rest = new List<Object>();
+            for (Integer i = pc; i < args.size(); i++) {
+                rest.add(args[i]);
+            }
+            fr.locals[c.fn.restSlot] = rest;
+        }
         fr.env = c.env;
         fr.base = sp;
         fr.handlerBase = handlers.size();
@@ -216,6 +223,10 @@ public with sharing class FjsVm {
     /** Whether the array method can start in a dedicated iteration frame. If so, starts it and returns the next frame to run; otherwise null. */
     private Frame tryStartIteration(FjsBuiltins.Fn fnValue, Object receiver, List<Object> args) {
         if (!FjsBuiltins.isIterationMethod(fnValue.id) || !(receiver instanceof List<Object>) || args.isEmpty() || !(args[0] instanceof Closure)) {
+            return null;
+        }
+        // A callback with a rest parameter takes the general path, which passes the arguments as a list
+        if (((Closure) args[0]).fn.restSlot >= 0) {
             return null;
         }
         if (fnValue.id == FjsBuiltins.A_SORT) {
@@ -1155,6 +1166,39 @@ public with sharing class FjsVm {
                                 it.items = FjsBuiltins.iterate(src, 'for...of');
                             }
                             push(it);
+                        }
+                        when 78 {
+                            Object v = stack[sp - 1];
+                            if (FjsValues.isNullish(v)) {
+                                throw FjsError.typeError('Cannot destructure ' + (v == null ? 'null' : 'undefined'));
+                            }
+                        }
+                        when 79 {
+                            Object v = stack[sp - 1];
+                            if (FjsValues.isNullish(v)) {
+                                throw FjsError.typeError('Cannot destructure ' + (v == null ? 'null' : 'undefined'));
+                            }
+                            stack[sp - 1] = FjsBuiltins.iterate(v, 'destructuring');
+                        }
+                        when 80 {
+                            Integer startIdx = code[pc++];
+                            List<Object> src = (List<Object>) stack[sp - 1];
+                            List<Object> rest = new List<Object>();
+                            for (Integer i = startIdx; i < src.size(); i++) {
+                                rest.add(src[i]);
+                            }
+                            FjsBudget.step(rest.size());
+                            stack[sp - 1] = rest;
+                        }
+                        when 81 {
+                            List<Object> taken = (List<Object>) pop();
+                            Object src = pop();
+                            Map<String, Object> rest = new Map<String, Object>();
+                            spreadInto(rest, src);
+                            for (Object k : taken) {
+                                rest.remove(FjsValues.toKey(k));
+                            }
+                            push(rest);
                         }
                         when else {
                             throw new FjsException('Internal error: unknown instruction ' + op);

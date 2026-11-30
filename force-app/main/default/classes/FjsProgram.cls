@@ -85,6 +85,14 @@ public with sharing class FjsProgram {
     public static final Integer TRY_BEGIN_FINALLY = 76; // target
     // Rethrows the exception pushed by TRY_BEGIN_FINALLY with its original stack trace
     public static final Integer RETHROW = 77;
+    // Destructuring: throws a TypeError if the value on top is null or undefined (the value stays)
+    public static final Integer DESTRUCTURE_CHECK = 78;
+    // Destructuring: replaces the iterable on top with a list of its values
+    public static final Integer ITER_TO_LIST = 79;
+    // Destructuring: replaces the list on top with a new list of its elements from the index on
+    public static final Integer LIST_REST = 80; // index
+    // Destructuring: pops a list of keys and the object under it, and pushes a plain object with the other properties
+    public static final Integer OBJ_REST = 81;
 
     public class FnProto {
         public List<Integer> code = new List<Integer>();
@@ -93,6 +101,8 @@ public with sharing class FjsProgram {
         public List<Integer> pos = new List<Integer>();
         public Integer numSlots = 0;
         public Integer paramCount = 0;
+        // The slot that receives the remaining arguments as an array (...args), or -1
+        public Integer restSlot = -1;
         public String name;
     }
 
