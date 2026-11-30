@@ -725,10 +725,74 @@
  },
  {
   "mode": "program",
-  "src": "return \"abc\".replace(/b/, m => m.toUpperCase())",
+  "src": "return [\"abc\".replace(/b/, m => m.toUpperCase()), \"hello big world\".replace(/\\b\\w/g, c => c.toUpperCase()), \"price: 100 yen, 250 yen\".replace(/(\\d+) yen/g, (m, n) => `${Number(n) * 2} JPY`)]",
+  "inputs": {},
+  "result": [
+   "aBc",
+   "Hello Big World",
+   "price: 200 JPY, 500 JPY"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return \"2026-11-30\".replace(/(\\d+)-(\\d+)-(\\d+)/, (m, y, mo, d, offset, str) => [d, mo, y, offset, str.length, m].join(\"/\"))",
+  "inputs": {},
+  "result": "30/11/2026/0/10/2026-11-30",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"a-b-c\".replaceAll(\"-\", (m, i) => i), \"a-b-c\".replace(\"-\", (m, i, str) => `${m}${i}${str}`), \"abc\".replace(\"b\", () => 1), \"abc\".replace(\"b\", () => undefined), \"abc\".replace(\"x\", () => \"y\")]",
+  "inputs": {},
+  "result": [
+   "a1b3c",
+   "a-1a-b-cb-c",
+   "a1c",
+   "aundefinedc",
+   "abc"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"ab\".replace(/(x)?b/, (m, g) => typeof g), \"abc\".replace(/(?:)/g, (m, i) => `[${i}]`), \"a1b2\".replaceAll(/[a-z](\\d)/g, (m, d, i) => d + i), \"first_name last_name\".replace(/_(\\w)/g, (m, c) => c.toUpperCase())]",
+  "inputs": {},
+  "result": [
+   "aundefined",
+   "[0]a[1]b[2]c[3]",
+   "1022",
+   "firstName lastName"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const seen = []\nconst r = \"x1y2z3\".replace(/\\d/g, d => { seen.push(d); return \"\" })\nreturn [r, seen]",
+  "inputs": {},
+  "result": [
+   "xyz",
+   [
+    "1",
+    "2",
+    "3"
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let r\ntry { \"abc\".replace(/b/, () => { throw new Error(\"stop\") }) } catch (e) { r = e.message }\nreturn r",
+  "inputs": {},
+  "result": "stop",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return \"aba\".replaceAll(/a/, () => \"x\")",
   "inputs": {},
   "error": "TypeError",
-  "override": true
+  "override": false
  },
  {
   "mode": "program",

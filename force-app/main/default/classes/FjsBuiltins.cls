@@ -176,6 +176,33 @@ public with sharing class FjsBuiltins {
         return compileRegex(FjsValues.isUndefined(p) ? '(?:)' : FjsValues.toStr(p), FjsValues.isUndefined(f) ? '' : FjsValues.toStr(f)).copy();
     }
 
+    /**
+     * Replaces each match. A string replacement expands $$, $&, $1 and so on; a function is called with the match,
+     * the groups (undefined if unmatched), the start index and the whole string, and its result is converted to a
+     * string, as in JavaScript.
+     */
+    private static String replaceMatches(FjsVm vm, String s, List<FjsRegex.Match> matches, Object repl) {
+        if (matches.isEmpty()) {
+            return s;
+        }
+        List<String> parts = new List<String>();
+        Integer last = 0;
+        for (FjsRegex.Match m : matches) {
+            parts.add(s.substring(last, m.startIndex));
+            if (repl instanceof String) {
+                parts.add(FjsRegex.expand((String) repl, s, m, m.groups.size() - 1));
+            } else {
+                List<Object> callArgs = matchArray(m);
+                callArgs.add(m.startIndex);
+                callArgs.add(s);
+                parts.add(FjsValues.toStr(vm.callFunction(repl, FjsValues.UNDEFINED, callArgs)));
+            }
+            last = m.endIndex;
+        }
+        parts.add(s.substring(last));
+        return String.join(parts, '');
+    }
+
     /** The groups of a match as a script array (an unmatched group is undefined). */
     private static List<Object> matchArray(FjsRegex.Match m) {
         List<Object> out = new List<Object>();
@@ -186,7 +213,7 @@ public with sharing class FjsBuiltins {
     }
 
     /** match, matchAll, search, and replace, replaceAll and split with a regular expression. */
-    private static Object invokeStringRegex(Fn f, String s, FjsRegex re, List<Object> args) {
+    private static Object invokeStringRegex(FjsVm vm, Fn f, String s, FjsRegex re, List<Object> args) {
         Integer id = f.id;
         try {
             if (id == S_SEARCH) {
@@ -211,10 +238,20 @@ public with sharing class FjsBuiltins {
                 if (id == S_REPLACEALL && !re.isGlobal) {
                     throw FjsError.typeError('replaceAll needs a regular expression with the g flag');
                 }
-                if (FjsValues.isCallable(arg(args, 1))) {
-                    throw FjsError.typeError('Passing a function as the replacement of ' + f.name + ' is not supported');
+                Object repl = arg(args, 1);
+                if (!FjsValues.isCallable(repl)) {
+                    return re.replace(s, FjsValues.toStr(repl), re.isGlobal);
                 }
-                return re.replace(s, FjsValues.toStr(arg(args, 1)), re.isGlobal);
+                List<FjsRegex.Match> matches = new List<FjsRegex.Match>();
+                if (re.isGlobal) {
+                    matches = re.matchAll(s);
+                } else {
+                    FjsRegex.Match m = re.exec(s, 0);
+                    if (m != null) {
+                        matches.add(m);
+                    }
+                }
+                return replaceMatches(vm, s, matches, repl);
             }
             // split
             Object limArg = arg(args, 1);
@@ -630,7 +667,7 @@ public with sharing class FjsBuiltins {
             return invokeArray(vm, f, requireArray(receiver, f.name), args);
         }
         if (id < 60) {
-            return invokeString(f, requireString(receiver, f.name), args);
+            return invokeString(vm, f, requireString(receiver, f.name), args);
         }
         if (id >= FjsCollections.C_GET && id <= FjsCollections.C_ADD) {
             return FjsCollections.invoke(vm, f, receiver, args);
@@ -1244,7 +1281,7 @@ public with sharing class FjsBuiltins {
         return a;
     }
 
-    private static Object invokeString(Fn f, String s, List<Object> args) {
+    private static Object invokeString(FjsVm vm, Fn f, String s, List<Object> args) {
         Integer id = f.id;
         Integer len = s.length();
         if (id == S_UPPER) {
@@ -1345,10 +1382,10 @@ public with sharing class FjsBuiltins {
             Object p = arg(args, 0);
             FjsRegex re = p instanceof FjsRegex ? (FjsRegex) p
                 : compileRegex(FjsValues.isUndefined(p) ? '(?:)' : FjsValues.toStr(p), id == S_MATCHALL ? 'g' : '');
-            return invokeStringRegex(f, s, re, args);
+            return invokeStringRegex(vm, f, s, re, args);
         }
         if ((id == S_SPLIT || id == S_REPLACE || id == S_REPLACEALL) && arg(args, 0) instanceof FjsRegex) {
-            return invokeStringRegex(f, s, (FjsRegex) args[0], args);
+            return invokeStringRegex(vm, f, s, (FjsRegex) args[0], args);
         }
         if (id == S_SPLIT) {
             Object sepArg = arg(args, 0);
@@ -1381,31 +1418,23 @@ public with sharing class FjsBuiltins {
             return out;
         }
         if (id == S_REPLACE || id == S_REPLACEALL) {
-            if (FjsValues.isCallable(arg(args, 1))) {
-                throw FjsError.typeError('Passing a function as the replacement of ' + f.name + ' is not supported');
-            }
             String pattern = FjsValues.toStr(arg(args, 0));
-            String repl = FjsValues.toStr(arg(args, 1));
-            // The replacement expands $$, $& and so on, as in JavaScript
-            List<String> parts = new List<String>();
-            Integer last = 0;
+            Object repl = arg(args, 1);
+            List<FjsRegex.Match> matches = new List<FjsRegex.Match>();
             Integer at = s.indexOf(pattern);
             while (at >= 0) {
                 FjsRegex.Match m = new FjsRegex.Match();
                 m.startIndex = at;
                 m.endIndex = at + pattern.length();
                 m.groups.add(pattern);
-                parts.add(s.substring(last, at));
-                parts.add(FjsRegex.expand(repl, s, m, 0));
-                last = m.endIndex;
+                matches.add(m);
                 if (id == S_REPLACE) {
                     break;
                 }
-                at = pattern.length() == 0 ? (at + 1 <= len ? at + 1 : -1) : s.indexOf(pattern, last);
+                at = pattern.length() == 0 ? (at + 1 <= len ? at + 1 : -1) : s.indexOf(pattern, m.endIndex);
                 FjsBudget.step(1);
             }
-            parts.add(s.substring(last));
-            return String.join(parts, '');
+            return replaceMatches(vm, s, matches, FjsValues.isCallable(repl) ? repl : FjsValues.toStr(repl));
         }
         if (id == S_PADSTART || id == S_PADEND) {
             Integer target = toInteger(arg(args, 0)).intValue();
