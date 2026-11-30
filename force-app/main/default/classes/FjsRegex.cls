@@ -203,10 +203,13 @@ public with sharing class FjsRegex {
     private Node root;
     private Boolean anchoredStart = false;
     private Boolean rootNullable;
-    // Cost model: the worst case reads of one attempt is paths(n) * (n + 1) * width
+    // Cost model: the worst case reads of one attempt is paths(n) * positions(n) * width, where positions(n) is
+    // n + 1, or less when the pattern can only match a limited number of characters
     private Integer ambiguous = 0;
     private Long boundedChoices = 1;
     private Integer width = 1;
+    // The most characters one match can span, or -1 if there is no limit
+    private Integer maxSpan = -1;
 
     private Matcher matcher;
     private String matcherInput;
@@ -312,6 +315,9 @@ public with sharing class FjsRegex {
         rootNullable = root.nullable;
         anchoredStart = !multiline && startsWithBol(root);
         width = Math.max(1, countWidth(root));
+        Integer longest = maxLength(root);
+        // Java matches a surrogate pair as one character, so one item can read two
+        maxSpan = longest < 0 ? -1 : 2 * longest + 1;
         if (attemptBound(16) > READ_LIMIT) {
             throw syntaxError('The pattern can take too long to match (it can match the same text in too many ways)');
         }
@@ -897,6 +903,41 @@ public with sharing class FjsRegex {
         return best;
     }
 
+    /**
+     * The most characters the pattern can match, or -1 if there is no limit. An attempt reads only at the positions
+     * from its start to that many characters after it; the lookarounds read next to them and are counted in width.
+     */
+    private static Integer maxLength(Node n) {
+        if (n.kind == N_SET) {
+            return 1;
+        }
+        if (n.kind == N_GROUP) {
+            return maxLength(n.items[0]);
+        }
+        if (n.kind == N_REPEAT) {
+            Integer c = maxLength(n.items[0]);
+            if (n.max == -1 || c < 0) {
+                return -1;
+            }
+            Long r = c;
+            r = r * n.max;
+            return r > READ_LIMIT ? -1 : r.intValue();
+        }
+        if (n.kind == N_ALT || n.kind == N_SEQ) {
+            Long r = 0;
+            for (Node c : n.items) {
+                Integer l = maxLength(c);
+                if (l < 0) {
+                    return -1;
+                }
+                Long ll = l;
+                r = n.kind == N_ALT ? Math.max(r, ll) : r + ll;
+            }
+            return r > READ_LIMIT ? -1 : r.intValue();
+        }
+        return 0;
+    }
+
     // ---- Cost bounds ----
 
     /** The most reads of one match attempt on a remaining input of length m. */
@@ -912,7 +953,8 @@ public with sharing class FjsRegex {
                 return READ_LIMIT + 1;
             }
         }
-        Long r = paths * (m + 1);
+        Long positions = maxSpan >= 0 ? Math.min(m + 1, maxSpan) : m + 1;
+        Long r = paths * positions;
         if (r > READ_LIMIT) {
             return READ_LIMIT + 1;
         }

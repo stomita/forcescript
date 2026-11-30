@@ -157,6 +157,24 @@ private class FjsRegexTest {
     }
 
     @IsTest
+    static void estimateFiniteLengthPatterns() {
+        // An attempt reads only near its start, however long the rest of the input is
+        assertEstimateCoversReads(FjsRegex.compile('a', ''), 'b'.repeat(150000), true);
+        assertEstimateCoversReads(FjsRegex.compile('\\bfoo\\b', ''), 'fo '.repeat(4000), true);
+        assertEstimateCoversReads(FjsRegex.compile('^#[a-z]{1,5}$', 'm'), '#abcdef\n'.repeat(1000), true);
+        assertEstimateCoversReads(FjsRegex.compile('(?:ab|ac)d{1,3}', 'i'), 'ab'.repeat(2000), true);
+        // A set that covers the surrogates matches a whole pair in Java, reading two characters
+        assertEstimateCoversReads(FjsRegex.compile('[\\uD800-\\uDFFF]x', ''), '\uD83D\uDE00'.repeat(30000), true);
+    }
+
+    @IsTest
+    static void finiteLengthPatternsMatchManyTimesInLongInputs() {
+        System.assertEquals(50000, FjsRegex.compile('a', 'g').matchAll('a'.repeat(50000)).size());
+        System.assertEquals(30000, FjsRegex.compile('^a', 'gm').matchAll('a\n'.repeat(30000)).size());
+        System.assertEquals('b'.repeat(50000), FjsRegex.compile('a', 'g').replace('a'.repeat(50000), 'b', true));
+    }
+
+    @IsTest
     static void estimateBoundedRepeats() {
         FjsRegex re = FjsRegex.compile('^a{1,9}a{1,9}a{1,9}b', '');
         assertEstimateCoversReads(re, 'a'.repeat(27), false);
