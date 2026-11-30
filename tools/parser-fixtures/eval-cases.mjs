@@ -56,6 +56,16 @@ export const evalCases = [
   p('return 1 ? "a" : "b"'),
   p('if (0) return "a"\nelse if ("") return "b"\nelse return "c"'),
   p('let r = 0\nfor (;;) { r++; if (r === 3) break }\nreturn r'),
+  p('const f = x => { switch (x) { case 1: return "one"; case "1": return "string one"; case null: return "null"; default: return "other" } }\nreturn [f(1), f("1"), f(null), f(undefined), f(2)]'),
+  p('const out = []\nfor (const x of [1, 2, 3, 4]) { switch (x) { case 1: out.push("a"); case 2: out.push("b"); break; default: out.push("d"); case 4: out.push("e") } }\nreturn out'),
+  p('const out = []\nfor (const x of [1, 2, 3]) { switch (x) { case 2: continue; default: out.push(x) } out.push("after") }\nreturn out'),
+  p('const log = []\nconst t = v => { log.push(v); return v }\nswitch (t(2)) { case t(1): log.push("one"); break; default: log.push("default"); break; case t(2): log.push("two"); case t(3): log.push("three") }\nreturn log'),
+  p('const fs = []\nswitch (1) { case 1: let x = 10; fs.push(() => x); x++ }\nreturn fs[0]()'),
+  p('switch (2) { case 1: let x = 1; break; case 2: return x }'),
+  p('switch (2) { case 1: let x = 1; break; case 2: x = 5; return x }'),
+  p('let r\nswitch (NaN) { case NaN: r = "nan"; break; default: r = "default" }\nreturn r'),
+  p('const k = { a: 1 }\nlet r = []\nswitch (k) { case { a: 1 }: r.push("literal"); break; case k: r.push("same") }\nreturn r'),
+  p('const f = () => { switch (1) { case 1: try { return "t" } finally { log.push("f") } } }\nconst log = []\nreturn [f(), log]'),
 
   // Lambdas and closures
   p('const make = () => { let n = 0; return () => ++n }\nconst c = make()\nc(); c()\nreturn c()'),

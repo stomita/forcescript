@@ -33,7 +33,6 @@ public with sharing class FjsParser {
         'var' => 'var is not supported (use let or const)',
         'function' => 'function is not supported (use an arrow function)',
         'class' => 'class is not supported',
-        'switch' => 'switch is not supported (use if)',
         'do' => 'do...while is not supported (use while)',
         'with' => 'with is not supported',
         'debugger' => 'debugger is not supported',
@@ -49,6 +48,7 @@ public with sharing class FjsParser {
     // Nesting depth inside brackets and the like in the current statement. Only at 0 are ( and [ after a line break a syntax error
     private Integer nest = 0;
     private Integer loopDepth = 0;
+    private Integer switchDepth = 0;
     private List<Set<String>> scopes = new List<Set<String>>();
 
     private FjsParser(String source) {
@@ -259,6 +259,9 @@ public with sharing class FjsParser {
             if (w.equals('for')) {
                 return parseFor();
             }
+            if (w.equals('switch')) {
+                return parseSwitch();
+            }
             if (w.equals('return')) {
                 return parseReturn();
             }
@@ -384,6 +387,48 @@ public with sharing class FjsParser {
         Map<String, Object> st = node('WhileStatement', advance().startPos);
         st.put('test', parseParenExpression());
         st.put('body', parseLoopBody());
+        return finish(st);
+    }
+
+    /** switch. The case clauses share one block scope, as in ECMAScript. */
+    private Map<String, Object> parseSwitch() {
+        Map<String, Object> st = node('SwitchStatement', advance().startPos);
+        st.put('discriminant', parseParenExpression());
+        expectP('{');
+        pushScope();
+        switchDepth++;
+        List<Object> cases = new List<Object>();
+        Boolean seenDefault = false;
+        while (!isP('}')) {
+            if (cur().kind == FjsLexer.EOF) {
+                throw fail('Expected "}"');
+            }
+            Map<String, Object> c = node('SwitchCase', cur().startPos);
+            if (isName('case')) {
+                advance();
+                c.put('test', parseExpr());
+            } else if (isName('default')) {
+                if (seenDefault) {
+                    throw fail('A switch can have only one default clause');
+                }
+                seenDefault = true;
+                advance();
+                c.put('test', null);
+            } else {
+                throw fail('Expected "case" or "default"');
+            }
+            expectP(':');
+            List<Object> consequent = new List<Object>();
+            while (!isP('}') && !isName('case') && !isName('default') && cur().kind != FjsLexer.EOF) {
+                consequent.add(parseStatement(true));
+            }
+            c.put('consequent', consequent);
+            cases.add(finish(c));
+        }
+        switchDepth--;
+        popScope();
+        expectP('}');
+        st.put('cases', cases);
         return finish(st);
     }
 
@@ -527,8 +572,8 @@ public with sharing class FjsParser {
         if (cur().kind == FjsLexer.NAME && !cur().nlBefore) {
             throw fail('Labeled ' + w + ' is not supported');
         }
-        if (loopDepth == 0) {
-            throw failAt(w + ' can only be used inside a loop', kw.startPos);
+        if (loopDepth == 0 && (w.equals('continue') || switchDepth == 0)) {
+            throw failAt(w.equals('break') ? 'break can only be used inside a loop or a switch' : 'continue can only be used inside a loop', kw.startPos);
         }
         st.put('label', null);
         consumeSemicolon();
@@ -727,8 +772,10 @@ public with sharing class FjsParser {
             declare((String) id.get('name'), startOf(id));
         }
         Integer savedLoop = loopDepth;
+        Integer savedSwitch = switchDepth;
         Integer savedNest = nest;
         loopDepth = 0;
+        switchDepth = 0;
         if (isP('{')) {
             fn.put('expression', false);
             fn.put('body', parseBlockInScope());
@@ -737,6 +784,7 @@ public with sharing class FjsParser {
             fn.put('body', parseAssignment());
         }
         loopDepth = savedLoop;
+        switchDepth = savedSwitch;
         nest = savedNest;
         popScope();
         return finish(fn);

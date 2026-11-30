@@ -10,7 +10,7 @@ public with sharing class FjsCompiler {
 
     // Things that need cleanup when control is transferred
     private class Ctx {
-        String kind; // 'fn', 'env', 'loop', 'iter', 'try'
+        String kind; // 'fn', 'env', 'loop', 'switch', 'iter', 'try'
         FjsAnalyzer.Scope scope;
         Label breakL;
         Label continueL;
@@ -335,10 +335,17 @@ public with sharing class FjsCompiler {
             compileFor(st);
         } else if (t.equals('ForOfStatement')) {
             compileForOf(st);
+        } else if (t.equals('SwitchStatement')) {
+            compileSwitch(st);
         } else if (t.equals('BreakStatement') || t.equals('ContinueStatement')) {
             Boolean isBreak = t.equals('BreakStatement');
             for (Integer i = ctxs.size() - 1; i >= 0; i--) {
                 Ctx c = ctxs[i];
+                if (isBreak && c.kind.equals('switch')) {
+                    emitExits(i);
+                    emitJump(FjsProgram.JUMP, c.breakL);
+                    return;
+                }
                 if (c.kind.equals('loop')) {
                     emitExits(isBreak ? i : c.continueDepth);
                     emitJump(FjsProgram.JUMP, isBreak ? c.breakL : c.continueL);
@@ -373,6 +380,48 @@ public with sharing class FjsCompiler {
         } else {
             throw new FjsException('Internal error: unsupported statement ' + t);
         }
+    }
+
+    /**
+     * switch: compares the discriminant with each case test in order using ===, jumps to the first match
+     * (or to default), and lays out the case bodies in order so that control falls through without break.
+     */
+    private void compileSwitch(Map<String, Object> st) {
+        compileExpr((Map<String, Object>) st.get('discriminant'));
+        Integer temp = allocTemp();
+        emit(FjsProgram.STORE_LOCAL, temp);
+        FjsAnalyzer.Scope scope = (FjsAnalyzer.Scope) st.get('__scope');
+        enterScope(scope);
+        List<Object> cases = (List<Object>) st.get('cases');
+        List<Label> bodies = new List<Label>();
+        Label endL = new Label();
+        Integer defaultIndex = -1;
+        for (Integer i = 0; i < cases.size(); i++) {
+            Map<String, Object> c = (Map<String, Object>) cases[i];
+            bodies.add(new Label());
+            Map<String, Object> test = (Map<String, Object>) c.get('test');
+            if (test == null) {
+                defaultIndex = i;
+                continue;
+            }
+            at(c);
+            emit(FjsProgram.LOAD_LOCAL, temp);
+            compileExpr(test);
+            emit(FjsProgram.SEQ);
+            emitJump(FjsProgram.JUMP_IF_TRUE, bodies[i]);
+        }
+        emitJump(FjsProgram.JUMP, defaultIndex >= 0 ? bodies[defaultIndex] : endL);
+        Ctx sw = new Ctx();
+        sw.kind = 'switch';
+        sw.breakL = endL;
+        ctxs.add(sw);
+        for (Integer i = 0; i < cases.size(); i++) {
+            place(bodies[i]);
+            compileStatements((List<Object>) ((Map<String, Object>) cases[i]).get('consequent'));
+        }
+        ctxs.remove(ctxs.size() - 1);
+        place(endL);
+        leaveScope(scope);
     }
 
     private Ctx pushLoop(Label breakL, Label continueL) {

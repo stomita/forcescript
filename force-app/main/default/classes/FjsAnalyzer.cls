@@ -265,6 +265,28 @@ public with sharing class FjsAnalyzer {
             }
             visitStatement((Map<String, Object>) st.get('body'));
             popScope();
+        } else if (t.equals('SwitchStatement')) {
+            visitExpr((Map<String, Object>) st.get('discriminant'));
+            // The case clauses share one block scope
+            pushScope(st, false, current.fn);
+            List<Object> all = new List<Object>();
+            for (Object o : (List<Object>) st.get('cases')) {
+                all.addAll((List<Object>) ((Map<String, Object>) o).get('consequent'));
+            }
+            hoist(all);
+            // A jump to a later case can skip a declaration, so a position after the declaration does not prove
+            // that the variable is initialized
+            for (Binding b : current.ordered) {
+                b.declEnd = 2147483647;
+            }
+            for (Object o : (List<Object>) st.get('cases')) {
+                Map<String, Object> c = (Map<String, Object>) o;
+                if (c.get('test') != null) {
+                    visitExpr((Map<String, Object>) c.get('test'));
+                }
+                visitStatements((List<Object>) c.get('consequent'));
+            }
+            popScope();
         } else if (t.equals('ReturnStatement') || t.equals('ThrowStatement')) {
             if (st.get('argument') != null) {
                 visitExpr((Map<String, Object>) st.get('argument'));

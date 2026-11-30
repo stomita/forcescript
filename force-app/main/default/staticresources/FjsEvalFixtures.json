@@ -492,6 +492,107 @@
  },
  {
   "mode": "program",
+  "src": "const f = x => { switch (x) { case 1: return \"one\"; case \"1\": return \"string one\"; case null: return \"null\"; default: return \"other\" } }\nreturn [f(1), f(\"1\"), f(null), f(undefined), f(2)]",
+  "inputs": {},
+  "result": [
+   "one",
+   "string one",
+   "null",
+   "other",
+   "other"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nfor (const x of [1, 2, 3, 4]) { switch (x) { case 1: out.push(\"a\"); case 2: out.push(\"b\"); break; default: out.push(\"d\"); case 4: out.push(\"e\") } }\nreturn out",
+  "inputs": {},
+  "result": [
+   "a",
+   "b",
+   "b",
+   "d",
+   "e",
+   "e"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nfor (const x of [1, 2, 3]) { switch (x) { case 2: continue; default: out.push(x) } out.push(\"after\") }\nreturn out",
+  "inputs": {},
+  "result": [
+   1,
+   "after",
+   3,
+   "after"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const log = []\nconst t = v => { log.push(v); return v }\nswitch (t(2)) { case t(1): log.push(\"one\"); break; default: log.push(\"default\"); break; case t(2): log.push(\"two\"); case t(3): log.push(\"three\") }\nreturn log",
+  "inputs": {},
+  "result": [
+   2,
+   1,
+   2,
+   "two",
+   "three"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const fs = []\nswitch (1) { case 1: let x = 10; fs.push(() => x); x++ }\nreturn fs[0]()",
+  "inputs": {},
+  "result": 11,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "switch (2) { case 1: let x = 1; break; case 2: return x }",
+  "inputs": {},
+  "error": "ReferenceError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "switch (2) { case 1: let x = 1; break; case 2: x = 5; return x }",
+  "inputs": {},
+  "error": "ReferenceError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let r\nswitch (NaN) { case NaN: r = \"nan\"; break; default: r = \"default\" }\nreturn r",
+  "inputs": {},
+  "result": "default",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const k = { a: 1 }\nlet r = []\nswitch (k) { case { a: 1 }: r.push(\"literal\"); break; case k: r.push(\"same\") }\nreturn r",
+  "inputs": {},
+  "result": [
+   "same"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const f = () => { switch (1) { case 1: try { return \"t\" } finally { log.push(\"f\") } } }\nconst log = []\nreturn [f(), log]",
+  "inputs": {},
+  "result": [
+   "t",
+   [
+    "f"
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "const make = () => { let n = 0; return () => ++n }\nconst c = make()\nc(); c()\nreturn c()",
   "inputs": {},
   "result": 3,
