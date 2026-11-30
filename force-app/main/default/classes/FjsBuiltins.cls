@@ -46,6 +46,11 @@ public with sharing class FjsBuiltins {
         A_LASTINDEXOF = 305, A_FINDLAST = 306, A_FINDLASTINDEX = 307, A_REDUCERIGHT = 308, A_SHIFT = 309,
         A_UNSHIFT = 310, A_SPLICE = 311, A_FILL = 312, A_KEYS = 313, A_VALUES = 314, A_ENTRIES = 315;
     public static final Integer AR_OF = 93, S_FROMCHARCODE = 94;
+    // Number methods and functions, and more Object and Map functions
+    public static final Integer N_TOFIXED = 95, N_TOLOCALESTRING = 96, N_TOSTRING = 97, N_ISINTEGER = 98,
+        N_ISSAFEINTEGER = 99, F_PARSEINT = 120, F_PARSEFLOAT = 121, O_FROMENTRIES = 85, O_ASSIGN = 86,
+        O_GROUPBY = 87, MAP_GROUPBY = 88;
+    private static Map<String, Fn> numberMethods;
     // Other functions
     public static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
         M_SQRT = 67, F_NUMBER = 70, F_STRING = 71, F_BOOLEAN = 72, N_ISNAN = 73, N_ISFINITE = 74,
@@ -94,6 +99,16 @@ public with sharing class FjsBuiltins {
         return arrayMethods.containsKey(name) ? (Object) arrayMethods.get(name) : FjsValues.UNDEFINED;
     }
 
+    public static Object numberMethod(String name) {
+        if (numberMethods == null) {
+            numberMethods = new Map<String, Fn>{
+                'toFixed' => fn('toFixed', N_TOFIXED), 'toLocaleString' => fn('toLocaleString', N_TOLOCALESTRING),
+                'toString' => fn('toString', N_TOSTRING)
+            };
+        }
+        return numberMethods.containsKey(name) ? (Object) numberMethods.get(name) : FjsValues.UNDEFINED;
+    }
+
     public static Object stringMethod(String name) {
         if (stringMethods == null) {
             stringMethods = new Map<String, Fn>{
@@ -138,12 +153,20 @@ public with sharing class FjsBuiltins {
         Namespace jsonNs = new Namespace('JSON');
         jsonNs.members.putAll(new Map<String, Object>{ 'stringify' => fn('stringify', J_STRINGIFY), 'parse' => fn('parse', J_PARSE) });
         Fn numberFn = ctorLike('Number', F_NUMBER);
-        numberFn.statics = new Map<String, Object>{ 'isNaN' => fn('isNaN', N_ISNAN), 'isFinite' => fn('isFinite', N_ISFINITE) };
+        Fn parseIntFn = fn('parseInt', F_PARSEINT);
+        Fn parseFloatFn = fn('parseFloat', F_PARSEFLOAT);
+        numberFn.statics = new Map<String, Object>{
+            'isNaN' => fn('isNaN', N_ISNAN), 'isFinite' => fn('isFinite', N_ISFINITE), 'isInteger' => fn('isInteger', N_ISINTEGER),
+            'isSafeInteger' => fn('isSafeInteger', N_ISSAFEINTEGER), 'parseInt' => parseIntFn, 'parseFloat' => parseFloatFn
+        };
         Fn objectFn = ctorLike('Object', F_OBJECT);
         objectFn.statics = new Map<String, Object>{
             'keys' => fn('keys', O_KEYS), 'values' => fn('values', O_VALUES), 'entries' => fn('entries', O_ENTRIES),
-            'isFrozen' => fn('isFrozen', O_ISFROZEN)
+            'isFrozen' => fn('isFrozen', O_ISFROZEN), 'fromEntries' => fn('fromEntries', O_FROMENTRIES),
+            'assign' => fn('assign', O_ASSIGN), 'groupBy' => fn('groupBy', O_GROUPBY)
         };
+        Fn mapFn = ctorLike('Map', F_MAP);
+        mapFn.statics = new Map<String, Object>{ 'groupBy' => fn('groupBy', MAP_GROUPBY) };
         Fn arrayFn = ctorLike('Array', F_ARRAY);
         arrayFn.statics = new Map<String, Object>{
             'isArray' => fn('isArray', AR_ISARRAY), 'from' => fn('from', AR_FROM), 'of' => fn('of', AR_OF)
@@ -154,7 +177,7 @@ public with sharing class FjsBuiltins {
             'Math' => mathNs, 'JSON' => jsonNs, 'Number' => numberFn, 'String' => stringFn,
             'Boolean' => ctorLike('Boolean', F_BOOLEAN), 'Object' => objectFn, 'Array' => arrayFn,
             'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED,
-            'Map' => ctorLike('Map', F_MAP), 'Set' => ctorLike('Set', F_SET)
+            'Map' => mapFn, 'Set' => ctorLike('Set', F_SET), 'parseInt' => parseIntFn, 'parseFloat' => parseFloatFn
         });
         Fn dateFn = ctorLike('Date', FjsDates.F_DATE);
         dateFn.statics = new Map<String, Object>{
@@ -612,6 +635,70 @@ public with sharing class FjsBuiltins {
             }
             when 93 {
                 return new List<Object>(args);
+            }
+            when 95, 96, 97 {
+                return invokeNumber(f, receiver, args);
+            }
+            when 98, 99 {
+                Object v = arg(args, 0);
+                if (!(v instanceof Decimal)) {
+                    return false;
+                }
+                Decimal d = (Decimal) v;
+                return d == d.round(System.RoundingMode.DOWN) && (id == 98 || d.abs() <= 9007199254740991L);
+            }
+            when 120 {
+                return parseIntValue(FjsValues.toStr(arg(args, 0)), arg(args, 1));
+            }
+            when 121 {
+                return parseFloatValue(FjsValues.toStr(arg(args, 0)));
+            }
+            when 85 {
+                Map<String, Object> out = new Map<String, Object>();
+                for (Object item : iterate(arg(args, 0), 'Object.fromEntries')) {
+                    if (!(item instanceof List<Object>)) {
+                        throw FjsError.typeError('Elements of Object.fromEntries must be [key, value] arrays');
+                    }
+                    List<Object> pair = (List<Object>) item;
+                    out.put(FjsValues.toKey(pair.size() > 0 ? pair[0] : FjsValues.UNDEFINED), pair.size() > 1 ? pair[1] : FjsValues.UNDEFINED);
+                }
+                return out;
+            }
+            when 86 {
+                Object target = arg(args, 0);
+                if (FjsValues.isNullish(target)) {
+                    throw FjsError.typeError('Cannot convert null or undefined to an object');
+                }
+                if (!(target instanceof Map<String, Object>)) {
+                    throw FjsError.typeError('The target of Object.assign must be a plain object (records and other host objects cannot be modified)');
+                }
+                for (Integer i = 1; i < args.size(); i++) {
+                    FjsVm.spreadInto((Map<String, Object>) target, args[i]);
+                }
+                return target;
+            }
+            when 87, 88 {
+                List<Object> items = iterate(arg(args, 0), f.name);
+                Object cb = requireCallable(arg(args, 1), f.name);
+                Map<String, Object> groups = new Map<String, Object>();
+                FjsCollections.ScriptMap mapGroups = new FjsCollections.ScriptMap();
+                for (Integer i = 0; i < items.size(); i++) {
+                    FjsBudget.step(1);
+                    Object k = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ items[i], i });
+                    if (id == 87) {
+                        String key = FjsValues.toKey(k);
+                        if (!groups.containsKey(key)) {
+                            groups.put(key, new List<Object>());
+                        }
+                        ((List<Object>) groups.get(key)).add(items[i]);
+                    } else {
+                        if (!mapGroups.has(k)) {
+                            mapGroups.put(k, new List<Object>());
+                        }
+                        ((List<Object>) mapGroups.getValue(k)).add(items[i]);
+                    }
+                }
+                return id == 87 ? (Object) groups : (Object) mapGroups;
             }
             when 94 {
                 List<Integer> codes = new List<Integer>();
@@ -1158,6 +1245,192 @@ public with sharing class FjsBuiltins {
             return id == S_PADSTART ? pad + s : s + pad;
         }
         throw FjsError.typeError('The function "' + f.name + '" cannot be called');
+    }
+
+    // ---- Numbers ----
+
+    private static final String DIGITS36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+    /** toFixed, toLocaleString and toString of numbers. */
+    private static Object invokeNumber(Fn f, Object x, List<Object> args) {
+        if (!FjsValues.isNumber(x)) {
+            throw FjsError.typeError('The method "' + f.name + '" can only be used on numbers');
+        }
+        Integer id = f.id;
+        if (id == N_TOSTRING) {
+            Object r = arg(args, 0);
+            if (FjsValues.isUndefined(r)) {
+                return FjsValues.toStr(x);
+            }
+            Decimal radix = toInteger(r);
+            if (radix < 2 || radix > 36) {
+                throw FjsError.rangeError('The radix of toString must be between 2 and 36');
+            }
+            if (radix == 10 || x instanceof FjsValues.NonFinite) {
+                return FjsValues.toStr(x);
+            }
+            Decimal d = (Decimal) x;
+            if (d != d.round(System.RoundingMode.DOWN) || d.abs() > 9007199254740991L) {
+                throw FjsError.rangeError('toString with a radix other than 10 supports only safe integers');
+            }
+            Long n = d.abs().longValue();
+            Integer base = radix.intValue();
+            String out = n == 0 ? '0' : '';
+            while (n > 0) {
+                Integer digit = Math.mod(n, (Long) base).intValue();
+                out = DIGITS36.substring(digit, digit + 1) + out;
+                n = n / base;
+            }
+            return d < 0 ? '-' + out : out;
+        }
+        if (id == N_TOFIXED) {
+            Object fArg = arg(args, 0);
+            Decimal digits = FjsValues.isUndefined(fArg) ? 0 : toInteger(fArg);
+            if (digits < 0 || digits > 100) {
+                throw FjsError.rangeError('The digits of toFixed must be between 0 and 100');
+            }
+            if (x instanceof FjsValues.NonFinite) {
+                return FjsValues.toStr(x);
+            }
+            // Rounded in decimal, half away from zero ((1.005).toFixed(2) is "1.01", unlike binary floating point)
+            Decimal d = (Decimal) x;
+            String out = d.setScale(digits.intValue(), System.RoundingMode.HALF_UP).toPlainString();
+            return d < 0 && !out.startsWith('-') ? '-' + out : out;
+        }
+        // toLocaleString: a fixed format independent of the user's locale (the en-US format of JavaScript)
+        for (Object a : args) {
+            if (!FjsValues.isUndefined(a)) {
+                throw FjsError.typeError('toLocaleString does not support a locale or options (it always uses the format 1,234.567)');
+            }
+        }
+        if (x instanceof FjsValues.NonFinite) {
+            Integer sign = ((FjsValues.NonFinite) x).sign;
+            return sign == 0 ? 'NaN' : (sign > 0 ? '\u221E' : '-\u221E');
+        }
+        Decimal d = (Decimal) x;
+        String plain = d.abs().setScale(3, System.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        String intPart = plain.contains('.') ? plain.substringBefore('.') : plain;
+        String frac = plain.contains('.') ? '.' + plain.substringAfter('.') : '';
+        String grouped = '';
+        while (intPart.length() > 3) {
+            grouped = ',' + intPart.right(3) + grouped;
+            intPart = intPart.left(intPart.length() - 3);
+        }
+        return (d < 0 ? '-' : '') + intPart + grouped + frac;
+    }
+
+    private static Object parseIntValue(String s, Object radixArg) {
+        Integer i = 0;
+        Integer len = s.length();
+        while (i < len && isJsWhitespace(s.charAt(i))) {
+            i++;
+        }
+        Boolean negative = false;
+        if (i < len && (s.charAt(i) == 43 || s.charAt(i) == 45)) {
+            negative = s.charAt(i) == 45;
+            i++;
+        }
+        Decimal r = toInteger(radixArg);
+        Integer radix = r.intValue();
+        Boolean stripPrefix = true;
+        if (radix != 0) {
+            if (radix < 2 || radix > 36) {
+                return FjsValues.NAN;
+            }
+            stripPrefix = radix == 16;
+        } else {
+            radix = 10;
+        }
+        if (stripPrefix && i + 1 < len && s.charAt(i) == 48 && (s.charAt(i + 1) == 120 || s.charAt(i + 1) == 88)) {
+            i += 2;
+            radix = 16;
+        }
+        Decimal acc = 0;
+        Integer start = i;
+        while (i < len) {
+            Integer digit = DIGITS36.indexOf(s.substring(i, i + 1).toLowerCase());
+            if (digit < 0 || digit >= radix) {
+                break;
+            }
+            acc = acc * radix + digit;
+            i++;
+        }
+        if (i == start) {
+            return FjsValues.NAN;
+        }
+        return FjsValues.num(negative ? -acc : acc);
+    }
+
+    private static Object parseFloatValue(String s) {
+        Integer i = 0;
+        Integer len = s.length();
+        while (i < len && isJsWhitespace(s.charAt(i))) {
+            i++;
+        }
+        Integer start = i;
+        Boolean negative = false;
+        if (i < len && (s.charAt(i) == 43 || s.charAt(i) == 45)) {
+            negative = s.charAt(i) == 45;
+            i++;
+        }
+        if (s.substring(i).startsWith('Infinity')) {
+            return negative ? FjsValues.NEG_INFINITY : FjsValues.INFINITY;
+        }
+        Integer digits = 0;
+        while (i < len && s.charAt(i) >= 48 && s.charAt(i) <= 57) {
+            i++;
+            digits++;
+        }
+        if (i < len && s.charAt(i) == 46) {
+            i++;
+            while (i < len && s.charAt(i) >= 48 && s.charAt(i) <= 57) {
+                i++;
+                digits++;
+            }
+        }
+        if (digits == 0) {
+            return FjsValues.NAN;
+        }
+        Integer mantissaEnd = i;
+        Integer exponent = 0;
+        if (i < len && (s.charAt(i) == 101 || s.charAt(i) == 69)) {
+            Integer j = i + 1;
+            Boolean expNegative = false;
+            if (j < len && (s.charAt(j) == 43 || s.charAt(j) == 45)) {
+                expNegative = s.charAt(j) == 45;
+                j++;
+            }
+            Integer expStart = j;
+            while (j < len && s.charAt(j) >= 48 && s.charAt(j) <= 57 && j - expStart < 6) {
+                j++;
+            }
+            if (j > expStart) {
+                exponent = Integer.valueOf(s.substring(expStart, j)) * (expNegative ? -1 : 1);
+            }
+        }
+        String mantissa = s.substring(negative || s.charAt(start) == 43 ? start + 1 : start, mantissaEnd);
+        if (mantissa.endsWith('.')) {
+            mantissa += '0';
+        }
+        if (mantissa.startsWith('.')) {
+            mantissa = '0' + mantissa;
+        }
+        Decimal d = Decimal.valueOf(mantissa);
+        if (negative) {
+            d = -d;
+        }
+        if (exponent > 308 && d != 0) {
+            return d < 0 ? FjsValues.NEG_INFINITY : FjsValues.INFINITY;
+        }
+        if (exponent < -330) {
+            return 0;
+        }
+        if (exponent > 0) {
+            d = d * Decimal.valueOf(10).pow(exponent);
+        } else if (exponent < 0) {
+            d = d.divide(Decimal.valueOf(10).pow(-exponent), d.scale() - exponent);
+        }
+        return FjsValues.num(d);
     }
 
     private static Boolean isJsWhitespace(Integer c) {

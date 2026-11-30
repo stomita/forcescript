@@ -492,6 +492,188 @@
  },
  {
   "mode": "program",
+  "src": "return [(1.25).toFixed(1), (2.5).toFixed(0), (-2.5).toFixed(0), (1234.5678).toFixed(2), (0.000001).toFixed(3), (-0.001).toFixed(2), (5).toFixed(), (1e3).toFixed(2), Infinity.toFixed(2)]",
+  "inputs": {},
+  "result": [
+   "1.3",
+   "3",
+   "-3",
+   "1234.57",
+   "0.000",
+   "-0.00",
+   "5",
+   "1000.00",
+   "Infinity"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return (1.005).toFixed(2)",
+  "inputs": {},
+  "result": "1.01",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "return (1).toFixed(101)",
+  "inputs": {},
+  "error": "RangeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [(1234567.891).toLocaleString(), (1234.5).toLocaleString(), (-9876543.21).toLocaleString(), (0.12345).toLocaleString(), (999).toLocaleString(), (1000).toLocaleString(), NaN.toLocaleString(), (1.0005).toLocaleString()]",
+  "inputs": {},
+  "result": [
+   "1,234,567.891",
+   "1,234.5",
+   "-9,876,543.21",
+   "0.123",
+   "999",
+   "1,000",
+   "NaN",
+   "1.001"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return (1).toLocaleString(\"ja-JP\")",
+  "inputs": {},
+  "error": "TypeError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "return [(255).toString(16), (255).toString(2), (-35).toString(36), (12.5).toString(), (7).toString(10), String(1.5)]",
+  "inputs": {},
+  "result": [
+   "ff",
+   "11111111",
+   "-z",
+   "12.5",
+   "7",
+   "1.5"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [parseInt(\"42px\"), parseInt(\"  -17\"), parseInt(\"0x1F\"), parseInt(\"ff\", 16), parseInt(\"101\", 2), Number.isNaN(parseInt(\"abc\")), parseInt(\"12.9\"), Number.isNaN(parseInt(\"7\", 1)), Number.parseInt(\"08\")]",
+  "inputs": {},
+  "result": [
+   42,
+   -17,
+   31,
+   255,
+   5,
+   true,
+   12,
+   true,
+   8
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [parseFloat(\"3.14abc\"), parseFloat(\"  -0.5\"), parseFloat(\".25\"), parseFloat(\"1e3x\"), parseFloat(\"2.5e-2\"), parseFloat(\"-Infinity\") === -Infinity, Number.isNaN(parseFloat(\"x1\")), parseFloat(\"7.\"), Number.parseFloat(\"1E+2\")]",
+  "inputs": {},
+  "result": [
+   3.14,
+   -0.5,
+   0.25,
+   1000,
+   0.025,
+   true,
+   true,
+   7,
+   100
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [Number.isInteger(5), Number.isInteger(5.5), Number.isInteger(\"5\"), Number.isInteger(Infinity), Number.isSafeInteger(2 ** 53), Number.isSafeInteger(2 ** 53 - 1)]",
+  "inputs": {},
+  "result": [
+   true,
+   false,
+   false,
+   false,
+   false,
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [Object.fromEntries([[\"a\", 1], [\"b\", 2]]), Object.fromEntries(new Map([[\"x\", true]])), Object.assign({ a: 1 }, { b: 2 }, null, { a: 3 })]",
+  "inputs": {},
+  "result": [
+   {
+    "a": 1,
+    "b": 2
+   },
+   {
+    "x": true
+   },
+   {
+    "a": 3,
+    "b": 2
+   }
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const target = {}\nconst r = Object.assign(target, { k: 1 })\nreturn [r === target, target]",
+  "inputs": {},
+  "result": [
+   true,
+   {
+    "k": 1
+   }
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const xs = [{ s: \"a\", n: 1 }, { s: \"b\", n: 2 }, { s: \"a\", n: 3 }]\nconst g = Object.groupBy(xs, x => x.s)\nconst m = Map.groupBy(xs, x => x.n % 2 === 0)\nreturn [g, m.get(true).length, m.get(false).map(x => x.n), [...m.keys()]]",
+  "inputs": {},
+  "result": [
+   {
+    "a": [
+     {
+      "s": "a",
+      "n": 1
+     },
+     {
+      "s": "a",
+      "n": 3
+     }
+    ],
+    "b": [
+     {
+      "s": "b",
+      "n": 2
+     }
+    ]
+   },
+   1,
+   [
+    1,
+    3
+   ],
+   [
+    false,
+    true
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "const a = [1, 2, 3, 4]\nreturn [a.at(0), a.at(-1), a.at(9), a.lastIndexOf(2), [1, 2, 1].lastIndexOf(1), [1, 2, 1].lastIndexOf(1, -2), a.findLast(x => x % 2), a.findLastIndex(x => x > 9), a.toReversed(), a, [3, 1, 2].toSorted(), [3, 1, 2].toSorted((x, y) => y - x)]",
   "inputs": {},
   "result": [

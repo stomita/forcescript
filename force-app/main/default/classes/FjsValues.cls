@@ -461,6 +461,9 @@ public with sharing class FjsValues {
             }
             return FjsBuiltins.stringMethod(k);
         }
+        if (isNumber(obj)) {
+            return FjsBuiltins.numberMethod(toKey(key));
+        }
         if (isNullish(obj)) {
             throw FjsError.typeError('Cannot read property "' + toKey(key) + '" of ' + toStr(obj));
         }

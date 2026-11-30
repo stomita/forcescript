@@ -1239,7 +1239,8 @@ public with sharing class FjsVm {
         return null;
     }
 
-    private void spreadInto(Map<String, Object> target, Object src) {
+    /** Copies the properties of src into target, as in { ...src }. */
+    public static void spreadInto(Map<String, Object> target, Object src) {
         if (FjsValues.isNullish(src)) {
             return;
         }
