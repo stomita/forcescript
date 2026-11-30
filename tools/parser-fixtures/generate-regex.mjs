@@ -26,17 +26,27 @@ const fixtures = regexCases.map((c) => {
   const plainFlags = c.flags.replace('g', '');
   const once = new RegExp(c.pattern, plainFlags);
   const all = new RegExp(c.pattern, plainFlags + 'g');
+  const froms = c.froms || [];
+  const limits = c.limits || [2];
+  const replacements = c.replacements || [c.replacement];
+  const plain = (xs) => xs.map((x) => (x === undefined ? null : x));
   const results = c.inputs.map((input) => ({
     input,
     test: once.test(input),
     first: matchOf(once.exec(input)),
+    // The first match that starts at the index or later (a g regular expression starts at lastIndex)
+    from: froms.map((i) => {
+      const g = new RegExp(c.pattern, plainFlags + 'g');
+      g.lastIndex = i;
+      return matchOf(g.exec(input));
+    }),
     all: [...input.matchAll(all)].map(matchOf),
-    replace: input.replace(once, c.replacement),
-    replaceAll: input.replace(all, c.replacement),
-    split: input.split(once).map((x) => (x === undefined ? null : x)),
-    splitLimit: input.split(once, 2).map((x) => (x === undefined ? null : x)),
+    replace: replacements.map((rep) => input.replace(once, rep)),
+    replaceAll: replacements.map((rep) => input.replace(all, rep)),
+    split: plain(input.split(once)),
+    splitLimits: limits.map((n) => plain(input.split(once, n))),
   }));
-  return { pattern: c.pattern, flags: c.flags, replacement: c.replacement, source: base.source, results };
+  return { pattern: c.pattern, flags: c.flags, froms, limits, replacements, source: base.source, results };
 });
 
 writeFileSync(OUT, JSON.stringify(fixtures, null, 1) + '\n');

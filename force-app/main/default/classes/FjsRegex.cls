@@ -854,9 +854,11 @@ public with sharing class FjsRegex {
     }
 
     /**
-     * The most reads at one input position along one path: each character set can be tried there at most once
-     * (a repeat's child consumes in every round), ^ and $ read nothing, and the lookarounds used for the multiline
-     * anchors and for \b read one or two characters each.
+     * The most reads at one input position along one path. Items of a sequence are tried at the same position only
+     * while the earlier ones can end there: an item that can match the empty string, or a repeat with a variable
+     * count (its child is tried once more and fails before what follows is tried). Within such a window every
+     * character set reads once; the branches of an alternation are tried at the same position; ^ and $ read
+     * nothing, and the lookarounds of the multiline anchors and of \b read one or two characters each.
      */
     private Integer countWidth(Node n) {
         if (n.kind == N_SET) {
@@ -868,11 +870,31 @@ public with sharing class FjsRegex {
         if (n.kind == N_WORDB || n.kind == N_NWORDB) {
             return 4;
         }
-        Integer w = 0;
-        for (Node c : n.items) {
-            w += countWidth(c);
+        if (n.kind == N_GROUP || n.kind == N_REPEAT) {
+            return countWidth(n.items[0]);
         }
-        return w;
+        if (n.kind == N_ALT) {
+            Integer w = 0;
+            for (Node c : n.items) {
+                w += countWidth(c);
+            }
+            return w;
+        }
+        // N_SEQ: the largest window of items tried at one position
+        Integer best = 0;
+        for (Integer i = 0; i < n.items.size(); i++) {
+            Integer w = 0;
+            for (Integer k = i; k < n.items.size(); k++) {
+                Node c = n.items[k];
+                w += countWidth(c);
+                Boolean passesOn = c.nullable || (c.kind == N_REPEAT && c.min != c.max);
+                if (!passesOn) {
+                    break;
+                }
+            }
+            best = Math.max(best, w);
+        }
+        return best;
     }
 
     // ---- Cost bounds ----
@@ -898,6 +920,7 @@ public with sharing class FjsRegex {
     }
 
     /** The most reads of a search that tries every start position from fromIndex to the end. */
+    @TestVisible
     private Long searchBound(Integer len, Integer fromIndex) {
         Integer m = len - fromIndex;
         Long one = attemptBound(m);
@@ -1021,8 +1044,13 @@ public with sharing class FjsRegex {
 
     // ---- Matching ----
 
+    // The number of Matchers created (for tests)
+    @TestVisible
+    private static Integer matchersCreated = 0;
+
     private Matcher matcherFor(String s, Long cost) {
         if (matcher == null || !s.equals(matcherInput) || spent + cost > READ_LIMIT) {
+            matchersCreated++;
             matcher = compiled.matcher(s);
             matcher.useAnchoringBounds(false);
             matcher.useTransparentBounds(true);

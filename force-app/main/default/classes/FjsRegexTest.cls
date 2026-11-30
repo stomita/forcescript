@@ -29,7 +29,9 @@ private class FjsRegexTest {
                 failures.add(label + ': expected a SyntaxError, but it compiled to ' + re.javaPattern);
                 continue;
             }
-            String replacement = (String) c.get('replacement');
+            List<Object> froms = (List<Object>) c.get('froms');
+            List<Object> limits = (List<Object>) c.get('limits');
+            List<Object> replacements = (List<Object>) c.get('replacements');
             for (Object ro : (List<Object>) c.get('results')) {
                 Map<String, Object> r = (Map<String, Object>) ro;
                 String input = (String) r.get('input');
@@ -37,15 +39,30 @@ private class FjsRegexTest {
                 try {
                     check(failures, at + ' test', r.get('test'), re.test(input));
                     check(failures, at + ' exec', r.get('first'), toJson(re.exec(input, 0)));
+                    List<Object> fromResults = new List<Object>();
+                    for (Object f : froms) {
+                        fromResults.add(toJson(re.exec(input, (Integer) f)));
+                    }
+                    check(failures, at + ' exec from ' + froms, r.get('from'), fromResults);
                     List<Object> all = new List<Object>();
                     for (FjsRegex.Match m : re.matchAll(input)) {
                         all.add(toJson(m));
                     }
                     check(failures, at + ' matchAll', r.get('all'), all);
-                    check(failures, at + ' replace', r.get('replace'), re.replace(input, replacement, false));
-                    check(failures, at + ' replaceAll', r.get('replaceAll'), re.replace(input, replacement, true));
+                    List<Object> replaced = new List<Object>();
+                    List<Object> replacedAll = new List<Object>();
+                    for (Object rep : replacements) {
+                        replaced.add(re.replace(input, (String) rep, false));
+                        replacedAll.add(re.replace(input, (String) rep, true));
+                    }
+                    check(failures, at + ' replace', r.get('replace'), replaced);
+                    check(failures, at + ' replaceAll', r.get('replaceAll'), replacedAll);
                     check(failures, at + ' split', r.get('split'), re.split(input, null));
-                    check(failures, at + ' split limit', r.get('splitLimit'), re.split(input, 2));
+                    List<Object> splits = new List<Object>();
+                    for (Object n : limits) {
+                        splits.add(re.split(input, (Integer) n));
+                    }
+                    check(failures, at + ' split limits ' + limits, r.get('splitLimits'), splits);
                 } catch (Exception e) {
                     failures.add(at + ': ' + e.getTypeName() + ' ' + e.getMessage());
                 }
@@ -69,7 +86,118 @@ private class FjsRegexTest {
         }
     }
 
-    // ---- Safety: inputs that would stop the transaction with Apex Pattern alone ----
+    // ---- Differences from JavaScript decided in the design (not compared with Node.js) ----
+
+    @IsTest
+    static void caseInsensitiveUsesUnicodeCaseFolding() {
+        // Java's Unicode case folding: U+017F matches s and U+212A matches k (JavaScript without u: no match)
+        System.assertEquals(2, FjsRegex.compile('[ks]', 'gi').matchAll('\u017F\u212A').size());
+    }
+
+    @IsTest
+    static void surrogatePairsAreOneCharacter() {
+        List<FjsRegex.Match> ms = FjsRegex.compile('.', 'g').matchAll('A\uD83D\uDE00B');
+        System.assertEquals(3, ms.size());
+        System.assertEquals(new List<Integer>{ 0, 1, 3 }, new List<Integer>{ ms[0].startIndex, ms[1].startIndex, ms[2].startIndex });
+    }
+
+    @IsTest
+    static void patternLengthLimit() {
+        System.assertEquals(true, FjsRegex.compile('a'.repeat(1000), '').test('a'.repeat(1000)));
+        System.assertEquals('SyntaxError', errorOf('a'.repeat(1001), '').kind);
+    }
+
+    private static FjsRegex.RegexException errorOf(String pattern, String flags) {
+        try {
+            FjsRegex.compile(pattern, flags);
+        } catch (FjsRegex.RegexException e) {
+            return e;
+        }
+        return null;
+    }
+
+    // ---- The estimate of reads must not be lower than the reads Apex counts ----
+
+    /**
+     * Runs the translated pattern on ONE Matcher as many times as fit in 1,000,000 reads by the estimate.
+     * Apex adds up the reads of a Matcher and stops the transaction above 1,000,000, so if the real reads of one
+     * search were larger than the estimate, this test method would stop with LimitException.
+     */
+    private static void assertEstimateCoversReads(FjsRegex re, String s, Boolean search) {
+        Long estimate = search ? re.searchBound(s.length(), 0) : re.attemptBound(s.length());
+        System.assert(estimate <= 500000, 'Choose a shorter input: the estimate is ' + estimate);
+        Integer times = (Integer) (990000 / estimate);
+        System.assert(times >= 2, 'The estimate is too large to check: ' + estimate);
+        Matcher m = Pattern.compile(re.javaPattern).matcher(s);
+        m.useAnchoringBounds(false);
+        m.useTransparentBounds(true);
+        for (Integer i = 0; i < times; i++) {
+            m.region(0, s.length());
+            Boolean found = search ? m.find() : m.lookingAt();
+        }
+    }
+
+    @IsTest
+    static void estimateDeterministicPattern() {
+        // Possessive: Java reads each a once. A greedy a* would read 2n and stop this test
+        FjsRegex re = FjsRegex.compile('^a*b', '');
+        assertEstimateCoversReads(re, 'a'.repeat(120000), false);
+    }
+
+    @IsTest
+    static void estimateOneAmbiguousRepeat() {
+        FjsRegex re = FjsRegex.compile('^\\w*x', '');
+        assertEstimateCoversReads(re, 'a'.repeat(300), false);
+    }
+
+    @IsTest
+    static void estimateTwoAmbiguousRepeats() {
+        FjsRegex re = FjsRegex.compile('^\\w*\\w*x', '');
+        assertEstimateCoversReads(re, 'a'.repeat(45), false);
+    }
+
+    @IsTest
+    static void estimateBoundedRepeats() {
+        FjsRegex re = FjsRegex.compile('^a{1,9}a{1,9}a{1,9}b', '');
+        assertEstimateCoversReads(re, 'a'.repeat(27), false);
+        assertEstimateCoversReads(re, 'a'.repeat(60), false);
+    }
+
+    @IsTest
+    static void estimateOverlappingAlternatives() {
+        FjsRegex re = FjsRegex.compile('^(?:ab|a)(?:bc|b)(?:cd|c)(?:de|d)x', '');
+        assertEstimateCoversReads(re, 'abcde', false);
+        assertEstimateCoversReads(re, 'abcdey', false);
+    }
+
+    @IsTest
+    static void estimateNullablePartsBeforeARequiredOne() {
+        FjsRegex re = FjsRegex.compile('^a?b?c?d?e?f?g?h?z', '');
+        assertEstimateCoversReads(re, 'abcdefgh', false);
+    }
+
+    @IsTest
+    static void estimateMultilineAnchorsAndBoundaries() {
+        assertEstimateCoversReads(FjsRegex.compile('^a+$', 'm'), 'b\na'.repeat(40) + 'b', true);
+        assertEstimateCoversReads(FjsRegex.compile('\\ba+\\b', ''), 'ba '.repeat(30), true);
+        assertEstimateCoversReads(FjsRegex.compile('^a+$', 'm'), 'a\n'.repeat(60), false);
+    }
+
+    @IsTest
+    static void estimateLongLiteralSequences() {
+        FjsRegex re = FjsRegex.compile('a'.repeat(300) + 'b', '');
+        assertEstimateCoversReads(re, 'a'.repeat(300), false);
+        assertEstimateCoversReads(FjsRegex.compile('^(?:ab|cd|ef)+x', ''), 'abcdef'.repeat(10000), false);
+        assertEstimateCoversReads(FjsRegex.compile('^[a-z]+@[a-z]+\\.[a-z]{2,}$', ''), 'a'.repeat(40000) + '@b.c', false);
+    }
+
+    @IsTest
+    static void estimateUnanchoredSearch() {
+        assertEstimateCoversReads(FjsRegex.compile('[a-z]+@', ''), 'a'.repeat(200), true);
+        assertEstimateCoversReads(FjsRegex.compile('\\d+x', ''), '1'.repeat(200), true);
+    }
+
+    // ---- Inputs that would stop the transaction with Apex Pattern alone ----
 
     private static FjsRegex.RegexException rangeErrorOf(FjsRegex re, String s) {
         try {
@@ -84,7 +212,9 @@ private class FjsRegexTest {
     static void unanchoredSearchIsSplitAcrossMatchers() {
         // Apex alone: "Regex too complicated" from about 1,000 characters. Every part is deterministic here
         FjsRegex re = FjsRegex.compile('[a-z0-9._%+-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)+', '');
+        Integer before = FjsRegex.matchersCreated;
         System.assertEquals(null, re.exec('a'.repeat(3000) + '@', 0));
+        System.assert(FjsRegex.matchersCreated - before > 10, 'Expected many Matchers: ' + (FjsRegex.matchersCreated - before));
         FjsRegex.Match m = re.exec('a'.repeat(3000) + ' x@y.jp', 0);
         System.assertEquals(3001, m.startIndex);
     }
@@ -95,27 +225,29 @@ private class FjsRegexTest {
         FjsRegex re = FjsRegex.compile('[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}', '');
         System.assertEquals(true, re.test('mail: x@y.com'));
         FjsRegex.RegexException e = rangeErrorOf(re, 'a'.repeat(3000) + '@');
-        System.assertNotEquals(null, e, 'Expected a RangeError');
         System.assertEquals('RangeError', e.kind);
+        System.assert(e.getMessage().contains('match safely'), e.getMessage());
         // Starting with ^ makes it one attempt
         System.assertEquals(false, FjsRegex.compile('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$', '').test('a'.repeat(200) + '@'));
     }
 
     @IsTest
-    static void longInputsWithALinearPattern() {
+    static void lengthsAroundOneMillion() {
         FjsRegex re = FjsRegex.compile('\\d+', '');
-        FjsRegex.Match m = re.exec('x'.repeat(600000) + '42', 0);
-        System.assertEquals(600000, m.startIndex);
-        System.assertEquals('42', m.groups[0]);
-        System.assertEquals(null, re.exec('x'.repeat(1100000), 0));
+        for (Integer len : new List<Integer>{ 999999, 1000000, 1000001 }) {
+            System.assertEquals(null, re.exec('x'.repeat(len), 0), 'no digit, length ' + len);
+            FjsRegex.Match m = re.exec('x'.repeat(len - 1) + '7', 0);
+            System.assertEquals(len - 1, m.startIndex, 'one digit at the end, length ' + len);
+        }
     }
 
     @IsTest
-    static void greedyRepeatsBecomePossessive() {
-        FjsRegex re = FjsRegex.compile('^a*b', '');
-        System.assert(re.javaPattern.contains('*+'), re.javaPattern);
-        // Apex alone: "Regex too complicated" at 500,000 characters with a greedy a*
-        System.assertEquals(false, re.test('a'.repeat(100000)));
+    static void candidateSearchAcrossChunks() {
+        // The candidate finder reads 125,000 characters at a time; a run of digits across the boundary is one match
+        FjsRegex re = FjsRegex.compile('\\d+', '');
+        FjsRegex.Match m = re.exec('x'.repeat(124999) + '123456' + 'x'.repeat(10), 0);
+        System.assertEquals(124999, m.startIndex);
+        System.assertEquals('123456', m.groups[0]);
     }
 
     @IsTest
@@ -123,9 +255,7 @@ private class FjsRegexTest {
         FjsRegex re = FjsRegex.compile('\\w*x', '');
         System.assert(!re.javaPattern.contains('*+'), re.javaPattern);
         System.assertEquals(true, re.test('aaax'));
-        FjsRegex.RegexException e = rangeErrorOf(re, 'a'.repeat(2000));
-        System.assertNotEquals(null, e, 'Expected a RangeError');
-        System.assertEquals('RangeError', e.kind);
+        System.assertEquals('RangeError', rangeErrorOf(re, 'a'.repeat(2000)).kind);
     }
 
     @IsTest
@@ -133,23 +263,70 @@ private class FjsRegexTest {
         // Each start position reads to the end: about 800 million reads in total without a limit
         FjsRegex re = FjsRegex.compile('(?:a|b)*c', '');
         FjsRegex.RegexException e = rangeErrorOf(re, 'ab'.repeat(20000));
-        System.assertNotEquals(null, e, 'Expected a RangeError');
         System.assertEquals('RangeError', e.kind);
+        System.assert(e.getMessage().contains('search safely'), e.getMessage());
         System.assertEquals(true, FjsRegex.compile('^(?:a|b)*c', '').test('ab'.repeat(20000) + 'c'));
     }
 
     @IsTest
-    static void meterSeesTheWork() {
-        Counter c = new Counter();
-        FjsRegex.meter = c;
-        FjsRegex.compile('[a-z]+@', '').exec('a'.repeat(2000), 0);
-        System.assert(c.total > 1, String.valueOf(c.total));
+    static void deepRecursionInJavaIsACatchableError() {
+        // A lazy repeat of a group recurses in Java; a stack overflow must come back as a RangeError
+        FjsRegex re = FjsRegex.compile('^(?:a|b)*?c', '');
+        try {
+            System.assertEquals(true, re.test('ab'.repeat(30000) + 'c'));
+        } catch (FjsRegex.RegexException e) {
+            System.assertEquals('RangeError', e.kind);
+        }
     }
 
-    private class Counter implements FjsRegex.Meter {
+    // ---- The budget can stop the work part way ----
+
+    private class StopAfter implements FjsRegex.Meter {
         Integer total = 0;
+        Integer stopAt;
+        StopAfter(Integer stopAt) {
+            this.stopAt = stopAt;
+        }
         public void step(Integer n) {
             total += n;
+            if (total > stopAt) {
+                throw new BudgetStopException();
+            }
+        }
+    }
+
+    private class BudgetStopException extends Exception {
+    }
+
+    private static Integer stopsAfter(Integer stopAt, String op) {
+        StopAfter meter = new StopAfter(stopAt);
+        FjsRegex.meter = meter;
+        try {
+            FjsRegex re = FjsRegex.compile('a', 'g');
+            String s = 'a,'.repeat(5000);
+            if (op == 'matchAll') {
+                re.matchAll(s);
+            } else if (op == 'replace') {
+                re.replace(s, 'b', true);
+            } else if (op == 'split') {
+                re.split(s, null);
+            } else {
+                FjsRegex.compile('[a-z]+@', '').exec('a'.repeat(3000), 0);
+            }
+        } catch (BudgetStopException e) {
+            return meter.total;
+        } finally {
+            FjsRegex.meter = null;
+        }
+        return -1;
+    }
+
+    @IsTest
+    static void budgetStopsTheWorkPartWay() {
+        for (String op : new List<String>{ 'matchAll', 'replace', 'split', 'search' }) {
+            Integer total = stopsAfter(20, op);
+            System.assertNotEquals(-1, total, op + ' finished without asking the budget');
+            System.assert(total <= 25, op + ' stopped late: ' + total);
         }
     }
 
@@ -159,5 +336,6 @@ private class FjsRegexTest {
         FjsRegex re = FjsRegex.compile(FjsRegex.escape(s), '');
         System.assertEquals(0, re.exec(s, 0).startIndex);
         System.assertEquals(false, re.test('aXb'));
+        System.assertEquals('/a.b/gi', FjsRegex.compile('a.b', 'ig').toString());
     }
 }

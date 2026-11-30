@@ -2,7 +2,13 @@
  {
   "pattern": "abc",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "abc",
   "results": [
    {
@@ -14,6 +20,7 @@
       "abc"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 2,
@@ -22,29 +29,42 @@
       ]
      }
     ],
-    "replace": "xx[abc]xx",
-    "replaceAll": "xx[abc]xx",
+    "replace": [
+     "xx[abc]xx"
+    ],
+    "replaceAll": [
+     "xx[abc]xx"
+    ],
     "split": [
      "xx",
      "xx"
     ],
-    "splitLimit": [
-     "xx",
-     "xx"
+    "splitLimits": [
+     [
+      "xx",
+      "xx"
+     ]
     ]
    },
    {
     "input": "ab",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "ab",
-    "replaceAll": "ab",
+    "replace": [
+     "ab"
+    ],
+    "replaceAll": [
+     "ab"
+    ],
     "split": [
      "ab"
     ],
-    "splitLimit": [
-     "ab"
+    "splitLimits": [
+     [
+      "ab"
+     ]
     ]
    },
    {
@@ -56,6 +76,7 @@
       "abc"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -70,16 +91,22 @@
       ]
      }
     ],
-    "replace": "[abc]abc",
-    "replaceAll": "[abc][abc]",
+    "replace": [
+     "[abc]abc"
+    ],
+    "replaceAll": [
+     "[abc][abc]"
+    ],
     "split": [
      "",
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -87,7 +114,13 @@
  {
   "pattern": "a.c",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a.c",
   "results": [
    {
@@ -99,6 +132,7 @@
       "abc"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -107,43 +141,63 @@
       ]
      }
     ],
-    "replace": "[abc]",
-    "replaceAll": "[abc]",
+    "replace": [
+     "[abc]"
+    ],
+    "replaceAll": [
+     "[abc]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
     "input": "a\nc",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "a\nc",
-    "replaceAll": "a\nc",
+    "replace": [
+     "a\nc"
+    ],
+    "replaceAll": [
+     "a\nc"
+    ],
     "split": [
      "a\nc"
     ],
-    "splitLimit": [
-     "a\nc"
+    "splitLimits": [
+     [
+      "a\nc"
+     ]
     ]
    },
    {
     "input": "a c",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "a c",
-    "replaceAll": "a c",
+    "replace": [
+     "a c"
+    ],
+    "replaceAll": [
+     "a c"
+    ],
     "split": [
      "a c"
     ],
-    "splitLimit": [
-     "a c"
+    "splitLimits": [
+     [
+      "a c"
+     ]
     ]
    },
    {
@@ -155,6 +209,7 @@
       "ac"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -163,15 +218,21 @@
       ]
      }
     ],
-    "replace": "[ac]",
-    "replaceAll": "[ac]",
+    "replace": [
+     "[ac]"
+    ],
+    "replaceAll": [
+     "[ac]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -179,7 +240,13 @@
  {
   "pattern": "a.c",
   "flags": "s",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a.c",
   "results": [
    {
@@ -191,6 +258,7 @@
       "a\nc"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -199,15 +267,21 @@
       ]
      }
     ],
-    "replace": "[a\nc]",
-    "replaceAll": "[a\nc]",
+    "replace": [
+     "[a\nc]"
+    ],
+    "replaceAll": [
+     "[a\nc]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
@@ -219,6 +293,7 @@
       "a\rc"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -227,15 +302,21 @@
       ]
      }
     ],
-    "replace": "[a\rc]",
-    "replaceAll": "[a\rc]",
+    "replace": [
+     "[a\rc]"
+    ],
+    "replaceAll": [
+     "[a\rc]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -243,7 +324,13 @@
  {
   "pattern": "[a-c]+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[a-c]+",
   "results": [
    {
@@ -255,6 +342,7 @@
       "abcba"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 2,
@@ -263,29 +351,42 @@
       ]
      }
     ],
-    "replace": "xx[abcba]xx",
-    "replaceAll": "xx[abcba]xx",
+    "replace": [
+     "xx[abcba]xx"
+    ],
+    "replaceAll": [
+     "xx[abcba]xx"
+    ],
     "split": [
      "xx",
      "xx"
     ],
-    "splitLimit": [
-     "xx",
-     "xx"
+    "splitLimits": [
+     [
+      "xx",
+      "xx"
+     ]
     ]
    },
    {
     "input": "ABC",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "ABC",
-    "replaceAll": "ABC",
+    "replace": [
+     "ABC"
+    ],
+    "replaceAll": [
+     "ABC"
+    ],
     "split": [
      "ABC"
     ],
-    "splitLimit": [
-     "ABC"
+    "splitLimits": [
+     [
+      "ABC"
+     ]
     ]
    }
   ]
@@ -293,7 +394,13 @@
  {
   "pattern": "[^a-c]+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[^a-c]+",
   "results": [
    {
@@ -305,6 +412,7 @@
       "xyz"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 2,
@@ -313,15 +421,21 @@
       ]
      }
     ],
-    "replace": "ab[xyz]c",
-    "replaceAll": "ab[xyz]c",
+    "replace": [
+     "ab[xyz]c"
+    ],
+    "replaceAll": [
+     "ab[xyz]c"
+    ],
     "split": [
      "ab",
      "c"
     ],
-    "splitLimit": [
-     "ab",
-     "c"
+    "splitLimits": [
+     [
+      "ab",
+      "c"
+     ]
     ]
    }
   ]
@@ -329,7 +443,13 @@
  {
   "pattern": "[\\d\\-]+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[\\d\\-]+",
   "results": [
    {
@@ -341,6 +461,7 @@
       "03-1234-5678"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 5,
@@ -349,15 +470,21 @@
       ]
      }
     ],
-    "replace": "tel: [03-1234-5678]",
-    "replaceAll": "tel: [03-1234-5678]",
+    "replace": [
+     "tel: [03-1234-5678]"
+    ],
+    "replaceAll": [
+     "tel: [03-1234-5678]"
+    ],
     "split": [
      "tel: ",
      ""
     ],
-    "splitLimit": [
-     "tel: ",
-     ""
+    "splitLimits": [
+     [
+      "tel: ",
+      ""
+     ]
     ]
    }
   ]
@@ -365,7 +492,13 @@
  {
   "pattern": "\\d+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\d+",
   "results": [
    {
@@ -377,6 +510,7 @@
       "1"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -397,31 +531,44 @@
       ]
      }
     ],
-    "replace": "a[1]b22c333",
-    "replaceAll": "a[1]b[22]c[333]",
+    "replace": [
+     "a[1]b22c333"
+    ],
+    "replaceAll": [
+     "a[1]b[22]c[333]"
+    ],
     "split": [
      "a",
      "b",
      "c",
      ""
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    },
    {
     "input": "１２",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "１２",
-    "replaceAll": "１２",
+    "replace": [
+     "１２"
+    ],
+    "replaceAll": [
+     "１２"
+    ],
     "split": [
      "１２"
     ],
-    "splitLimit": [
-     "１２"
+    "splitLimits": [
+     [
+      "１２"
+     ]
     ]
    }
   ]
@@ -429,7 +576,13 @@
  {
   "pattern": "\\w+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\w+",
   "results": [
    {
@@ -441,6 +594,7 @@
       "foo_bar"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -455,30 +609,43 @@
       ]
      }
     ],
-    "replace": "[foo_bar] baz9",
-    "replaceAll": "[foo_bar] [baz9]",
+    "replace": [
+     "[foo_bar] baz9"
+    ],
+    "replaceAll": [
+     "[foo_bar] [baz9]"
+    ],
     "split": [
      "",
      " ",
      ""
     ],
-    "splitLimit": [
-     "",
-     " "
+    "splitLimits": [
+     [
+      "",
+      " "
+     ]
     ]
    },
    {
     "input": "é",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "é",
-    "replaceAll": "é",
+    "replace": [
+     "é"
+    ],
+    "replaceAll": [
+     "é"
+    ],
     "split": [
      "é"
     ],
-    "splitLimit": [
-     "é"
+    "splitLimits": [
+     [
+      "é"
+     ]
     ]
    }
   ]
@@ -486,7 +653,13 @@
  {
   "pattern": "\\s+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\s+",
   "results": [
    {
@@ -498,6 +671,7 @@
       " \t　 "
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -506,29 +680,42 @@
       ]
      }
     ],
-    "replace": "a[ \t　 ]b",
-    "replaceAll": "a[ \t　 ]b",
+    "replace": [
+     "a[ \t　 ]b"
+    ],
+    "replaceAll": [
+     "a[ \t　 ]b"
+    ],
     "split": [
      "a",
      "b"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    },
    {
     "input": "ab",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "ab",
-    "replaceAll": "ab",
+    "replace": [
+     "ab"
+    ],
+    "replaceAll": [
+     "ab"
+    ],
     "split": [
      "ab"
     ],
-    "splitLimit": [
-     "ab"
+    "splitLimits": [
+     [
+      "ab"
+     ]
     ]
    }
   ]
@@ -536,7 +723,13 @@
  {
   "pattern": "\\D\\W\\S",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\D\\W\\S",
   "results": [
    {
@@ -548,6 +741,7 @@
       "a !"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -556,15 +750,21 @@
       ]
      }
     ],
-    "replace": "[a !]1 x",
-    "replaceAll": "[a !]1 x",
+    "replace": [
+     "[a !]1 x"
+    ],
+    "replaceAll": [
+     "[a !]1 x"
+    ],
     "split": [
      "",
      "1 x"
     ],
-    "splitLimit": [
-     "",
-     "1 x"
+    "splitLimits": [
+     [
+      "",
+      "1 x"
+     ]
     ]
    }
   ]
@@ -572,7 +772,13 @@
  {
   "pattern": "\\x41\\u3042",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\x41\\u3042",
   "results": [
    {
@@ -584,6 +790,7 @@
       "Aあ"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -592,15 +799,21 @@
       ]
      }
     ],
-    "replace": "[Aあ]",
-    "replaceAll": "[Aあ]",
+    "replace": [
+     "[Aあ]"
+    ],
+    "replaceAll": [
+     "[Aあ]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -608,7 +821,13 @@
  {
   "pattern": "[\\b]",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[\\b]",
   "results": [
    {
@@ -620,6 +839,7 @@
       "\b"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -628,15 +848,21 @@
       ]
      }
     ],
-    "replace": "a[\b]b",
-    "replaceAll": "a[\b]b",
+    "replace": [
+     "a[\b]b"
+    ],
+    "replaceAll": [
+     "a[\b]b"
+    ],
     "split": [
      "a",
      "b"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    }
   ]
@@ -644,7 +870,13 @@
  {
   "pattern": "\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\/\\\\",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\/\\\\",
   "results": [
    {
@@ -656,6 +888,7 @@
       ".*+?()[]{}|/\\"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -664,15 +897,21 @@
       ]
      }
     ],
-    "replace": "[.*+?()[]{}|/\\]",
-    "replaceAll": "[.*+?()[]{}|/\\]",
+    "replace": [
+     "[.*+?()[]{}|/\\]"
+    ],
+    "replaceAll": [
+     "[.*+?()[]{}|/\\]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -680,7 +919,13 @@
  {
   "pattern": "a{",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a{",
   "results": [
    {
@@ -692,6 +937,7 @@
       "a{"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -700,15 +946,21 @@
       ]
      }
     ],
-    "replace": "[a{]b",
-    "replaceAll": "[a{]b",
+    "replace": [
+     "[a{]b"
+    ],
+    "replaceAll": [
+     "[a{]b"
+    ],
     "split": [
      "",
      "b"
     ],
-    "splitLimit": [
-     "",
-     "b"
+    "splitLimits": [
+     [
+      "",
+      "b"
+     ]
     ]
    }
   ]
@@ -716,7 +968,13 @@
  {
   "pattern": "a{2}",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a{2}",
   "results": [
    {
@@ -728,6 +986,7 @@
       "aa"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -736,15 +995,21 @@
       ]
      }
     ],
-    "replace": "[aa]a",
-    "replaceAll": "[aa]a",
+    "replace": [
+     "[aa]a"
+    ],
+    "replaceAll": [
+     "[aa]a"
+    ],
     "split": [
      "",
      "a"
     ],
-    "splitLimit": [
-     "",
-     "a"
+    "splitLimits": [
+     [
+      "",
+      "a"
+     ]
     ]
    }
   ]
@@ -752,7 +1017,13 @@
  {
   "pattern": "x{1,",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "x{1,",
   "results": [
    {
@@ -764,6 +1035,7 @@
       "x{1,"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -772,15 +1044,21 @@
       ]
      }
     ],
-    "replace": "[x{1,]",
-    "replaceAll": "[x{1,]",
+    "replace": [
+     "[x{1,]"
+    ],
+    "replaceAll": [
+     "[x{1,]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -788,21 +1066,34 @@
  {
   "pattern": "[]",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[]",
   "results": [
    {
     "input": "abc",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "abc",
-    "replaceAll": "abc",
+    "replace": [
+     "abc"
+    ],
+    "replaceAll": [
+     "abc"
+    ],
     "split": [
      "abc"
     ],
-    "splitLimit": [
-     "abc"
+    "splitLimits": [
+     [
+      "abc"
+     ]
     ]
    }
   ]
@@ -810,7 +1101,13 @@
  {
   "pattern": "[^]",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[^]",
   "results": [
    {
@@ -822,6 +1119,7 @@
       "a"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -842,17 +1140,23 @@
       ]
      }
     ],
-    "replace": "[a]bc",
-    "replaceAll": "[a][b][c]",
+    "replace": [
+     "[a]bc"
+    ],
+    "replaceAll": [
+     "[a][b][c]"
+    ],
     "split": [
      "",
      "",
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -860,7 +1164,13 @@
  {
   "pattern": "\\cJ",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\cJ",
   "results": [
    {
@@ -872,6 +1182,7 @@
       "\n"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -880,15 +1191,21 @@
       ]
      }
     ],
-    "replace": "a[\n]b",
-    "replaceAll": "a[\n]b",
+    "replace": [
+     "a[\n]b"
+    ],
+    "replaceAll": [
+     "a[\n]b"
+    ],
     "split": [
      "a",
      "b"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    }
   ]
@@ -896,7 +1213,13 @@
  {
   "pattern": "[\\d-z]+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[\\d-z]+",
   "results": [
    {
@@ -908,6 +1231,7 @@
       "1-z"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -916,15 +1240,21 @@
       ]
      }
     ],
-    "replace": "[1-z]",
-    "replaceAll": "[1-z]",
+    "replace": [
+     "[1-z]"
+    ],
+    "replaceAll": [
+     "[1-z]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -932,7 +1262,13 @@
  {
   "pattern": "^ab",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "^ab",
   "results": [
    {
@@ -944,6 +1280,7 @@
       "ab"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -952,29 +1289,42 @@
       ]
      }
     ],
-    "replace": "[ab]ab",
-    "replaceAll": "[ab]ab",
+    "replace": [
+     "[ab]ab"
+    ],
+    "replaceAll": [
+     "[ab]ab"
+    ],
     "split": [
      "",
      "ab"
     ],
-    "splitLimit": [
-     "",
-     "ab"
+    "splitLimits": [
+     [
+      "",
+      "ab"
+     ]
     ]
    },
    {
     "input": "xab",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "xab",
-    "replaceAll": "xab",
+    "replace": [
+     "xab"
+    ],
+    "replaceAll": [
+     "xab"
+    ],
     "split": [
      "xab"
     ],
-    "splitLimit": [
-     "xab"
+    "splitLimits": [
+     [
+      "xab"
+     ]
     ]
    }
   ]
@@ -982,7 +1332,13 @@
  {
   "pattern": "ab$",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "ab$",
   "results": [
    {
@@ -994,6 +1350,7 @@
       "ab"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 2,
@@ -1002,43 +1359,63 @@
       ]
      }
     ],
-    "replace": "ab[ab]",
-    "replaceAll": "ab[ab]",
+    "replace": [
+     "ab[ab]"
+    ],
+    "replaceAll": [
+     "ab[ab]"
+    ],
     "split": [
      "ab",
      ""
     ],
-    "splitLimit": [
-     "ab",
-     ""
+    "splitLimits": [
+     [
+      "ab",
+      ""
+     ]
     ]
    },
    {
     "input": "ab\n",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "ab\n",
-    "replaceAll": "ab\n",
+    "replace": [
+     "ab\n"
+    ],
+    "replaceAll": [
+     "ab\n"
+    ],
     "split": [
      "ab\n"
     ],
-    "splitLimit": [
-     "ab\n"
+    "splitLimits": [
+     [
+      "ab\n"
+     ]
     ]
    },
    {
     "input": "abx",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "abx",
-    "replaceAll": "abx",
+    "replace": [
+     "abx"
+    ],
+    "replaceAll": [
+     "abx"
+    ],
     "split": [
      "abx"
     ],
-    "splitLimit": [
-     "abx"
+    "splitLimits": [
+     [
+      "abx"
+     ]
     ]
    }
   ]
@@ -1046,7 +1423,13 @@
  {
   "pattern": "^\\d+$",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "^\\d+$",
   "results": [
    {
@@ -1058,6 +1441,7 @@
       "123"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1066,43 +1450,63 @@
       ]
      }
     ],
-    "replace": "[123]",
-    "replaceAll": "[123]",
+    "replace": [
+     "[123]"
+    ],
+    "replaceAll": [
+     "[123]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
     "input": "123\n",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "123\n",
-    "replaceAll": "123\n",
+    "replace": [
+     "123\n"
+    ],
+    "replaceAll": [
+     "123\n"
+    ],
     "split": [
      "123\n"
     ],
-    "splitLimit": [
-     "123\n"
+    "splitLimits": [
+     [
+      "123\n"
+     ]
     ]
    },
    {
     "input": "12a",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "12a",
-    "replaceAll": "12a",
+    "replace": [
+     "12a"
+    ],
+    "replaceAll": [
+     "12a"
+    ],
     "split": [
      "12a"
     ],
-    "splitLimit": [
-     "12a"
+    "splitLimits": [
+     [
+      "12a"
+     ]
     ]
    }
   ]
@@ -1110,7 +1514,13 @@
  {
   "pattern": "^b",
   "flags": "m",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "^b",
   "results": [
    {
@@ -1122,6 +1532,7 @@
       "b"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 2,
@@ -1142,17 +1553,23 @@
       ]
      }
     ],
-    "replace": "a\n[b]\rb b",
-    "replaceAll": "a\n[b]\r[b] [b]",
+    "replace": [
+     "a\n[b]\rb b"
+    ],
+    "replaceAll": [
+     "a\n[b]\r[b] [b]"
+    ],
     "split": [
      "a\n",
      "\r",
      " ",
      ""
     ],
-    "splitLimit": [
-     "a\n",
-     "\r"
+    "splitLimits": [
+     [
+      "a\n",
+      "\r"
+     ]
     ]
    }
   ]
@@ -1160,7 +1577,13 @@
  {
   "pattern": "a$",
   "flags": "m",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a$",
   "results": [
    {
@@ -1172,6 +1595,7 @@
       "a"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1192,17 +1616,23 @@
       ]
      }
     ],
-    "replace": "[a]\na\r\na",
-    "replaceAll": "[a]\n[a]\r\n[a]",
+    "replace": [
+     "[a]\na\r\na"
+    ],
+    "replaceAll": [
+     "[a]\n[a]\r\n[a]"
+    ],
     "split": [
      "",
      "\n",
      "\r\n",
      ""
     ],
-    "splitLimit": [
-     "",
-     "\n"
+    "splitLimits": [
+     [
+      "",
+      "\n"
+     ]
     ]
    }
   ]
@@ -1210,7 +1640,13 @@
  {
   "pattern": "\\bfoo\\b",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\bfoo\\b",
   "results": [
    {
@@ -1222,6 +1658,7 @@
       "foo"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1236,16 +1673,22 @@
       ]
      }
     ],
-    "replace": "[foo] foobar barfoo foo.",
-    "replaceAll": "[foo] foobar barfoo [foo].",
+    "replace": [
+     "[foo] foobar barfoo foo."
+    ],
+    "replaceAll": [
+     "[foo] foobar barfoo [foo]."
+    ],
     "split": [
      "",
      " foobar barfoo ",
      "."
     ],
-    "splitLimit": [
-     "",
-     " foobar barfoo "
+    "splitLimits": [
+     [
+      "",
+      " foobar barfoo "
+     ]
     ]
    },
    {
@@ -1257,6 +1700,7 @@
       "foo"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -1265,15 +1709,21 @@
       ]
      }
     ],
-    "replace": "é[foo]é",
-    "replaceAll": "é[foo]é",
+    "replace": [
+     "é[foo]é"
+    ],
+    "replaceAll": [
+     "é[foo]é"
+    ],
     "split": [
      "é",
      "é"
     ],
-    "splitLimit": [
-     "é",
-     "é"
+    "splitLimits": [
+     [
+      "é",
+      "é"
+     ]
     ]
    }
   ]
@@ -1281,7 +1731,13 @@
  {
   "pattern": "\\Bo\\B",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\Bo\\B",
   "results": [
    {
@@ -1293,6 +1749,7 @@
       "o"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -1307,16 +1764,22 @@
       ]
      }
     ],
-    "replace": "f[o]o boo o",
-    "replaceAll": "f[o]o b[o]o o",
+    "replace": [
+     "f[o]o boo o"
+    ],
+    "replaceAll": [
+     "f[o]o b[o]o o"
+    ],
     "split": [
      "f",
      "o b",
      "o o"
     ],
-    "splitLimit": [
-     "f",
-     "o b"
+    "splitLimits": [
+     [
+      "f",
+      "o b"
+     ]
     ]
    }
   ]
@@ -1324,7 +1787,13 @@
  {
   "pattern": "\\bé",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\bé",
   "results": [
    {
@@ -1336,6 +1805,7 @@
       "é"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 3,
@@ -1344,15 +1814,21 @@
       ]
      }
     ],
-    "replace": "é a[é]",
-    "replaceAll": "é a[é]",
+    "replace": [
+     "é a[é]"
+    ],
+    "replaceAll": [
+     "é a[é]"
+    ],
     "split": [
      "é a",
      ""
     ],
-    "splitLimit": [
-     "é a",
-     ""
+    "splitLimits": [
+     [
+      "é a",
+      ""
+     ]
     ]
    }
   ]
@@ -1360,7 +1836,13 @@
  {
   "pattern": "(\\d+)-(\\d+)",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(\\d+)-(\\d+)",
   "results": [
    {
@@ -1374,6 +1856,7 @@
       "20"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1392,8 +1875,12 @@
       ]
      }
     ],
-    "replace": "[10-20] 30-40",
-    "replaceAll": "[10-20] [30-40]",
+    "replace": [
+     "[10-20] 30-40"
+    ],
+    "replaceAll": [
+     "[10-20] [30-40]"
+    ],
     "split": [
      "",
      "10",
@@ -1403,9 +1890,11 @@
      "40",
      ""
     ],
-    "splitLimit": [
-     "",
-     "10"
+    "splitLimits": [
+     [
+      "",
+      "10"
+     ]
     ]
    }
   ]
@@ -1413,7 +1902,13 @@
  {
   "pattern": "(?:ab)+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(?:ab)+",
   "results": [
    {
@@ -1425,6 +1920,7 @@
       "ababab"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1433,15 +1929,21 @@
       ]
      }
     ],
-    "replace": "[ababab]",
-    "replaceAll": "[ababab]",
+    "replace": [
+     "[ababab]"
+    ],
+    "replaceAll": [
+     "[ababab]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -1449,7 +1951,13 @@
  {
   "pattern": "(ab)+",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(ab)+",
   "results": [
    {
@@ -1462,6 +1970,7 @@
       "ab"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -1471,16 +1980,22 @@
       ]
      }
     ],
-    "replace": "x[abab]x",
-    "replaceAll": "x[abab]x",
+    "replace": [
+     "x[abab]x"
+    ],
+    "replaceAll": [
+     "x[abab]x"
+    ],
     "split": [
      "x",
      "ab",
      "x"
     ],
-    "splitLimit": [
-     "x",
-     "ab"
+    "splitLimits": [
+     [
+      "x",
+      "ab"
+     ]
     ]
    }
   ]
@@ -1488,7 +2003,13 @@
  {
   "pattern": "cat|dog|bird",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "cat|dog|bird",
   "results": [
    {
@@ -1500,6 +2021,7 @@
       "dog"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 2,
@@ -1514,16 +2036,22 @@
       ]
      }
     ],
-    "replace": "a [dog] and a cat",
-    "replaceAll": "a [dog] and a [cat]",
+    "replace": [
+     "a [dog] and a cat"
+    ],
+    "replaceAll": [
+     "a [dog] and a [cat]"
+    ],
     "split": [
      "a ",
      " and a ",
      ""
     ],
-    "splitLimit": [
-     "a ",
-     " and a "
+    "splitLimits": [
+     [
+      "a ",
+      " and a "
+     ]
     ]
    }
   ]
@@ -1531,7 +2059,13 @@
  {
   "pattern": "(a)|(b)",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(a)|(b)",
   "results": [
    {
@@ -1545,6 +2079,7 @@
       "b"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1555,17 +2090,23 @@
       ]
      }
     ],
-    "replace": "[b]",
-    "replaceAll": "[b]",
+    "replace": [
+     "[b]"
+    ],
+    "replaceAll": [
+     "[b]"
+    ],
     "split": [
      "",
      null,
      "b",
      ""
     ],
-    "splitLimit": [
-     "",
-     null
+    "splitLimits": [
+     [
+      "",
+      null
+     ]
     ]
    }
   ]
@@ -1573,7 +2114,13 @@
  {
   "pattern": "a(b)?c",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a(b)?c",
   "results": [
    {
@@ -1586,6 +2133,7 @@
       null
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1595,16 +2143,22 @@
       ]
      }
     ],
-    "replace": "[ac]",
-    "replaceAll": "[ac]",
+    "replace": [
+     "[ac]"
+    ],
+    "replaceAll": [
+     "[ac]"
+    ],
     "split": [
      "",
      null,
      ""
     ],
-    "splitLimit": [
-     "",
-     null
+    "splitLimits": [
+     [
+      "",
+      null
+     ]
     ]
    },
    {
@@ -1617,6 +2171,7 @@
       "b"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1626,16 +2181,22 @@
       ]
      }
     ],
-    "replace": "[abc]",
-    "replaceAll": "[abc]",
+    "replace": [
+     "[abc]"
+    ],
+    "replaceAll": [
+     "[abc]"
+    ],
     "split": [
      "",
      "b",
      ""
     ],
-    "splitLimit": [
-     "",
-     "b"
+    "splitLimits": [
+     [
+      "",
+      "b"
+     ]
     ]
    }
   ]
@@ -1643,7 +2204,13 @@
  {
   "pattern": "a*?b",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a*?b",
   "results": [
    {
@@ -1655,6 +2222,7 @@
       "aaab"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1663,15 +2231,21 @@
       ]
      }
     ],
-    "replace": "[aaab]",
-    "replaceAll": "[aaab]",
+    "replace": [
+     "[aaab]"
+    ],
+    "replaceAll": [
+     "[aaab]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -1679,7 +2253,13 @@
  {
   "pattern": "<.+?>",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "<.+?>",
   "results": [
    {
@@ -1691,6 +2271,7 @@
       "<a>"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1705,16 +2286,22 @@
       ]
      }
     ],
-    "replace": "[<a>]<b>",
-    "replaceAll": "[<a>][<b>]",
+    "replace": [
+     "[<a>]<b>"
+    ],
+    "replaceAll": [
+     "[<a>][<b>]"
+    ],
     "split": [
      "",
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -1722,7 +2309,13 @@
  {
   "pattern": "a{2,3}",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a{2,3}",
   "results": [
    {
@@ -1734,6 +2327,7 @@
       "aaa"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1748,16 +2342,22 @@
       ]
      }
     ],
-    "replace": "[aaa]aaaa",
-    "replaceAll": "[aaa][aaa]a",
+    "replace": [
+     "[aaa]aaaa"
+    ],
+    "replaceAll": [
+     "[aaa][aaa]a"
+    ],
     "split": [
      "",
      "",
      "a"
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -1765,7 +2365,13 @@
  {
   "pattern": "a{2,}",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a{2,}",
   "results": [
    {
@@ -1777,6 +2383,7 @@
       "aa"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 2,
@@ -1791,16 +2398,22 @@
       ]
      }
     ],
-    "replace": "a [aa] aaaa",
-    "replaceAll": "a [aa] [aaaa]",
+    "replace": [
+     "a [aa] aaaa"
+    ],
+    "replaceAll": [
+     "a [aa] [aaaa]"
+    ],
     "split": [
      "a ",
      " ",
      ""
     ],
-    "splitLimit": [
-     "a ",
-     " "
+    "splitLimits": [
+     [
+      "a ",
+      " "
+     ]
     ]
    }
   ]
@@ -1808,7 +2421,13 @@
  {
   "pattern": "colou?r",
   "flags": "i",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "colou?r",
   "results": [
    {
@@ -1820,6 +2439,7 @@
       "Color"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1834,16 +2454,22 @@
       ]
      }
     ],
-    "replace": "[Color] COLOUR",
-    "replaceAll": "[Color] [COLOUR]",
+    "replace": [
+     "[Color] COLOUR"
+    ],
+    "replaceAll": [
+     "[Color] [COLOUR]"
+    ],
     "split": [
      "",
      " ",
      ""
     ],
-    "splitLimit": [
-     "",
-     " "
+    "splitLimits": [
+     [
+      "",
+      " "
+     ]
     ]
    }
   ]
@@ -1851,7 +2477,13 @@
  {
   "pattern": "[a-z]+",
   "flags": "i",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[a-z]+",
   "results": [
    {
@@ -1863,6 +2495,7 @@
       "ABC"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1877,16 +2510,22 @@
       ]
      }
     ],
-    "replace": "[ABC] def",
-    "replaceAll": "[ABC] [def]",
+    "replace": [
+     "[ABC] def"
+    ],
+    "replaceAll": [
+     "[ABC] [def]"
+    ],
     "split": [
      "",
      " ",
      ""
     ],
-    "splitLimit": [
-     "",
-     " "
+    "splitLimits": [
+     [
+      "",
+      " "
+     ]
     ]
    }
   ]
@@ -1894,7 +2533,13 @@
  {
   "pattern": "straße",
   "flags": "i",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "straße",
   "results": [
    {
@@ -1906,6 +2551,7 @@
       "straße"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 8,
@@ -1920,16 +2566,22 @@
       ]
      }
     ],
-    "replace": "STRASSE [straße] STRAßE",
-    "replaceAll": "STRASSE [straße] [STRAßE]",
+    "replace": [
+     "STRASSE [straße] STRAßE"
+    ],
+    "replaceAll": [
+     "STRASSE [straße] [STRAßE]"
+    ],
     "split": [
      "STRASSE ",
      " ",
      ""
     ],
-    "splitLimit": [
-     "STRASSE ",
-     " "
+    "splitLimits": [
+     [
+      "STRASSE ",
+      " "
+     ]
     ]
    }
   ]
@@ -1937,7 +2589,13 @@
  {
   "pattern": "é",
   "flags": "i",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "é",
   "results": [
    {
@@ -1949,6 +2607,7 @@
       "É"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1957,15 +2616,21 @@
       ]
      }
     ],
-    "replace": "[É]",
-    "replaceAll": "[É]",
+    "replace": [
+     "[É]"
+    ],
+    "replaceAll": [
+     "[É]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -1973,7 +2638,13 @@
  {
   "pattern": "ab|ac",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "ab|ac",
   "results": [
    {
@@ -1985,6 +2656,7 @@
       "ac"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -1993,15 +2665,21 @@
       ]
      }
     ],
-    "replace": "[ac]",
-    "replaceAll": "[ac]",
+    "replace": [
+     "[ac]"
+    ],
+    "replaceAll": [
+     "[ac]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -2009,7 +2687,13 @@
  {
   "pattern": "a*",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a*",
   "results": [
    {
@@ -2021,6 +2705,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2041,15 +2726,21 @@
       ]
      }
     ],
-    "replace": "[]baaa",
-    "replaceAll": "[]b[aaa][]",
+    "replace": [
+     "[]baaa"
+    ],
+    "replaceAll": [
+     "[]b[aaa][]"
+    ],
     "split": [
      "b",
      ""
     ],
-    "splitLimit": [
-     "b",
-     ""
+    "splitLimits": [
+     [
+      "b",
+      ""
+     ]
     ]
    },
    {
@@ -2061,6 +2752,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2069,17 +2761,29 @@
       ]
      }
     ],
-    "replace": "[]",
-    "replaceAll": "[]",
+    "replace": [
+     "[]"
+    ],
+    "replaceAll": [
+     "[]"
+    ],
     "split": [],
-    "splitLimit": []
+    "splitLimits": [
+     []
+    ]
    }
   ]
  },
  {
   "pattern": "",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(?:)",
   "results": [
    {
@@ -2091,6 +2795,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2117,16 +2822,22 @@
       ]
      }
     ],
-    "replace": "[]abc",
-    "replaceAll": "[]a[]b[]c[]",
+    "replace": [
+     "[]abc"
+    ],
+    "replaceAll": [
+     "[]a[]b[]c[]"
+    ],
     "split": [
      "a",
      "b",
      "c"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    },
    {
@@ -2138,6 +2849,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2146,17 +2858,29 @@
       ]
      }
     ],
-    "replace": "[]",
-    "replaceAll": "[]",
+    "replace": [
+     "[]"
+    ],
+    "replaceAll": [
+     "[]"
+    ],
     "split": [],
-    "splitLimit": []
+    "splitLimits": [
+     []
+    ]
    }
   ]
  },
  {
   "pattern": "x*",
   "flags": "g",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "x*",
   "results": [
    {
@@ -2168,6 +2892,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2194,15 +2919,21 @@
       ]
      }
     ],
-    "replace": "[]axxb",
-    "replaceAll": "[]a[xx][]b[]",
+    "replace": [
+     "[]axxb"
+    ],
+    "replaceAll": [
+     "[]a[xx][]b[]"
+    ],
     "split": [
      "a",
      "b"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    }
   ]
@@ -2210,7 +2941,13 @@
  {
   "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$",
   "flags": "i",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$",
   "results": [
    {
@@ -2222,6 +2959,7 @@
       "foo.bar@example.co.jp"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2230,29 +2968,42 @@
       ]
      }
     ],
-    "replace": "[foo.bar@example.co.jp]",
-    "replaceAll": "[foo.bar@example.co.jp]",
+    "replace": [
+     "[foo.bar@example.co.jp]"
+    ],
+    "replaceAll": [
+     "[foo.bar@example.co.jp]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
     "input": "foo@bar",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "foo@bar",
-    "replaceAll": "foo@bar",
+    "replace": [
+     "foo@bar"
+    ],
+    "replaceAll": [
+     "foo@bar"
+    ],
     "split": [
      "foo@bar"
     ],
-    "splitLimit": [
-     "foo@bar"
+    "splitLimits": [
+     [
+      "foo@bar"
+     ]
     ]
    },
    {
@@ -2264,6 +3015,7 @@
       "a@b.cd"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2272,15 +3024,21 @@
       ]
      }
     ],
-    "replace": "[a@b.cd]",
-    "replaceAll": "[a@b.cd]",
+    "replace": [
+     "[a@b.cd]"
+    ],
+    "replaceAll": [
+     "[a@b.cd]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -2288,7 +3046,13 @@
  {
   "pattern": "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}",
   "flags": "i",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}",
   "results": [
    {
@@ -2300,6 +3064,7 @@
       "x@y.com"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 6,
@@ -2314,16 +3079,22 @@
       ]
      }
     ],
-    "replace": "mail: [x@y.com], z@w.org",
-    "replaceAll": "mail: [x@y.com], [z@w.org]",
+    "replace": [
+     "mail: [x@y.com], z@w.org"
+    ],
+    "replaceAll": [
+     "mail: [x@y.com], [z@w.org]"
+    ],
     "split": [
      "mail: ",
      ", ",
      ""
     ],
-    "splitLimit": [
-     "mail: ",
-     ", "
+    "splitLimits": [
+     [
+      "mail: ",
+      ", "
+     ]
     ]
    }
   ]
@@ -2331,7 +3102,13 @@
  {
   "pattern": "^0\\d{1,4}-\\d{1,4}-\\d{4}$",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "^0\\d{1,4}-\\d{1,4}-\\d{4}$",
   "results": [
    {
@@ -2343,6 +3120,7 @@
       "03-1234-5678"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2351,15 +3129,21 @@
       ]
      }
     ],
-    "replace": "[03-1234-5678]",
-    "replaceAll": "[03-1234-5678]",
+    "replace": [
+     "[03-1234-5678]"
+    ],
+    "replaceAll": [
+     "[03-1234-5678]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
@@ -2371,6 +3155,7 @@
       "090-1234-5678"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2379,29 +3164,42 @@
       ]
      }
     ],
-    "replace": "[090-1234-5678]",
-    "replaceAll": "[090-1234-5678]",
+    "replace": [
+     "[090-1234-5678]"
+    ],
+    "replaceAll": [
+     "[090-1234-5678]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
     "input": "0312345678",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "0312345678",
-    "replaceAll": "0312345678",
+    "replace": [
+     "0312345678"
+    ],
+    "replaceAll": [
+     "0312345678"
+    ],
     "split": [
      "0312345678"
     ],
-    "splitLimit": [
-     "0312345678"
+    "splitLimits": [
+     [
+      "0312345678"
+     ]
     ]
    }
   ]
@@ -2409,7 +3207,13 @@
  {
   "pattern": "^\\d{3}-?\\d{4}$",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "^\\d{3}-?\\d{4}$",
   "results": [
    {
@@ -2421,6 +3225,7 @@
       "100-0001"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2429,15 +3234,21 @@
       ]
      }
     ],
-    "replace": "[100-0001]",
-    "replaceAll": "[100-0001]",
+    "replace": [
+     "[100-0001]"
+    ],
+    "replaceAll": [
+     "[100-0001]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
@@ -2449,6 +3260,7 @@
       "1000001"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2457,29 +3269,42 @@
       ]
      }
     ],
-    "replace": "[1000001]",
-    "replaceAll": "[1000001]",
+    "replace": [
+     "[1000001]"
+    ],
+    "replaceAll": [
+     "[1000001]"
+    ],
     "split": [
      "",
      ""
     ],
-    "splitLimit": [
-     "",
-     ""
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    },
    {
     "input": "10-0001",
     "test": false,
     "first": null,
+    "from": [],
     "all": [],
-    "replace": "10-0001",
-    "replaceAll": "10-0001",
+    "replace": [
+     "10-0001"
+    ],
+    "replaceAll": [
+     "10-0001"
+    ],
     "split": [
      "10-0001"
     ],
-    "splitLimit": [
-     "10-0001"
+    "splitLimits": [
+     [
+      "10-0001"
+     ]
     ]
    }
   ]
@@ -2487,7 +3312,13 @@
  {
   "pattern": "#(\\d+)",
   "flags": "g",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "#(\\d+)",
   "results": [
    {
@@ -2500,6 +3331,7 @@
       "123"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 6,
@@ -2516,8 +3348,12 @@
       ]
      }
     ],
-    "replace": "order [#123] and #45",
-    "replaceAll": "order [#123] and [#45]",
+    "replace": [
+     "order [#123] and #45"
+    ],
+    "replaceAll": [
+     "order [#123] and [#45]"
+    ],
     "split": [
      "order ",
      "123",
@@ -2525,9 +3361,11 @@
      "45",
      ""
     ],
-    "splitLimit": [
-     "order ",
-     "123"
+    "splitLimits": [
+     [
+      "order ",
+      "123"
+     ]
     ]
    }
   ]
@@ -2535,7 +3373,13 @@
  {
   "pattern": "\\s*[,;]\\s*",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\s*[,;]\\s*",
   "results": [
    {
@@ -2547,6 +3391,7 @@
       " , "
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -2567,17 +3412,23 @@
       ]
      }
     ],
-    "replace": "a[ , ]b;c ;d",
-    "replaceAll": "a[ , ]b[;]c[ ;]d",
+    "replace": [
+     "a[ , ]b;c ;d"
+    ],
+    "replaceAll": [
+     "a[ , ]b[;]c[ ;]d"
+    ],
     "split": [
      "a",
      "b",
      "c",
      "d"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    }
   ]
@@ -2585,7 +3436,13 @@
  {
   "pattern": "^\\s+|\\s+$",
   "flags": "g",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "^\\s+|\\s+$",
   "results": [
    {
@@ -2597,6 +3454,7 @@
       "  "
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2611,16 +3469,22 @@
       ]
      }
     ],
-    "replace": "[  ]hello  ",
-    "replaceAll": "[  ]hello[  ]",
+    "replace": [
+     "[  ]hello  "
+    ],
+    "replaceAll": [
+     "[  ]hello[  ]"
+    ],
     "split": [
      "",
      "hello",
      ""
     ],
-    "splitLimit": [
-     "",
-     "hello"
+    "splitLimits": [
+     [
+      "",
+      "hello"
+     ]
     ]
    }
   ]
@@ -2628,7 +3492,13 @@
  {
   "pattern": "(\\d{4})-(\\d{2})-(\\d{2})",
   "flags": "",
-  "replacement": "$3/$2/$1",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "$3/$2/$1"
+  ],
   "source": "(\\d{4})-(\\d{2})-(\\d{2})",
   "results": [
    {
@@ -2643,6 +3513,7 @@
       "30"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2654,8 +3525,12 @@
       ]
      }
     ],
-    "replace": "30/11/2026",
-    "replaceAll": "30/11/2026",
+    "replace": [
+     "30/11/2026"
+    ],
+    "replaceAll": [
+     "30/11/2026"
+    ],
     "split": [
      "",
      "2026",
@@ -2663,9 +3538,11 @@
      "30",
      ""
     ],
-    "splitLimit": [
-     "",
-     "2026"
+    "splitLimits": [
+     [
+      "",
+      "2026"
+     ]
     ]
    }
   ]
@@ -2673,7 +3550,13 @@
  {
   "pattern": "(\\w+)\\s(\\w+)",
   "flags": "",
-  "replacement": "$2, $1 ($$) [$`|$'] $0 $9 $10 $<n>",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "$2, $1 ($$) [$`|$'] $0 $9 $10 $<n>"
+  ],
   "source": "(\\w+)\\s(\\w+)",
   "results": [
    {
@@ -2687,6 +3570,7 @@
       "Smith"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2697,17 +3581,23 @@
       ]
      }
     ],
-    "replace": "Smith, John ($) [|] $0 $9 John0 $<n>",
-    "replaceAll": "Smith, John ($) [|] $0 $9 John0 $<n>",
+    "replace": [
+     "Smith, John ($) [|] $0 $9 John0 $<n>"
+    ],
+    "replaceAll": [
+     "Smith, John ($) [|] $0 $9 John0 $<n>"
+    ],
     "split": [
      "",
      "John",
      "Smith",
      ""
     ],
-    "splitLimit": [
-     "",
-     "John"
+    "splitLimits": [
+     [
+      "",
+      "John"
+     ]
     ]
    }
   ]
@@ -2715,7 +3605,13 @@
  {
   "pattern": "-",
   "flags": "g",
-  "replacement": "$&$&",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "$&$&"
+  ],
   "source": "-",
   "results": [
    {
@@ -2727,6 +3623,7 @@
       "-"
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -2741,16 +3638,22 @@
       ]
      }
     ],
-    "replace": "a--b-c",
-    "replaceAll": "a--b--c",
+    "replace": [
+     "a--b-c"
+    ],
+    "replaceAll": [
+     "a--b--c"
+    ],
     "split": [
      "a",
      "b",
      "c"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    }
   ]
@@ -2758,7 +3661,13 @@
  {
   "pattern": "(,)",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(,)",
   "results": [
    {
@@ -2771,6 +3680,7 @@
       ","
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -2787,8 +3697,12 @@
       ]
      }
     ],
-    "replace": "a[,]b,c",
-    "replaceAll": "a[,]b[,]c",
+    "replace": [
+     "a[,]b,c"
+    ],
+    "replaceAll": [
+     "a[,]b[,]c"
+    ],
     "split": [
      "a",
      ",",
@@ -2796,9 +3710,11 @@
      ",",
      "c"
     ],
-    "splitLimit": [
-     "a",
-     ","
+    "splitLimits": [
+     [
+      "a",
+      ","
+     ]
     ]
    }
   ]
@@ -2806,7 +3722,13 @@
  {
   "pattern": "(-)|(\\+)",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(-)|(\\+)",
   "results": [
    {
@@ -2820,6 +3742,7 @@
       null
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 1,
@@ -2838,8 +3761,12 @@
       ]
      }
     ],
-    "replace": "1[-]2+3",
-    "replaceAll": "1[-]2[+]3",
+    "replace": [
+     "1[-]2+3"
+    ],
+    "replaceAll": [
+     "1[-]2[+]3"
+    ],
     "split": [
      "1",
      "-",
@@ -2849,9 +3776,11 @@
      "+",
      "3"
     ],
-    "splitLimit": [
-     "1",
-     "-"
+    "splitLimits": [
+     [
+      "1",
+      "-"
+     ]
     ]
    }
   ]
@@ -2859,7 +3788,13 @@
  {
   "pattern": "",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "(?:)",
   "results": [
    {
@@ -2871,6 +3806,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2897,16 +3833,22 @@
       ]
      }
     ],
-    "replace": "[]abc",
-    "replaceAll": "[]a[]b[]c[]",
+    "replace": [
+     "[]abc"
+    ],
+    "replaceAll": [
+     "[]a[]b[]c[]"
+    ],
     "split": [
      "a",
      "b",
      "c"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    }
   ]
@@ -2914,7 +3856,13 @@
  {
   "pattern": "\\s*",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "\\s*",
   "results": [
    {
@@ -2926,6 +3874,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -2952,15 +3901,21 @@
       ]
      }
     ],
-    "replace": "[]a b",
-    "replaceAll": "[]a[ ][]b[]",
+    "replace": [
+     "[]a b"
+    ],
+    "replaceAll": [
+     "[]a[ ][]b[]"
+    ],
     "split": [
      "a",
      "b"
     ],
-    "splitLimit": [
-     "a",
-     "b"
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
     ]
    }
   ]
@@ -2968,7 +3923,13 @@
  {
   "pattern": "a|",
   "flags": "",
-  "replacement": "[$&]",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
   "source": "a|",
   "results": [
    {
@@ -2980,6 +3941,7 @@
       ""
      ]
     },
+    "from": [],
     "all": [
      {
       "index": 0,
@@ -3006,15 +3968,3173 @@
       ]
      }
     ],
-    "replace": "[]bab",
-    "replaceAll": "[]b[a][]b[]",
+    "replace": [
+     "[]bab"
+    ],
+    "replaceAll": [
+     "[]b[a][]b[]"
+    ],
     "split": [
      "b",
      "b"
     ],
-    "splitLimit": [
+    "splitLimits": [
+     [
+      "b",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a$",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a$",
+  "results": [
+   {
+    "input": "a\r",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "a\r"
+    ],
+    "replaceAll": [
+     "a\r"
+    ],
+    "split": [
+     "a\r"
+    ],
+    "splitLimits": [
+     [
+      "a\r"
+     ]
+    ]
+   },
+   {
+    "input": "a\n",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "a\n"
+    ],
+    "replaceAll": [
+     "a\n"
+    ],
+    "split": [
+     "a\n"
+    ],
+    "splitLimits": [
+     [
+      "a\n"
+     ]
+    ]
+   },
+   {
+    "input": "a ",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "a "
+    ],
+    "replaceAll": [
+     "a "
+    ],
+    "split": [
+     "a "
+    ],
+    "splitLimits": [
+     [
+      "a "
+     ]
+    ]
+   },
+   {
+    "input": "a ",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "a "
+    ],
+    "replaceAll": [
+     "a "
+    ],
+    "split": [
+     "a "
+    ],
+    "splitLimits": [
+     [
+      "a "
+     ]
+    ]
+   },
+   {
+    "input": "a",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "a"
+    ],
+    "replaceAll": [
+     "a"
+    ],
+    "split": [
+     "a"
+    ],
+    "splitLimits": [
+     [
+      "a"
+     ]
+    ]
+   },
+   {
+    "input": "a",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a]"
+    ],
+    "replaceAll": [
+     "[a]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a$",
+  "flags": "m",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a$",
+  "results": [
+   {
+    "input": "a\r",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a]\r"
+    ],
+    "replaceAll": [
+     "[a]\r"
+    ],
+    "split": [
+     "",
+     "\r"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "\r"
+     ]
+    ]
+   },
+   {
+    "input": "a\n",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a]\n"
+    ],
+    "replaceAll": [
+     "[a]\n"
+    ],
+    "split": [
+     "",
+     "\n"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "\n"
+     ]
+    ]
+   },
+   {
+    "input": "a ",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a] "
+    ],
+    "replaceAll": [
+     "[a] "
+    ],
+    "split": [
+     "",
+     " "
+    ],
+    "splitLimits": [
+     [
+      "",
+      " "
+     ]
+    ]
+   },
+   {
+    "input": "a ",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a] "
+    ],
+    "replaceAll": [
+     "[a] "
+    ],
+    "split": [
+     "",
+     " "
+    ],
+    "splitLimits": [
+     [
+      "",
+      " "
+     ]
+    ]
+   },
+   {
+    "input": "a",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "a"
+    ],
+    "replaceAll": [
+     "a"
+    ],
+    "split": [
+     "a"
+    ],
+    "splitLimits": [
+     [
+      "a"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "^|$",
+  "flags": "gm",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "^|$",
+  "results": [
+   {
+    "input": "\r\n",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[]\r\n"
+    ],
+    "replaceAll": [
+     "[]\r[]\n[]"
+    ],
+    "split": [
+     "\r",
+     "\n"
+    ],
+    "splitLimits": [
+     [
+      "\r",
+      "\n"
+     ]
+    ]
+   },
+   {
+    "input": "a\nb",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[]a\nb"
+    ],
+    "replaceAll": [
+     "[]a[]\n[]b[]"
+    ],
+    "split": [
+     "a",
+     "\n",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "\n"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": ".",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": ".",
+  "results": [
+   {
+    "input": "\n\r  ",
+    "test": true,
+    "first": {
+     "index": 4,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 4,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "\n\r  []"
+    ],
+    "replaceAll": [
+     "\n\r  []"
+    ],
+    "split": [
+     "\n\r  ",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "\n\r  ",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": ".",
+  "flags": "gs",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": ".",
+  "results": [
+   {
+    "input": "\n\r  ",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "\n"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "\n"
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       "\r"
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       " "
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       " "
+      ]
+     },
+     {
+      "index": 4,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[\n]\r  "
+    ],
+    "replaceAll": [
+     "[\n][\r][ ][ ][]"
+    ],
+    "split": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\s",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\s",
+  "results": [
+   {
+    "input": "﻿ 　᠎​",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "﻿"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "﻿"
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       " "
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       "　"
+      ]
+     }
+    ],
+    "replace": [
+     "[﻿] 　᠎​"
+    ],
+    "replaceAll": [
+     "[﻿][ ][　]᠎​"
+    ],
+    "split": [
+     "",
+     "",
+     "",
+     "᠎​"
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\S",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\S",
+  "results": [
+   {
+    "input": "﻿ 　᠎​",
+    "test": true,
+    "first": {
+     "index": 3,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 3,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 4,
+      "groups": [
+       "᠎"
+      ]
+     },
+     {
+      "index": 5,
+      "groups": [
+       "​"
+      ]
+     }
+    ],
+    "replace": [
+     "﻿ 　[]᠎​"
+    ],
+    "replaceAll": [
+     "﻿ 　[][᠎][​]"
+    ],
+    "split": [
+     "﻿ 　",
+     "",
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "﻿ 　",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\bA\\b",
+  "flags": "i",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\bA\\b",
+  "results": [
+   {
+    "input": "éAé",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "A"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "A"
+      ]
+     }
+    ],
+    "replace": [
+     "é[A]é"
+    ],
+    "replaceAll": [
+     "é[A]é"
+    ],
+    "split": [
+     "é",
+     "é"
+    ],
+    "splitLimits": [
+     [
+      "é",
+      "é"
+     ]
+    ]
+   },
+   {
+    "input": "xAy a",
+    "test": true,
+    "first": {
+     "index": 4,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 4,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "xAy [a]"
+    ],
+    "replaceAll": [
+     "xAy [a]"
+    ],
+    "split": [
+     "xAy ",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "xAy ",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "σ",
+  "flags": "gi",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "σ",
+  "results": [
+   {
+    "input": "Σς",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "Σ"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "Σ"
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       "ς"
+      ]
+     }
+    ],
+    "replace": [
+     "[Σ]ς"
+    ],
+    "replaceAll": [
+     "[Σ][ς]"
+    ],
+    "split": [
+     "",
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[A-Z]+k",
+  "flags": "i",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[A-Z]+k",
+  "results": [
+   {
+    "input": "abck",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "abck"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "abck"
+      ]
+     }
+    ],
+    "replace": [
+     "[abck]"
+    ],
+    "replaceAll": [
+     "[abck]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "ABCK",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "ABCK"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "ABCK"
+      ]
+     }
+    ],
+    "replace": [
+     "[ABCK]"
+    ],
+    "replaceAll": [
+     "[ABCK]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[à-ö]+É",
+  "flags": "i",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[à-ö]+É",
+  "results": [
+   {
+    "input": "àé",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "àé"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "àé"
+      ]
+     }
+    ],
+    "replace": [
+     "[àé]"
+    ],
+    "replaceAll": [
+     "[àé]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "àÉ",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "àÉ"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "àÉ"
+      ]
+     }
+    ],
+    "replace": [
+     "[àÉ]"
+    ],
+    "replaceAll": [
+     "[àÉ]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[a-z]+[^a-z]",
+  "flags": "i",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[a-z]+[^a-z]",
+  "results": [
+   {
+    "input": "abcD1",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "abcD1"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "abcD1"
+      ]
+     }
+    ],
+    "replace": [
+     "[abcD1]"
+    ],
+    "replaceAll": [
+     "[abcD1]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a{1,3}?a",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a{1,3}?a",
+  "results": [
+   {
+    "input": "aaaa",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "aa"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "aa"
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       "aa"
+      ]
+     }
+    ],
+    "replace": [
+     "[aa]aa"
+    ],
+    "replaceAll": [
+     "[aa][aa]"
+    ],
+    "split": [
+     "",
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a|ab",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a|ab",
+  "results": [
+   {
+    "input": "ab",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a]b"
+    ],
+    "replaceAll": [
+     "[a]b"
+    ],
+    "split": [
+     "",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "ab|a",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "ab|a",
+  "results": [
+   {
+    "input": "ab",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "ab"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "ab"
+      ]
+     }
+    ],
+    "replace": [
+     "[ab]"
+    ],
+    "replaceAll": [
+     "[ab]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a{1,3}a",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a{1,3}a",
+  "results": [
+   {
+    "input": "aaaa",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "aaaa"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "aaaa"
+      ]
+     }
+    ],
+    "replace": [
+     "[aaaa]"
+    ],
+    "replaceAll": [
+     "[aaaa]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "aa",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "aa"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "aa"
+      ]
+     }
+    ],
+    "replace": [
+     "[aa]"
+    ],
+    "replaceAll": [
+     "[aa]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "^a|^b",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "^a|^b",
+  "results": [
+   {
+    "input": "b",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "b"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "b"
+      ]
+     }
+    ],
+    "replace": [
+     "[b]"
+    ],
+    "replaceAll": [
+     "[b]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "cab",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "cab"
+    ],
+    "replaceAll": [
+     "cab"
+    ],
+    "split": [
+     "cab"
+    ],
+    "splitLimits": [
+     [
+      "cab"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "x|(?:)",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "#"
+  ],
+  "source": "x|(?:)",
+  "results": [
+   {
+    "input": "x",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "x"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "x"
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "#"
+    ],
+    "replaceAll": [
+     "##"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "^a",
+  "flags": "m",
+  "froms": [
+   0,
+   1,
+   3,
+   4,
+   5
+  ],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "^a",
+  "results": [
+   {
+    "input": "xa\na",
+    "test": true,
+    "first": {
+     "index": 3,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     },
+     null,
+     null
+    ],
+    "all": [
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "xa\n[a]"
+    ],
+    "replaceAll": [
+     "xa\n[a]"
+    ],
+    "split": [
+     "xa\n",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "xa\n",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\ba",
+  "flags": "",
+  "froms": [
+   0,
+   1,
+   2,
+   4
+  ],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\ba",
+  "results": [
+   {
+    "input": "xa a",
+    "test": true,
+    "first": {
+     "index": 3,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     },
+     null
+    ],
+    "all": [
+     {
+      "index": 3,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "xa [a]"
+    ],
+    "replaceAll": [
+     "xa [a]"
+    ],
+    "split": [
+     "xa ",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "xa ",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a+",
+  "flags": "",
+  "froms": [
+   0,
+   2,
+   4,
+   5
+  ],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a+",
+  "results": [
+   {
+    "input": "baaab",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "aaa"
+     ]
+    },
+    "from": [
+     {
+      "index": 1,
+      "groups": [
+       "aaa"
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       "aa"
+      ]
+     },
+     null,
+     null
+    ],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "aaa"
+      ]
+     }
+    ],
+    "replace": [
+     "b[aaa]b"
+    ],
+    "replaceAll": [
+     "b[aaa]b"
+    ],
+    "split": [
      "b",
      "b"
+    ],
+    "splitLimits": [
+     [
+      "b",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "",
+  "flags": "",
+  "froms": [
+   0,
+   1,
+   2
+  ],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "(?:)",
+  "results": [
+   {
+    "input": "ab",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [
+     {
+      "index": 0,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[]ab"
+    ],
+    "replaceAll": [
+     "[]a[]b[]"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "(a)?b",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$1][$0][$10][$<n>][$<][$",
+   "$$1",
+   "plain"
+  ],
+  "source": "(a)?b",
+  "results": [
+   {
+    "input": "b",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "b",
+      null
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "b",
+       null
+      ]
+     }
+    ],
+    "replace": [
+     "[][$0][0][$<n>][$<][$",
+     "$1",
+     "plain"
+    ],
+    "replaceAll": [
+     "[][$0][0][$<n>][$<][$",
+     "$1",
+     "plain"
+    ],
+    "split": [
+     "",
+     null,
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      null
+     ]
+    ]
+   },
+   {
+    "input": "ab",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "ab",
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "ab",
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a][$0][a0][$<n>][$<][$",
+     "$1",
+     "plain"
+    ],
+    "replaceAll": [
+     "[a][$0][a0][$<n>][$<][$",
+     "$1",
+     "plain"
+    ],
+    "split": [
+     "",
+     "a",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      "a"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "b",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "$10",
+   "$1",
+   "$&$`$'"
+  ],
+  "source": "b",
+  "results": [
+   {
+    "input": "abc",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "b"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "b"
+      ]
+     }
+    ],
+    "replace": [
+     "a$10c",
+     "a$1c",
+     "abacc"
+    ],
+    "replaceAll": [
+     "a$10c",
+     "a$1c",
+     "abacc"
+    ],
+    "split": [
+     "a",
+     "c"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "c"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "$10-$1-$11-$01"
+  ],
+  "source": "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)",
+  "results": [
+   {
+    "input": "abcdefghij",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "abcdefghij",
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "j"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "abcdefghij",
+       "a",
+       "b",
+       "c",
+       "d",
+       "e",
+       "f",
+       "g",
+       "h",
+       "i",
+       "j"
+      ]
+     }
+    ],
+    "replace": [
+     "j-a-a1-a"
+    ],
+    "replaceAll": [
+     "j-a-a1-a"
+    ],
+    "split": [
+     "",
+     "a",
+     "b",
+     "c",
+     "d",
+     "e",
+     "f",
+     "g",
+     "h",
+     "i",
+     "j",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      "a"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "(-)(,)?",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   10
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "(-)(,)?",
+  "results": [
+   {
+    "input": "A-,B",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "-,",
+      "-",
+      ","
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "-,",
+       "-",
+       ","
+      ]
+     }
+    ],
+    "replace": [
+     "A[-,]B"
+    ],
+    "replaceAll": [
+     "A[-,]B"
+    ],
+    "split": [
+     "A",
+     "-",
+     ",",
+     "B"
+    ],
+    "splitLimits": [
+     [],
+     [
+      "A"
+     ],
+     [
+      "A",
+      "-"
+     ],
+     [
+      "A",
+      "-",
+      ","
+     ],
+     [
+      "A",
+      "-",
+      ",",
+      "B"
+     ],
+     [
+      "A",
+      "-",
+      ",",
+      "B"
+     ]
+    ]
+   },
+   {
+    "input": "A-B",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "-",
+      "-",
+      null
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "-",
+       "-",
+       null
+      ]
+     }
+    ],
+    "replace": [
+     "A[-]B"
+    ],
+    "replaceAll": [
+     "A[-]B"
+    ],
+    "split": [
+     "A",
+     "-",
+     null,
+     "B"
+    ],
+    "splitLimits": [
+     [],
+     [
+      "A"
+     ],
+     [
+      "A",
+      "-"
+     ],
+     [
+      "A",
+      "-",
+      null
+     ],
+     [
+      "A",
+      "-",
+      null,
+      "B"
+     ],
+     [
+      "A",
+      "-",
+      null,
+      "B"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   0,
+   1
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a",
+  "results": [
+   {
+    "input": "",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     ""
+    ],
+    "replaceAll": [
+     ""
+    ],
+    "split": [
+     ""
+    ],
+    "splitLimits": [
+     [],
+     [
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "a",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "[a]"
+    ],
+    "replaceAll": [
+     "[a]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [],
+     [
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "bab",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "a"
+      ]
+     }
+    ],
+    "replace": [
+     "b[a]b"
+    ],
+    "replaceAll": [
+     "b[a]b"
+    ],
+    "split": [
+     "b",
+     "b"
+    ],
+    "splitLimits": [
+     [],
+     [
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "(?:)",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "(?:)",
+  "results": [
+   {
+    "input": "",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[]"
+    ],
+    "replaceAll": [
+     "[]"
+    ],
+    "split": [],
+    "splitLimits": [
+     []
+    ]
+   },
+   {
+    "input": "ab",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[]ab"
+    ],
+    "replaceAll": [
+     "[]a[]b[]"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "^[\\d-z]$",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "^[\\d-z]$",
+  "results": [
+   {
+    "input": "1",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "1"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "1"
+      ]
+     }
+    ],
+    "replace": [
+     "[1]"
+    ],
+    "replaceAll": [
+     "[1]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "-",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "-"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "-"
+      ]
+     }
+    ],
+    "replace": [
+     "[-]"
+    ],
+    "replaceAll": [
+     "[-]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "z",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "z"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "z"
+      ]
+     }
+    ],
+    "replace": [
+     "[z]"
+    ],
+    "replaceAll": [
+     "[z]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "A",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "A"
+    ],
+    "replaceAll": [
+     "A"
+    ],
+    "split": [
+     "A"
+    ],
+    "splitLimits": [
+     [
+      "A"
+     ]
+    ]
+   },
+   {
+    "input": "y",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "y"
+    ],
+    "replaceAll": [
+     "y"
+    ],
+    "split": [
+     "y"
+    ],
+    "splitLimits": [
+     [
+      "y"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\cJ",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\cJ",
+  "results": [
+   {
+    "input": "a\nb",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "\n"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "\n"
+      ]
+     }
+    ],
+    "replace": [
+     "a[\n]b"
+    ],
+    "replaceAll": [
+     "a[\n]b"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\xG",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\xG",
+  "results": [
+   {
+    "input": "xG",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "xG"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "xG"
+      ]
+     }
+    ],
+    "replace": [
+     "[xG]"
+    ],
+    "replaceAll": [
+     "[xG]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\u12Z",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\u12Z",
+  "results": [
+   {
+    "input": "u12Z",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "u12Z"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "u12Z"
+      ]
+     }
+    ],
+    "replace": [
+     "[u12Z]"
+    ],
+    "replaceAll": [
+     "[u12Z]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a\\nb\\0",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a\\nb\\0",
+  "results": [
+   {
+    "input": "a\nb\u0000",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a\nb\u0000"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a\nb\u0000"
+      ]
+     }
+    ],
+    "replace": [
+     "[a\nb\u0000]"
+    ],
+    "replaceAll": [
+     "[a\nb\u0000]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a{,2}",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a{,2}",
+  "results": [
+   {
+    "input": "a{,2}",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a{,2}"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a{,2}"
+      ]
+     }
+    ],
+    "replace": [
+     "[a{,2}]"
+    ],
+    "replaceAll": [
+     "[a{,2}]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "b{q}",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "b{q}",
+  "results": [
+   {
+    "input": "b{q}",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "b{q}"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "b{q}"
+      ]
+     }
+    ],
+    "replace": [
+     "[b{q}]"
+    ],
+    "replaceAll": [
+     "[b{q}]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\]a-]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\]a-]+",
+  "results": [
+   {
+    "input": "x]-a]y",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "]-a]"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "]-a]"
+      ]
+     }
+    ],
+    "replace": [
+     "x[]-a]]y"
+    ],
+    "replaceAll": [
+     "x[]-a]]y"
+    ],
+    "split": [
+     "x",
+     "y"
+    ],
+    "splitLimits": [
+     [
+      "x",
+      "y"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[^\\d\\s]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[^\\d\\s]+",
+  "results": [
+   {
+    "input": "12 ab3",
+    "test": true,
+    "first": {
+     "index": 3,
+     "groups": [
+      "ab"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 3,
+      "groups": [
+       "ab"
+      ]
+     }
+    ],
+    "replace": [
+     "12 [ab]3"
+    ],
+    "replaceAll": [
+     "12 [ab]3"
+    ],
+    "split": [
+     "12 ",
+     "3"
+    ],
+    "splitLimits": [
+     [
+      "12 ",
+      "3"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[]*",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[]*",
+  "results": [
+   {
+    "input": "abc",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      ""
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 1,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 2,
+      "groups": [
+       ""
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[]abc"
+    ],
+    "replaceAll": [
+     "[]a[]b[]c[]"
+    ],
+    "split": [
+     "a",
+     "b",
+     "c"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a{1000}",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a{1000}",
+  "results": [
+   {
+    "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+     }
+    ],
+    "replace": [
+     "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]"
+    ],
+    "replaceAll": [
+     "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "replaceAll": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "split": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "splitLimits": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\r\\t\\v\\f]",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\r\\t\\v\\f]",
+  "results": [
+   {
+    "input": "a\rb\tc\u000bd\fe",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "\r"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "\r"
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       "\t"
+      ]
+     },
+     {
+      "index": 5,
+      "groups": [
+       "\u000b"
+      ]
+     },
+     {
+      "index": 7,
+      "groups": [
+       "\f"
+      ]
+     }
+    ],
+    "replace": [
+     "a[\r]b\tc\u000bd\fe"
+    ],
+    "replaceAll": [
+     "a[\r]b[\t]c[\u000b]d[\f]e"
+    ],
+    "split": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a{1x",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a{1x",
+  "results": [
+   {
+    "input": "a{1x",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a{1x"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a{1x"
+      ]
+     }
+    ],
+    "replace": [
+     "[a{1x]"
+    ],
+    "replaceAll": [
+     "[a{1x]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a{1,2x",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a{1,2x",
+  "results": [
+   {
+    "input": "a{1,2x",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a{1,2x"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a{1,2x"
+      ]
+     }
+    ],
+    "replace": [
+     "[a{1,2x]"
+    ],
+    "replaceAll": [
+     "[a{1,2x]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
     ]
    }
   ]
@@ -3100,6 +7220,56 @@
   "reject": true
  },
  {
+  "pattern": "(?<!a)b",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "a",
+  "flags": "d",
+  "reject": true
+ },
+ {
+  "pattern": "\\c1",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "\\01",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "(((((((((((((((((((((((((((((((((((((((((((((((((((a)))))))))))))))))))))))))))))))))))))))))))))))))))",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)(?:a|ab)x",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "[\\1]",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "[\\p]",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "(?:(ab)+)+",
+  "flags": "",
+  "reject": true
+ },
+ {
   "pattern": "(",
   "flags": "",
   "error": "SyntaxError"
@@ -3121,6 +7291,36 @@
  },
  {
   "pattern": "a{3,2}",
+  "flags": "",
+  "error": "SyntaxError"
+ },
+ {
+  "pattern": "a{2,1}",
+  "flags": "",
+  "error": "SyntaxError"
+ },
+ {
+  "pattern": "(?x)",
+  "flags": "",
+  "error": "SyntaxError"
+ },
+ {
+  "pattern": "^*",
+  "flags": "",
+  "error": "SyntaxError"
+ },
+ {
+  "pattern": "{2}",
+  "flags": "",
+  "error": "SyntaxError"
+ },
+ {
+  "pattern": "[a",
+  "flags": "",
+  "error": "SyntaxError"
+ },
+ {
+  "pattern": "[\\",
   "flags": "",
   "error": "SyntaxError"
  },

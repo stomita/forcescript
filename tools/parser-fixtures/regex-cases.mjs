@@ -70,6 +70,54 @@ export const regexCases = [
   r('', '', ['abc']),
   r('\\s*', '', ['a b']),
   r('a|', '', ['bab']),
+  // Line terminators, ., \s and anchors (JavaScript and Java differ here)
+  r('a$', '', ['a\r', 'a\n', 'a ', 'a ', 'a\u0085', 'a']),
+  r('a$', 'm', ['a\r', 'a\n', 'a ', 'a ', 'a\u0085']),
+  r('^|$', 'gm', ['\r\n', 'a\nb']),
+  r('.', 'g', ['\n\r  \u0085']),
+  r('.', 'gs', ['\n\r  \u0085']),
+  r('\\s', 'g', ['﻿ 　\u0085᠎​']),
+  r('\\S', 'g', ['﻿ 　\u0085᠎​']),
+  r('\\bA\\b', 'i', ['éAé', 'xAy a']),
+  r('σ', 'gi', ['Σς']),
+  r('[A-Z]+k', 'i', ['abck', 'ABCK']),
+  r('[à-ö]+É', 'i', ['àé', 'àÉ']),
+  r('[a-z]+[^a-z]', 'i', ['abcD1']),
+  // Order and laziness
+  r('a{1,3}?a', 'g', ['aaaa']),
+  r('a|ab', '', ['ab']),
+  r('ab|a', '', ['ab']),
+  r('a{1,3}a', '', ['aaaa', 'aa']),
+  r('^a|^b', '', ['b', 'cab']),
+  r('x|(?:)', 'g', ['x'], { replacements: ['#'] }),
+  // Start positions
+  r('^a', 'm', ['xa\na'], { froms: [0, 1, 3, 4, 5] }),
+  r('\\ba', '', ['xa a'], { froms: [0, 1, 2, 4] }),
+  r('a+', '', ['baaab'], { froms: [0, 2, 4, 5] }),
+  r('', '', ['ab'], { froms: [0, 1, 2] }),
+  // Replacement patterns
+  r('(a)?b', '', ['b', 'ab'], { replacements: ['[$1][$0][$10][$<n>][$<][$', '$$1', 'plain'] }),
+  r('b', '', ['abc'], { replacements: ['$10', '$1', '$&$`$\''] }),
+  r('(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)', '', ['abcdefghij'], { replacements: ['$10-$1-$11-$01'] }),
+  // split with limits and captures
+  r('(-)(,)?', '', ['A-,B', 'A-B'], { limits: [0, 1, 2, 3, 4, 10] }),
+  r('a', '', ['', 'a', 'bab'], { limits: [0, 1] }),
+  r('(?:)', '', ['', 'ab']),
+  // Classes and escapes
+  r('^[\\d-z]$', '', ['1', '-', 'z', 'A', 'y']),
+  r('\\cJ', '', ['a\nb']),
+  r('\\xG', '', ['xG']),
+  r('\\u12Z', '', ['u12Z']),
+  r('a\\nb\\0', '', ['a\nb\0']),
+  r('a{,2}', '', ['a{,2}']),
+  r('b{q}', '', ['b{q}']),
+  r('[\\]a-]+', '', ['x]-a]y']),
+  r('[^\\d\\s]+', '', ['12 ab3']),
+  r('[]*', '', ['abc']),
+  r('a{1000}', '', ['a'.repeat(1000), 'a'.repeat(999)]),
+  r('[\\r\\t\\v\\f]', 'g', ['a\rb\tc\vd\fe']),
+  r('a{1x', '', ['a{1x']),
+  r('a{1,2x', '', ['a{1,2x']),
   // Rejected by FjsRegex (valid in JavaScript)
   r('(a)\\1', '', ['aa'], reject),
   r('a(?=b)', '', ['ab'], reject),
@@ -87,12 +135,28 @@ export const regexCases = [
   r('a{1001}', '', ['a'], reject),
   r('a', 'u', ['a'], reject),
   r('a', 'y', ['a'], reject),
+  r('(?<!a)b', '', ['cb'], reject),
+  r('a', 'd', ['a'], reject),
+  r('\\c1', '', ['\\c1'], reject),
+  r('\\01', '', ['\x01'], reject),
+  r('('.repeat(51) + 'a' + ')'.repeat(51), '', ['a'], reject),
+  r('(?:a|ab)'.repeat(20) + 'x', '', ['ax'], reject),
+  r('a'.repeat(1001), '', ['a'], reject),
+  r('[\\1]', '', ['\x01'], reject),
+  r('[\\p]', '', ['p'], reject),
+  r('(?:(ab)+)+', '', ['abab'], reject),
   // Invalid in JavaScript too
   r('(', '', ['a']),
   r('a)', '', ['a']),
   r('[b-a]', '', ['a']),
   r('*a', '', ['a']),
   r('a{3,2}', '', ['a']),
+  r('a{2,1}', '', ['a']),
+  r('(?x)', '', ['a']),
+  r('^*', '', ['a']),
+  r('{2}', '', ['a']),
+  r('[a', '', ['a']),
+  r('[\\', '', ['a']),
   r('a', 'gg', ['a']),
   r('a', 'x', ['a']),
   r('\\', '', ['a']),
