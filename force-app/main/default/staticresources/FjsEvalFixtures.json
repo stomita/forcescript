@@ -492,6 +492,237 @@
  },
  {
   "mode": "program",
+  "src": "const a = [1, 2, 3, 4]\nreturn [a.at(0), a.at(-1), a.at(9), a.lastIndexOf(2), [1, 2, 1].lastIndexOf(1), [1, 2, 1].lastIndexOf(1, -2), a.findLast(x => x % 2), a.findLastIndex(x => x > 9), a.toReversed(), a, [3, 1, 2].toSorted(), [3, 1, 2].toSorted((x, y) => y - x)]",
+  "inputs": {},
+  "result": [
+   1,
+   4,
+   null,
+   1,
+   2,
+   0,
+   3,
+   -1,
+   [
+    4,
+    3,
+    2,
+    1
+   ],
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   [
+    1,
+    2,
+    3
+   ],
+   [
+    3,
+    2,
+    1
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [1, 2, 3]\nconst r = a.reverse()\nreturn [r === a, a, a.shift(), a, a.unshift(7, 8), a, [].shift()]",
+  "inputs": {},
+  "result": [
+   true,
+   [
+    7,
+    8,
+    2,
+    1
+   ],
+   3,
+   [
+    7,
+    8,
+    2,
+    1
+   ],
+   4,
+   [
+    7,
+    8,
+    2,
+    1
+   ],
+   null
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [1, 2, 3, 4, 5]\nconst r1 = a.splice(1, 2)\nconst b = [1, 2, 3]\nconst r2 = b.splice(-1, 0, \"x\", \"y\")\nconst c = [1, 2, 3]\nconst r3 = c.splice(1)\nconst d = [1, 2]\nconst r4 = d.splice(5, 1, \"z\")\nreturn [r1, a, r2, b, r3, c, r4, d]",
+  "inputs": {},
+  "result": [
+   [
+    2,
+    3
+   ],
+   [
+    1,
+    4,
+    5
+   ],
+   [],
+   [
+    1,
+    2,
+    "x",
+    "y",
+    3
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    1
+   ],
+   [],
+   [
+    1,
+    2,
+    "z"
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [[1, [2, [3, [4]]]].flat(), [1, [2, [3, [4]]]].flat(Infinity), [1, [2]].flat(0), [1, 2, 3, 4].fill(9, 1, -1), [0, 0].fill(5)]",
+  "inputs": {},
+  "result": [
+   [
+    1,
+    2,
+    [
+     3,
+     [
+      4
+     ]
+    ]
+   ],
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   [
+    1,
+    [
+     2
+    ]
+   ],
+   [
+    1,
+    9,
+    9,
+    4
+   ],
+   [
+    5,
+    5
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const a = [\"x\", \"y\"]\nreturn [[...a.keys()], [...a.values()], Array.from(a.entries()), Array.of(1, \"a\", null), [1, 2, 3, 4].reduceRight((s, x) => s + x), [\"a\", \"b\"].reduceRight((s, x) => s + x, \"\")]",
+  "inputs": {},
+  "result": [
+   [
+    0,
+    1
+   ],
+   [
+    "x",
+    "y"
+   ],
+   [
+    [
+     0,
+     "x"
+    ],
+    [
+     1,
+     "y"
+    ]
+   ],
+   [
+    1,
+    "a",
+    null
+   ],
+   10,
+   "ba"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nfor (const [i, v] of [\"a\", \"b\"].entries()) out.push(i + v)\nreturn out",
+  "inputs": {},
+  "result": [
+   "0a",
+   "1b"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [].reduceRight((a, b) => a)",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"abc\".at(-1), \"abc\".at(5), \"abc\".charAt(1), \"abc\".charAt(9), \"abc\".charCodeAt(0), Number.isNaN(\"abc\".charCodeAt(5)), \"😀\".codePointAt(0), \"😀\".charCodeAt(0), \"abcabc\".lastIndexOf(\"bc\"), \"abcabc\".lastIndexOf(\"bc\", 3), \"abc\".lastIndexOf(\"\"), \"ab\".repeat(3), \"x\".repeat(0)]",
+  "inputs": {},
+  "result": [
+   "c",
+   null,
+   "b",
+   "",
+   97,
+   true,
+   128512,
+   55357,
+   4,
+   1,
+   3,
+   "ababab",
+   ""
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"　 x \t\n\".trim(), \"  x  \".trimStart(), \"  x  \".trimEnd(), \" y \".trim(), \"a\".concat(\"b\", 1, null), String.fromCharCode(72, 105, 65601)]",
+  "inputs": {},
+  "error": "SyntaxError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return \"a\".repeat(-1)",
+  "inputs": {},
+  "error": "RangeError",
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "let i = 10, n = 0\ndo { n++ } while (i < 5)\nlet out = []\ndo { i--; if (i % 2) continue; out.push(i); if (i < 4) break } while (i > 0)\nreturn [n, out, i]",
   "inputs": {},
   "result": [

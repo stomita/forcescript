@@ -39,7 +39,13 @@ public with sharing class FjsBuiltins {
     // String methods
     public static final Integer S_UPPER = 31, S_LOWER = 32, S_TRIM = 33, S_STARTS = 34, S_ENDS = 35,
         S_INCLUDES = 36, S_INDEXOF = 37, S_SLICE = 38, S_SUBSTRING = 39, S_SPLIT = 40, S_REPLACE = 41,
-        S_REPLACEALL = 42, S_PADSTART = 43, S_PADEND = 44;
+        S_REPLACEALL = 42, S_PADSTART = 43, S_PADEND = 44, S_AT = 45, S_CHARAT = 46, S_CHARCODEAT = 47,
+        S_CODEPOINTAT = 48, S_LASTINDEXOF = 49, S_REPEAT = 50, S_TRIMSTART = 51, S_TRIMEND = 52, S_CONCAT = 53;
+    // More array methods (ids 300 to 329 also go to the array methods)
+    public static final Integer A_AT = 300, A_REVERSE = 301, A_TOSORTED = 302, A_TOREVERSED = 303, A_FLAT = 304,
+        A_LASTINDEXOF = 305, A_FINDLAST = 306, A_FINDLASTINDEX = 307, A_REDUCERIGHT = 308, A_SHIFT = 309,
+        A_UNSHIFT = 310, A_SPLICE = 311, A_FILL = 312, A_KEYS = 313, A_VALUES = 314, A_ENTRIES = 315;
+    public static final Integer AR_OF = 93, S_FROMCHARCODE = 94;
     // Other functions
     public static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
         M_SQRT = 67, F_NUMBER = 70, F_STRING = 71, F_BOOLEAN = 72, N_ISNAN = 73, N_ISFINITE = 74,
@@ -75,7 +81,14 @@ public with sharing class FjsBuiltins {
                 'indexOf' => fn('indexOf', A_INDEXOF), 'map' => fn('map', A_MAP), 'filter' => fn('filter', A_FILTER),
                 'reduce' => fn('reduce', A_REDUCE), 'forEach' => fn('forEach', A_FOREACH), 'find' => fn('find', A_FIND),
                 'findIndex' => fn('findIndex', A_FINDINDEX), 'some' => fn('some', A_SOME), 'every' => fn('every', A_EVERY),
-                'flatMap' => fn('flatMap', A_FLATMAP), 'sort' => fn('sort', A_SORT)
+                'flatMap' => fn('flatMap', A_FLATMAP), 'sort' => fn('sort', A_SORT),
+                'at' => fn('at', A_AT), 'reverse' => fn('reverse', A_REVERSE), 'toSorted' => fn('toSorted', A_TOSORTED),
+                'toReversed' => fn('toReversed', A_TOREVERSED), 'flat' => fn('flat', A_FLAT),
+                'lastIndexOf' => fn('lastIndexOf', A_LASTINDEXOF), 'findLast' => fn('findLast', A_FINDLAST),
+                'findLastIndex' => fn('findLastIndex', A_FINDLASTINDEX), 'reduceRight' => fn('reduceRight', A_REDUCERIGHT),
+                'shift' => fn('shift', A_SHIFT), 'unshift' => fn('unshift', A_UNSHIFT), 'splice' => fn('splice', A_SPLICE),
+                'fill' => fn('fill', A_FILL), 'keys' => fn('keys', A_KEYS), 'values' => fn('values', A_VALUES),
+                'entries' => fn('entries', A_ENTRIES)
             };
         }
         return arrayMethods.containsKey(name) ? (Object) arrayMethods.get(name) : FjsValues.UNDEFINED;
@@ -88,7 +101,11 @@ public with sharing class FjsBuiltins {
                 'trim' => fn('trim', S_TRIM), 'startsWith' => fn('startsWith', S_STARTS), 'endsWith' => fn('endsWith', S_ENDS),
                 'includes' => fn('includes', S_INCLUDES), 'indexOf' => fn('indexOf', S_INDEXOF), 'slice' => fn('slice', S_SLICE),
                 'substring' => fn('substring', S_SUBSTRING), 'split' => fn('split', S_SPLIT), 'replace' => fn('replace', S_REPLACE),
-                'replaceAll' => fn('replaceAll', S_REPLACEALL), 'padStart' => fn('padStart', S_PADSTART), 'padEnd' => fn('padEnd', S_PADEND)
+                'replaceAll' => fn('replaceAll', S_REPLACEALL), 'padStart' => fn('padStart', S_PADSTART), 'padEnd' => fn('padEnd', S_PADEND),
+                'at' => fn('at', S_AT), 'charAt' => fn('charAt', S_CHARAT), 'charCodeAt' => fn('charCodeAt', S_CHARCODEAT),
+                'codePointAt' => fn('codePointAt', S_CODEPOINTAT), 'lastIndexOf' => fn('lastIndexOf', S_LASTINDEXOF),
+                'repeat' => fn('repeat', S_REPEAT), 'trimStart' => fn('trimStart', S_TRIMSTART), 'trimEnd' => fn('trimEnd', S_TRIMEND),
+                'concat' => fn('concat', S_CONCAT)
             };
         }
         return stringMethods.containsKey(name) ? (Object) stringMethods.get(name) : FjsValues.UNDEFINED;
@@ -128,9 +145,13 @@ public with sharing class FjsBuiltins {
             'isFrozen' => fn('isFrozen', O_ISFROZEN)
         };
         Fn arrayFn = ctorLike('Array', F_ARRAY);
-        arrayFn.statics = new Map<String, Object>{ 'isArray' => fn('isArray', AR_ISARRAY), 'from' => fn('from', AR_FROM) };
+        arrayFn.statics = new Map<String, Object>{
+            'isArray' => fn('isArray', AR_ISARRAY), 'from' => fn('from', AR_FROM), 'of' => fn('of', AR_OF)
+        };
+        Fn stringFn = ctorLike('String', F_STRING);
+        stringFn.statics = new Map<String, Object>{ 'fromCharCode' => fn('fromCharCode', S_FROMCHARCODE) };
         globals.putAll(new Map<String, Object>{
-            'Math' => mathNs, 'JSON' => jsonNs, 'Number' => numberFn, 'String' => ctorLike('String', F_STRING),
+            'Math' => mathNs, 'JSON' => jsonNs, 'Number' => numberFn, 'String' => stringFn,
             'Boolean' => ctorLike('Boolean', F_BOOLEAN), 'Object' => objectFn, 'Array' => arrayFn,
             'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED,
             'Map' => ctorLike('Map', F_MAP), 'Set' => ctorLike('Set', F_SET)
@@ -451,7 +472,7 @@ public with sharing class FjsBuiltins {
     public static Object invoke(FjsVm vm, Fn f, Object receiver, List<Object> args) {
         Integer id = f.id;
         // Dispatches by id range (comparisons are written inline, because calling a small predicate method costs about 3µs per call)
-        if (id < 30) {
+        if (id < 30 || (id >= A_AT && id < 330)) {
             return invokeArray(vm, f, requireArray(receiver, f.name), args);
         }
         if (id < 60) {
@@ -589,6 +610,19 @@ public with sharing class FjsBuiltins {
                 }
                 return out;
             }
+            when 93 {
+                return new List<Object>(args);
+            }
+            when 94 {
+                List<Integer> codes = new List<Integer>();
+                for (Object a : args) {
+                    Decimal d = toInteger(a);
+                    // Code units are taken modulo 2^16, as in ECMAScript
+                    Long u = Math.mod(d.longValue(), 65536L);
+                    codes.add((Integer) (u < 0 ? u + 65536 : u));
+                }
+                return String.fromCharArray(codes);
+            }
             when 100 {
                 Object replacer = arg(args, 1);
                 if (!FjsValues.isNullish(replacer)) {
@@ -636,8 +670,12 @@ public with sharing class FjsBuiltins {
     private static Object invokeArray(FjsVm vm, Fn f, List<Object> a, List<Object> args) {
         Integer id = f.id;
         Integer len = a.size();
-        if ((id == A_PUSH || id == A_POP || id == A_SORT) && a instanceof List<SObject>) {
+        if ((id == A_PUSH || id == A_POP || id == A_SORT || id == A_REVERSE || id == A_SHIFT || id == A_UNSHIFT ||
+            id == A_SPLICE || id == A_FILL) && a instanceof List<SObject>) {
             throw FjsError.typeError('Arrays of child relationships cannot be modified (' + f.name + ')');
+        }
+        if (id >= A_AT) {
+            return invokeArrayMore(vm, f, a, args);
         }
         if (id == A_PUSH) {
             a.addAll(args);
@@ -774,6 +812,154 @@ public with sharing class FjsBuiltins {
         return out;
     }
 
+    /** at, reverse, toSorted, toReversed, flat, lastIndexOf, findLast, findLastIndex, reduceRight, shift, unshift, splice, fill, keys, values, entries. */
+    private static Object invokeArrayMore(FjsVm vm, Fn f, List<Object> a, List<Object> args) {
+        Integer id = f.id;
+        Integer len = a.size();
+        if (id == A_AT) {
+            Decimal d = toInteger(arg(args, 0));
+            Decimal i = d < 0 ? len + d : d;
+            return i < 0 || i >= len ? FjsValues.UNDEFINED : a[i.intValue()];
+        }
+        if (id == A_REVERSE || id == A_TOREVERSED) {
+            List<Object> out = new List<Object>();
+            for (Integer i = len - 1; i >= 0; i--) {
+                out.add(a[i]);
+            }
+            FjsBudget.step(len);
+            if (id == A_TOREVERSED) {
+                return out;
+            }
+            for (Integer i = 0; i < len; i++) {
+                a[i] = out[i];
+            }
+            return a;
+        }
+        if (id == A_TOSORTED) {
+            return sortArray(vm, new List<Object>(a), arg(args, 0));
+        }
+        if (id == A_FLAT) {
+            Object depthArg = arg(args, 0);
+            Decimal depth = FjsValues.isUndefined(depthArg) ? 1 : toInteger(depthArg);
+            List<Object> out = new List<Object>();
+            flatInto(out, a, depth);
+            return out;
+        }
+        if (id == A_LASTINDEXOF) {
+            Object target = arg(args, 0);
+            Integer start = len - 1;
+            if (args.size() >= 2) {
+                Decimal d = toInteger(args[1]);
+                Decimal st = d < 0 ? len + d : (d > len - 1 ? len - 1 : d);
+                start = st < -1 ? -1 : st.intValue();
+            }
+            for (Integer i = start; i >= 0; i--) {
+                if (FjsValues.strictEquals(a[i], target)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+        if (id == A_SHIFT) {
+            return len == 0 ? FjsValues.UNDEFINED : a.remove(0);
+        }
+        if (id == A_UNSHIFT) {
+            List<Object> merged = new List<Object>(args);
+            merged.addAll(a);
+            a.clear();
+            a.addAll(merged);
+            return a.size();
+        }
+        if (id == A_SPLICE) {
+            Integer start = relIndex(arg(args, 0), len, 0);
+            Integer deleteCount;
+            if (args.isEmpty()) {
+                deleteCount = 0;
+            } else if (args.size() == 1) {
+                deleteCount = len - start;
+            } else {
+                Decimal d = toInteger(args[1]);
+                deleteCount = d < 0 ? 0 : (d > len - start ? len - start : d.intValue());
+            }
+            List<Object> removed = new List<Object>();
+            List<Object> merged = new List<Object>();
+            for (Integer i = 0; i < start; i++) {
+                merged.add(a[i]);
+            }
+            for (Integer i = start; i < start + deleteCount; i++) {
+                removed.add(a[i]);
+            }
+            for (Integer i = 2; i < args.size(); i++) {
+                merged.add(args[i]);
+            }
+            for (Integer i = start + deleteCount; i < len; i++) {
+                merged.add(a[i]);
+            }
+            FjsBudget.step(len);
+            a.clear();
+            a.addAll(merged);
+            return removed;
+        }
+        if (id == A_FILL) {
+            Object value = arg(args, 0);
+            Integer s = relIndex(arg(args, 1), len, 0);
+            Integer e = relIndex(arg(args, 2), len, len);
+            for (Integer i = s; i < e; i++) {
+                a[i] = value;
+            }
+            return a;
+        }
+        if (id == A_KEYS || id == A_VALUES || id == A_ENTRIES) {
+            // A snapshot array instead of an iterator; for...of, spread and Array.from treat both the same way
+            List<Object> out = new List<Object>();
+            for (Integer i = 0; i < len; i++) {
+                out.add(id == A_KEYS ? (Object) i : (id == A_VALUES ? a[i] : (Object) new List<Object>{ i, a[i] }));
+            }
+            return out;
+        }
+        Object cb = requireCallable(arg(args, 0), f.name);
+        if (id == A_REDUCERIGHT) {
+            Integer i = len - 1;
+            Object acc;
+            if (args.size() >= 2) {
+                acc = args[1];
+            } else {
+                if (len == 0) {
+                    throw FjsError.typeError('reduceRight of an empty array needs an initial value');
+                }
+                acc = a[i];
+                i--;
+            }
+            for (; i >= 0; i--) {
+                if (i < a.size()) {
+                    acc = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ acc, a[i], i, a });
+                }
+            }
+            return acc;
+        }
+        // findLast and findLastIndex
+        Object thisArg = arg(args, 1);
+        for (Integer i = len - 1; i >= 0; i--) {
+            FjsBudget.step(1);
+            Object v = i < a.size() ? a[i] : FjsValues.UNDEFINED;
+            if (FjsValues.toBoolean(vm.callFunction(cb, thisArg, new List<Object>{ v, i, a }))) {
+                return id == A_FINDLAST ? v : (Object) i;
+            }
+        }
+        return id == A_FINDLAST ? FjsValues.UNDEFINED : (Object) (-1);
+    }
+
+    private static void flatInto(List<Object> out, List<Object> items, Decimal depth) {
+        for (Object x : items) {
+            FjsBudget.step(1);
+            if (depth >= 1 && x instanceof List<Object>) {
+                flatInto(out, (List<Object>) x, depth - 1);
+            } else {
+                out.add(x);
+            }
+        }
+    }
+
     private class ScriptComparator implements Comparator<Object> {
         private FjsVm vm;
         private Object fnValue;
@@ -829,8 +1015,69 @@ public with sharing class FjsBuiltins {
         if (id == S_LOWER) {
             return s.toLowerCase();
         }
-        if (id == S_TRIM) {
-            return s.trim();
+        if (id == S_TRIM || id == S_TRIMSTART || id == S_TRIMEND) {
+            // The whitespace of ECMAScript (Apex trim removes only characters up to U+0020, not U+3000 and the like)
+            Integer st = 0;
+            Integer en = len;
+            if (id != S_TRIMEND) {
+                while (st < en && isJsWhitespace(s.charAt(st))) {
+                    st++;
+                }
+            }
+            if (id != S_TRIMSTART) {
+                while (en > st && isJsWhitespace(s.charAt(en - 1))) {
+                    en--;
+                }
+            }
+            return st == 0 && en == len ? s : s.substring(st, en);
+        }
+        if (id == S_AT || id == S_CHARAT || id == S_CHARCODEAT || id == S_CODEPOINTAT) {
+            Decimal d = toInteger(arg(args, 0));
+            Decimal i = id == S_AT && d < 0 ? len + d : d;
+            if (i < 0 || i >= len) {
+                return id == S_CHARAT ? '' : (id == S_CHARCODEAT ? (Object) FjsValues.NAN : FjsValues.UNDEFINED);
+            }
+            Integer k = i.intValue();
+            if (id == S_CHARCODEAT) {
+                return s.charAt(k);
+            }
+            if (id == S_CODEPOINTAT) {
+                return s.codePointAt(k);
+            }
+            return s.substring(k, k + 1);
+        }
+        if (id == S_LASTINDEXOF) {
+            String t = FjsValues.toStr(arg(args, 0));
+            Object posArg = arg(args, 1);
+            Object posNum = FjsValues.isUndefined(posArg) ? (Object) FjsValues.NAN : toNumber(posArg);
+            Integer pos = FjsValues.isNaN(posNum) ? len : relIndexNonNeg(posNum, len, len);
+            for (Integer i = Math.min(pos, len - t.length()); i >= 0; i--) {
+                if (s.substring(i).startsWith(t)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+        if (id == S_REPEAT) {
+            Object n = toNumber(arg(args, 0));
+            if (FjsValues.isNaN(n)) {
+                return '';
+            }
+            if (n instanceof FjsValues.NonFinite || (Decimal) n < 0) {
+                throw FjsError.rangeError('Invalid count for repeat: ' + FjsValues.toStr(n));
+            }
+            Integer count = ((Decimal) n).round(System.RoundingMode.DOWN).intValue();
+            if ((Long) count * len > 1000000) {
+                throw FjsError.rangeError('The result of repeat is too long');
+            }
+            return count == 0 ? '' : s.repeat(count);
+        }
+        if (id == S_CONCAT) {
+            String out = s;
+            for (Object x : args) {
+                out += FjsValues.toStr(x);
+            }
+            return out;
         }
         if (id == S_STARTS || id == S_ENDS || id == S_INCLUDES || id == S_INDEXOF) {
             String t = FjsValues.toStr(arg(args, 0));
@@ -911,6 +1158,11 @@ public with sharing class FjsBuiltins {
             return id == S_PADSTART ? pad + s : s + pad;
         }
         throw FjsError.typeError('The function "' + f.name + '" cannot be called');
+    }
+
+    private static Boolean isJsWhitespace(Integer c) {
+        return c == 32 || (c >= 9 && c <= 13) || c == 160 || c == 5760 || (c >= 8192 && c <= 8202) ||
+            c == 8232 || c == 8233 || c == 8239 || c == 8287 || c == 12288 || c == 65279;
     }
 
     private static Integer relIndexNonNeg(Object v, Integer len, Integer dflt) {
