@@ -253,6 +253,21 @@ private class FjsVmTest {
     }
 
     @IsTest
+    static void countsRegexWorkInTheBudget() {
+        // The script runs only a few instructions; the checks come from the matching work
+        StepOnlyBudget policy = new StepOnlyBudget(3);
+        FjsRuntime rt = FjsRuntime.core().budget(policy);
+        String src = 'return s.replace(/a/g, "b").length';
+        System.assertEquals(500, rt.run(src, new Map<String, Object>{ 's' => 'a'.repeat(500) }));
+        try {
+            rt.run(src, new Map<String, Object>{ 's' => 'a'.repeat(20000) });
+            System.assert(false, 'Expected the budget to run out');
+        } catch (FjsException e) {
+            System.assertEquals('BudgetExceeded', e.errorKind);
+        }
+    }
+
+    @IsTest
     static void usesCustomHostAdapter() {
         FjsRuntime rt = FjsRuntime.core().hostAdapter(new PointAdapter());
         Map<String, Object> inputs = new Map<String, Object>{ 'p' => new Point(3, 4) };

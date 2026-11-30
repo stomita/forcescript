@@ -1190,6 +1190,9 @@ public with sharing class FjsVm {
                             FjsBudget.step(rest.size());
                             stack[sp - 1] = rest;
                         }
+                        when 83 {
+                            push(((FjsRegex) consts[code[pc++]]).copy());
+                        }
                         when 82 {
                             Object key = pop();
                             Object obj = pop();

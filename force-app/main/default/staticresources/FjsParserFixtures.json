@@ -5522,6 +5522,137 @@
  },
  {
   "mode": "program",
+  "src": "/a/g.test(s)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Literal",
+       "value": {},
+       "regex": {
+        "pattern": "a",
+        "flags": "g"
+       }
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "test"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "Identifier",
+       "name": "s"
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "if (a) {}\n/b/.test(c)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "IfStatement",
+    "test": {
+     "type": "Identifier",
+     "name": "a"
+    },
+    "consequent": {
+     "type": "BlockStatement",
+     "body": []
+    },
+    "alternate": null
+   },
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Literal",
+       "value": {},
+       "regex": {
+        "pattern": "b",
+        "flags": ""
+       }
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "test"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "Identifier",
+       "name": "c"
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return /a\\\n/",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "x++ / 2 / y",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "UpdateExpression",
+       "operator": "++",
+       "prefix": false,
+       "argument": {
+        "type": "Identifier",
+        "name": "x"
+       }
+      },
+      "operator": "/",
+      "right": {
+       "type": "Literal",
+       "value": 2
+      }
+     },
+     "operator": "/",
+     "right": {
+      "type": "Identifier",
+      "name": "y"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
   "src": "return 10n",
   "error": true,
   "reject": true,

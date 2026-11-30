@@ -95,6 +95,9 @@ public with sharing class FjsProgram {
     public static final Integer OBJ_REST = 81;
     // delete obj[key]: pops the key and the object, and pushes true
     public static final Integer DELETE_PROP = 82;
+    // Pushes a new regular expression value made from the compiled one in the constant (each evaluation of a
+    // literal is a different object)
+    public static final Integer NEW_REGEX = 83; // k
 
     public class FnProto {
         public List<Integer> code = new List<Integer>();

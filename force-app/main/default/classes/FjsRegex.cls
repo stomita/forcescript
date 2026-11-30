@@ -252,6 +252,29 @@ public with sharing class FjsRegex {
         return re;
     }
 
+    /** A new object with the same compiled pattern. Each copy keeps its own Matchers. */
+    public FjsRegex copy() {
+        FjsRegex c = new FjsRegex();
+        c.source = source;
+        c.flags = flags;
+        c.isGlobal = isGlobal;
+        c.ignoreCase = ignoreCase;
+        c.multiline = multiline;
+        c.dotAll = dotAll;
+        c.groupCount = groupCount;
+        c.javaPattern = javaPattern;
+        c.compiled = compiled;
+        c.firstFinder = firstFinder;
+        c.root = root;
+        c.anchoredStart = anchoredStart;
+        c.rootNullable = rootNullable;
+        c.ambiguous = ambiguous;
+        c.boundedChoices = boundedChoices;
+        c.width = width;
+        c.maxSpan = maxSpan;
+        return c;
+    }
+
     private void parseFlags(String f) {
         for (Integer i = 0; i < f.length(); i++) {
             String c = f.substring(i, i + 1);

@@ -650,6 +650,112 @@
  },
  {
   "mode": "program",
+  "src": "const r = /a/gims\nreturn [r.ignoreCase, r.multiline, r.dotAll, r.global, r.sticky, r.unicode, r.hasIndices, r.flags, /a/.ignoreCase, /a/.dotAll]",
+  "inputs": {},
+  "result": [
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   false,
+   "gims",
+   false,
+   false
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"a.b\".match(\".\"), \"abc\".search(\"c\"), [...\"a1b2\".matchAll(\"\\\\d\")].map(m => m[0]), \"x\".match(), \"a+b\".split(/\\+/), String(/a\\/b/g), `${/x/i}`, /[/]/.source]",
+  "inputs": {},
+  "result": [
+   [
+    "a"
+   ],
+   2,
+   [
+    "1",
+    "2"
+   ],
+   [
+    ""
+   ],
+   [
+    "a",
+    "b"
+   ],
+   "/a\\/b/g",
+   "/x/i",
+   "[/]"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const r = /a/\nconst list = []\nfor (let i = 0; i < 2; i++) list.push(/a/)\nreturn [r === r, /a/ === /a/, list[0] === list[1], RegExp(\"a\", \"g\").global]",
+  "inputs": {},
+  "result": [
+   true,
+   false,
+   false,
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return JSON.stringify({ r: /a/g, a: [/b/] })",
+  "inputs": {},
+  "result": "{\"r\":{},\"a\":[{}]}",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [/a/.foo, /a/g.toString(), \"a,b\".split(\",\", 0), \"a,b\".split(/,/, 0)]",
+  "inputs": {},
+  "result": [
+   null,
+   "/a/g",
+   [],
+   []
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return \"abc\".replace(/b/, m => m.toUpperCase())",
+  "inputs": {},
+  "error": "TypeError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "const t = /a/.test\nreturn t(\"a\")",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const s = \"a\".repeat(2000)\nlet r\ntry { r = /\\w*x/.test(s) } catch (e) { r = [e.name, e instanceof RangeError] }\nreturn r",
+  "inputs": {},
+  "result": [
+   "RangeError",
+   true
+  ],
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "return \"a\".repeat(2000).search(/\\w*x/)",
+  "inputs": {},
+  "error": "RangeError",
+  "override": true
+ },
+ {
+  "mode": "program",
   "src": "const o = { a: 1, b: 2, c: 3 }\nconst k = \"c\"\nconst r = [delete o.a, delete o[k], delete o.missing]\nreturn [r, o, Object.keys(o)]",
   "inputs": {},
   "result": [

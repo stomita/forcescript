@@ -165,15 +165,15 @@ public with sharing class FjsBuiltins {
         }
     }
 
-    /** RegExp(pattern, flags) and new RegExp(pattern, flags). */
+    /** RegExp(pattern, flags) and new RegExp(pattern, flags): always a new object, as in JavaScript. */
     private static FjsRegex makeRegExp(List<Object> args) {
         Object p = arg(args, 0);
         Object f = arg(args, 1);
         if (p instanceof FjsRegex) {
             FjsRegex r = (FjsRegex) p;
-            return compileRegex(r.source, FjsValues.isUndefined(f) ? r.flags : FjsValues.toStr(f));
+            return compileRegex(r.source, FjsValues.isUndefined(f) ? r.flags : FjsValues.toStr(f)).copy();
         }
-        return compileRegex(FjsValues.isUndefined(p) ? '(?:)' : FjsValues.toStr(p), FjsValues.isUndefined(f) ? '' : FjsValues.toStr(f));
+        return compileRegex(FjsValues.isUndefined(p) ? '(?:)' : FjsValues.toStr(p), FjsValues.isUndefined(f) ? '' : FjsValues.toStr(f)).copy();
     }
 
     /** The groups of a match as a script array (an unmatched group is undefined). */
