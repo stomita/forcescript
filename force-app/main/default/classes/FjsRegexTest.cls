@@ -102,6 +102,14 @@ private class FjsRegexTest {
     }
 
     @IsTest
+    static void surrogatePairsInThePatternMatchPairsInTheInput() {
+        System.assertEquals(true, FjsRegex.compile('\\uD83D\\uDE00', '').test('x\uD83D\uDE00y'));
+        // Long enough that the search looks for candidate positions first
+        FjsRegex re = FjsRegex.compile('\\uD83D\\uDE00x', 'i');
+        System.assertEquals(300000, re.exec('a'.repeat(300000) + '\uD83D\uDE00X', 0).startIndex);
+    }
+
+    @IsTest
     static void patternLengthLimit() {
         System.assertEquals(true, FjsRegex.compile('a'.repeat(1000), '').test('a'.repeat(1000)));
         System.assertEquals('SyntaxError', errorOf('a'.repeat(1001), '').kind);

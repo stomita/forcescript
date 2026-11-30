@@ -348,7 +348,7 @@ public with sharing class FjsRegex {
         try {
             compiled = Pattern.compile(javaPattern);
             if (!rootNullable) {
-                firstFinder = Pattern.compile((ignoreCase ? '(?iu)' : '') + setToJava(root.first));
+                firstFinder = Pattern.compile((ignoreCase ? '(?iu)' : '') + finderSetToJava(root.first));
             }
         } catch (Exception e) {
             throw syntaxError(e.getMessage());
@@ -1030,8 +1030,22 @@ public with sharing class FjsRegex {
         }
         if (n.kind == N_SEQ) {
             String out = '';
-            for (Node c : n.items) {
-                out += toJava(c);
+            for (Integer i = 0; i < n.items.size(); i++) {
+                Node c = n.items[i];
+                Node next = i + 1 < n.items.size() ? n.items[i + 1] : null;
+                if (next != null && (isSingle(singleBase(c), 55296, 56319) && isSingle(singleBase(next), 56320, 57343))
+                    && (c.kind == N_REPEAT || next.kind == N_REPEAT)) {
+                    throw syntaxError('A quantifier on half of a surrogate pair (such as an emoji) is not supported (use (?:...) around the pair)');
+                }
+                if (isSingle(c, 55296, 56319) && next != null && isSingle(next, 56320, 57343)) {
+                    // Java matches a surrogate pair as one code point, so a high and a low surrogate in a row are
+                    // given as that code point (case folding does not apply to surrogates in JavaScript)
+                    Integer cp = 65536 + (c.chars[0] - 55296) * 1024 + (next.chars[0] - 56320);
+                    out += '(?-i:\\x{' + toHex(cp) + '})';
+                    i++;
+                } else {
+                    out += toJava(c);
+                }
             }
             return out;
         }
@@ -1075,6 +1089,26 @@ public with sharing class FjsRegex {
             return String.fromCharArray(new List<Integer>{ c });
         }
         return '\\x{' + toHex(c) + '}';
+    }
+
+    /** The repeated part of a repeat, or the node itself. */
+    private static Node singleBase(Node n) {
+        return n.kind == N_REPEAT ? n.items[0] : n;
+    }
+
+    /** Whether the node is a set of one character in the range lo to hi. */
+    private static Boolean isSingle(Node n, Integer lo, Integer hi) {
+        return n.kind == N_SET && n.chars.size() == 2 && n.chars[0] == n.chars[1] && n.chars[0] >= lo && n.chars[0] <= hi;
+    }
+
+    /** The first set for the candidate search. A high surrogate can start a pair, which Java reads as one code point. */
+    private static String finderSetToJava(List<Integer> chars) {
+        for (Integer i = 0; i < chars.size(); i += 2) {
+            if (chars[i] <= 56319 && chars[i + 1] >= 55296) {
+                return '(?:' + setToJava(chars) + '|[\\x{10000}-\\x{10FFFF}])';
+            }
+        }
+        return setToJava(chars);
     }
 
     private static String setToJava(List<Integer> chars) {

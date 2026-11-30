@@ -7270,6 +7270,2272 @@
   "reject": true
  },
  {
+  "pattern": "[a&&b]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[a&&b]+",
+  "results": [
+   {
+    "input": "x&&ab&y",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "&&ab&"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "&&ab&"
+      ]
+     }
+    ],
+    "replace": [
+     "x[&&ab&]y"
+    ],
+    "replaceAll": [
+     "x[&&ab&]y"
+    ],
+    "split": [
+     "x",
+     "y"
+    ],
+    "splitLimits": [
+     [
+      "x",
+      "y"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[a&&[b]]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[a&&[b]]",
+  "results": [
+   {
+    "input": "a]",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a]"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a]"
+      ]
+     }
+    ],
+    "replace": [
+     "[a]]"
+    ],
+    "replaceAll": [
+     "[a]]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "&]",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "&]"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "&]"
+      ]
+     }
+    ],
+    "replace": [
+     "[&]]"
+    ],
+    "replaceAll": [
+     "[&]]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "b]",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "b]"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "b]"
+      ]
+     }
+    ],
+    "replace": [
+     "[b]]"
+    ],
+    "replaceAll": [
+     "[b]]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[[a]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[[a]+",
+  "results": [
+   {
+    "input": "x[a[y",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "[a["
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "[a["
+      ]
+     }
+    ],
+    "replace": [
+     "x[[a[]y"
+    ],
+    "replaceAll": [
+     "x[[a[]y"
+    ],
+    "split": [
+     "x",
+     "y"
+    ],
+    "splitLimits": [
+     [
+      "x",
+      "y"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a]",
+  "results": [
+   {
+    "input": "a]",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a]"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a]"
+      ]
+     }
+    ],
+    "replace": [
+     "[a]]"
+    ],
+    "replaceAll": [
+     "[a]]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "}",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "}",
+  "results": [
+   {
+    "input": "a}b",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "}"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "}"
+      ]
+     }
+    ],
+    "replace": [
+     "a[}]b"
+    ],
+    "replaceAll": [
+     "a[}]b"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "{",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "{",
+  "results": [
+   {
+    "input": "a{b",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "{"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "{"
+      ]
+     }
+    ],
+    "replace": [
+     "a[{]b"
+    ],
+    "replaceAll": [
+     "a[{]b"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a#b c",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a#b c",
+  "results": [
+   {
+    "input": "a#b c",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a#b c"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a#b c"
+      ]
+     }
+    ],
+    "replace": [
+     "[a#b c]"
+    ],
+    "replaceAll": [
+     "[a#b c]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\z\\A\\Z\\G\\Q\\E\\h\\R\\X\\e\\a\\y",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\z\\A\\Z\\G\\Q\\E\\h\\R\\X\\e\\a\\y",
+  "results": [
+   {
+    "input": "zAZGQEhRXeay",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "zAZGQEhRXeay"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "zAZGQEhRXeay"
+      ]
+     }
+    ],
+    "replace": [
+     "[zAZGQEhRXeay]"
+    ],
+    "replaceAll": [
+     "[zAZGQEhRXeay]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\k<x>",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "\\8\\9",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "\\u{41}",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\u{41}",
+  "results": [
+   {
+    "input": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+      ]
+     }
+    ],
+    "replace": [
+     "[uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu]"
+    ],
+    "replaceAll": [
+     "[uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "input": "A",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "A"
+    ],
+    "replaceAll": [
+     "A"
+    ],
+    "split": [
+     "A"
+    ],
+    "splitLimits": [
+     [
+      "A"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\x4",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\x4",
+  "results": [
+   {
+    "input": "x4",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "x4"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "x4"
+      ]
+     }
+    ],
+    "replace": [
+     "[x4]"
+    ],
+    "replaceAll": [
+     "[x4]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\u004",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\u004",
+  "results": [
+   {
+    "input": "u004",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "u004"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "u004"
+      ]
+     }
+    ],
+    "replace": [
+     "[u004]"
+    ],
+    "replaceAll": [
+     "[u004]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\c",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "[\\c]",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "[\\cJ]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\cJ]",
+  "results": [
+   {
+    "input": "\n",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "\n"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "\n"
+      ]
+     }
+    ],
+    "replace": [
+     "[\n]"
+    ],
+    "replaceAll": [
+     "[\n]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\$\\^\\-\\,\\:\\=\\!\\<\\>\\\"\\'\\`\\~\\@\\%\\&\\#\\ ",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\$\\^\\-\\,\\:\\=\\!\\<\\>\\\"\\'\\`\\~\\@\\%\\&\\#\\ ",
+  "results": [
+   {
+    "input": "$^-,:=!<>\"'`~@%&# ",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "$^-,:=!<>\"'`~@%&# "
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "$^-,:=!<>\"'`~@%&# "
+      ]
+     }
+    ],
+    "replace": [
+     "[$^-,:=!<>\"'`~@%&# ]"
+    ],
+    "replaceAll": [
+     "[$^-,:=!<>\"'`~@%&# ]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\$\\^\\-\\.\\*\\+\\?\\(\\)\\{\\}\\|\\/\\\\\\[]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\$\\^\\-\\.\\*\\+\\?\\(\\)\\{\\}\\|\\/\\\\\\[]+",
+  "results": [
+   {
+    "input": "$^-.*+?(){}|/\\[",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "$^-.*+?(){}|/\\["
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "$^-.*+?(){}|/\\["
+      ]
+     }
+    ],
+    "replace": [
+     "[$^-.*+?(){}|/\\[]"
+    ],
+    "replaceAll": [
+     "[$^-.*+?(){}|/\\[]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[a-]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[a-]+",
+  "results": [
+   {
+    "input": "a-b",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a-"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a-"
+      ]
+     }
+    ],
+    "replace": [
+     "[a-]b"
+    ],
+    "replaceAll": [
+     "[a-]b"
+    ],
+    "split": [
+     "",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[-a]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[-a]+",
+  "results": [
+   {
+    "input": "a-b",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a-"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a-"
+      ]
+     }
+    ],
+    "replace": [
+     "[a-]b"
+    ],
+    "replaceAll": [
+     "[a-]b"
+    ],
+    "split": [
+     "",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[^-]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[^-]+",
+  "results": [
+   {
+    "input": "ab-c",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "ab"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "ab"
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       "c"
+      ]
+     }
+    ],
+    "replace": [
+     "[ab]-c"
+    ],
+    "replaceAll": [
+     "[ab]-[c]"
+    ],
+    "split": [
+     "",
+     "-",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      "-"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\w-]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\w-]+",
+  "results": [
+   {
+    "input": "a_b-c d",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a_b-c"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a_b-c"
+      ]
+     },
+     {
+      "index": 6,
+      "groups": [
+       "d"
+      ]
+     }
+    ],
+    "replace": [
+     "[a_b-c] d"
+    ],
+    "replaceAll": [
+     "[a_b-c] [d]"
+    ],
+    "split": [
+     "",
+     " ",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      " "
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\w-z]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\w-z]+",
+  "results": [
+   {
+    "input": "a-z!",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a-z"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a-z"
+      ]
+     }
+    ],
+    "replace": [
+     "[a-z]!"
+    ],
+    "replaceAll": [
+     "[a-z]!"
+    ],
+    "split": [
+     "",
+     "!"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "!"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[a-\\d]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[a-\\d]+",
+  "results": [
+   {
+    "input": "a-1b",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a-1"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a-1"
+      ]
+     }
+    ],
+    "replace": [
+     "[a-1]b"
+    ],
+    "replaceAll": [
+     "[a-1]b"
+    ],
+    "split": [
+     "",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\s-\\d]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\s-\\d]+",
+  "results": [
+   {
+    "input": " -1a",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      " -1"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       " -1"
+      ]
+     }
+    ],
+    "replace": [
+     "[ -1]a"
+    ],
+    "replaceAll": [
+     "[ -1]a"
+    ],
+    "split": [
+     "",
+     "a"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "a"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\^a]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\^a]+",
+  "results": [
+   {
+    "input": "^a",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "^a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "^a"
+      ]
+     }
+    ],
+    "replace": [
+     "[^a]"
+    ],
+    "replaceAll": [
+     "[^a]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[a^]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[a^]+",
+  "results": [
+   {
+    "input": "a^",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "a^"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "a^"
+      ]
+     }
+    ],
+    "replace": [
+     "[a^]"
+    ],
+    "replaceAll": [
+     "[a^]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\x41-\\x43]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\x41-\\x43]+",
+  "results": [
+   {
+    "input": "ABCD",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "ABC"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "ABC"
+      ]
+     }
+    ],
+    "replace": [
+     "[ABC]D"
+    ],
+    "replaceAll": [
+     "[ABC]D"
+    ],
+    "split": [
+     "",
+     "D"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "D"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\u3041-\\u3093]+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\u3041-\\u3093]+",
+  "results": [
+   {
+    "input": "あいうアイウ",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "あいう"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "あいう"
+      ]
+     }
+    ],
+    "replace": [
+     "[あいう]アイウ"
+    ],
+    "replaceAll": [
+     "[あいう]アイウ"
+    ],
+    "split": [
+     "",
+     "アイウ"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "アイウ"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[.]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[.]",
+  "results": [
+   {
+    "input": "a.",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "."
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "."
+      ]
+     }
+    ],
+    "replace": [
+     "a[.]"
+    ],
+    "replaceAll": [
+     "a[.]"
+    ],
+    "split": [
+     "a",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "a",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[$]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[$]",
+  "results": [
+   {
+    "input": "a$",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "$"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "$"
+      ]
+     }
+    ],
+    "replace": [
+     "a[$]"
+    ],
+    "replaceAll": [
+     "a[$]"
+    ],
+    "split": [
+     "a",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "a",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\B]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\B]",
+  "results": [
+   {
+    "input": "B",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "B"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "B"
+      ]
+     }
+    ],
+    "replace": [
+     "[B]"
+    ],
+    "replaceAll": [
+     "[B]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\0",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\0",
+  "results": [
+   {
+    "input": "\u0000",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "\u0000"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "\u0000"
+      ]
+     }
+    ],
+    "replace": [
+     "[\u0000]"
+    ],
+    "replaceAll": [
+     "[\u0000]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\0]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\0]",
+  "results": [
+   {
+    "input": "\u0000",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "\u0000"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "\u0000"
+      ]
+     }
+    ],
+    "replace": [
+     "[\u0000]"
+    ],
+    "replaceAll": [
+     "[\u0000]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\t\\n\\v\\f\\r",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\t\\n\\v\\f\\r",
+  "results": [
+   {
+    "input": "\t\n\u000b\f\r",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "\t\n\u000b\f\r"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "\t\n\u000b\f\r"
+      ]
+     }
+    ],
+    "replace": [
+     "[\t\n\u000b\f\r]"
+    ],
+    "replaceAll": [
+     "[\t\n\u000b\f\r]"
+    ],
+    "split": [
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\/",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\/",
+  "results": [
+   {
+    "input": "a/b",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "/"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "/"
+      ]
+     }
+    ],
+    "replace": [
+     "a[/]b"
+    ],
+    "replaceAll": [
+     "a[/]b"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\.",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\.",
+  "results": [
+   {
+    "input": "a.b.c",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "."
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "."
+      ]
+     },
+     {
+      "index": 3,
+      "groups": [
+       "."
+      ]
+     }
+    ],
+    "replace": [
+     "a[.]b.c"
+    ],
+    "replaceAll": [
+     "a[.]b[.]c"
+    ],
+    "split": [
+     "a",
+     "b",
+     "c"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\d\\.\\d",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\d\\.\\d",
+  "results": [
+   {
+    "input": "1.5 1x5",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "1.5"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "1.5"
+      ]
+     }
+    ],
+    "replace": [
+     "[1.5] 1x5"
+    ],
+    "replaceAll": [
+     "[1.5] 1x5"
+    ],
+    "split": [
+     "",
+     " 1x5"
+    ],
+    "splitLimits": [
+     [
+      "",
+      " 1x5"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\(\\d+\\)",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\(\\d+\\)",
+  "results": [
+   {
+    "input": "tel (03) 1234",
+    "test": true,
+    "first": {
+     "index": 4,
+     "groups": [
+      "(03)"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 4,
+      "groups": [
+       "(03)"
+      ]
+     }
+    ],
+    "replace": [
+     "tel [(03)] 1234"
+    ],
+    "replaceAll": [
+     "tel [(03)] 1234"
+    ],
+    "split": [
+     "tel ",
+     " 1234"
+    ],
+    "splitLimits": [
+     [
+      "tel ",
+      " 1234"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\[([^\\]]*)\\]",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\[([^\\]]*)\\]",
+  "results": [
+   {
+    "input": "[a] [b c] []",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "[a]",
+      "a"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "[a]",
+       "a"
+      ]
+     },
+     {
+      "index": 4,
+      "groups": [
+       "[b c]",
+       "b c"
+      ]
+     },
+     {
+      "index": 10,
+      "groups": [
+       "[]",
+       ""
+      ]
+     }
+    ],
+    "replace": [
+     "[[a]] [b c] []"
+    ],
+    "replaceAll": [
+     "[[a]] [[b c]] [[]]"
+    ],
+    "split": [
+     "",
+     "a",
+     " ",
+     "b c",
+     " ",
+     "",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      "a"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\\\n",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\\\n",
+  "results": [
+   {
+    "input": "a\\nb",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "\\n"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "\\n"
+      ]
+     }
+    ],
+    "replace": [
+     "a[\\n]b"
+    ],
+    "replaceAll": [
+     "a[\\n]b"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   },
+   {
+    "input": "a\nb",
+    "test": false,
+    "first": null,
+    "from": [],
+    "all": [],
+    "replace": [
+     "a\nb"
+    ],
+    "replaceAll": [
+     "a\nb"
+    ],
+    "split": [
+     "a\nb"
+    ],
+    "splitLimits": [
+     [
+      "a\nb"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "[\\\\]",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "[\\\\]",
+  "results": [
+   {
+    "input": "a\\b",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "\\"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "\\"
+      ]
+     }
+    ],
+    "replace": [
+     "a[\\]b"
+    ],
+    "replaceAll": [
+     "a[\\]b"
+    ],
+    "split": [
+     "a",
+     "b"
+    ],
+    "splitLimits": [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\uD83D\\uDE00",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "\\uD83D\\uDE00",
+  "results": [
+   {
+    "input": "x😀y",
+    "test": true,
+    "first": {
+     "index": 1,
+     "groups": [
+      "😀"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 1,
+      "groups": [
+       "😀"
+      ]
+     }
+    ],
+    "replace": [
+     "x[😀]y"
+    ],
+    "replaceAll": [
+     "x[😀]y"
+    ],
+    "split": [
+     "x",
+     "y"
+    ],
+    "splitLimits": [
+     [
+      "x",
+      "y"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "😀+",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "\ud83d?\ude00",
+  "flags": "",
+  "reject": true
+ },
+ {
+  "pattern": "(?:😀)+",
+  "flags": "",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "(?:😀)+",
+  "results": [
+   {
+    "input": "😀😀x",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "😀😀"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "😀😀"
+      ]
+     }
+    ],
+    "replace": [
+     "[😀😀]x"
+    ],
+    "replaceAll": [
+     "[😀😀]x"
+    ],
+    "split": [
+     "",
+     "x"
+    ],
+    "splitLimits": [
+     [
+      "",
+      "x"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "a😀b|😀",
+  "flags": "gi",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "a😀b|😀",
+  "results": [
+   {
+    "input": "A😀B 😀",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "A😀B"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "A😀B"
+      ]
+     },
+     {
+      "index": 5,
+      "groups": [
+       "😀"
+      ]
+     }
+    ],
+    "replace": [
+     "[A😀B] 😀"
+    ],
+    "replaceAll": [
+     "[A😀B] [😀]"
+    ],
+    "split": [
+     "",
+     " ",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      " "
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "(😀)",
+  "flags": "g",
+  "froms": [],
+  "limits": [
+   2
+  ],
+  "replacements": [
+   "[$&]"
+  ],
+  "source": "(😀)",
+  "results": [
+   {
+    "input": "😀😁😀",
+    "test": true,
+    "first": {
+     "index": 0,
+     "groups": [
+      "😀",
+      "😀"
+     ]
+    },
+    "from": [],
+    "all": [
+     {
+      "index": 0,
+      "groups": [
+       "😀",
+       "😀"
+      ]
+     },
+     {
+      "index": 4,
+      "groups": [
+       "😀",
+       "😀"
+      ]
+     }
+    ],
+    "replace": [
+     "[😀]😁😀"
+    ],
+    "replaceAll": [
+     "[😀]😁[😀]"
+    ],
+    "split": [
+     "",
+     "😀",
+     "😁",
+     "😀",
+     ""
+    ],
+    "splitLimits": [
+     [
+      "",
+      "😀"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "pattern": "\\P",
+  "flags": "",
+  "reject": true
+ },
+ {
   "pattern": "(",
   "flags": "",
   "error": "SyntaxError"
