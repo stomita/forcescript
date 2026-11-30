@@ -135,7 +135,10 @@ public with sharing class FjsAnalyzer {
     private void hoist(List<Object> statements) {
         for (Object o : statements) {
             Map<String, Object> st = (Map<String, Object>) o;
-            if ('VariableDeclaration'.equals(st.get('type'))) {
+            if ('FunctionDeclaration'.equals(st.get('type'))) {
+                // Initialized when the block is entered, so there is no uninitialized state
+                declare((Map<String, Object>) st.get('id'), 'function');
+            } else if ('VariableDeclaration'.equals(st.get('type'))) {
                 String kind = (String) st.get('kind');
                 for (Object d : (List<Object>) st.get('declarations')) {
                     Integer declEnd = (Integer) ((Map<String, Object>) d).get('end');
@@ -243,6 +246,9 @@ public with sharing class FjsAnalyzer {
             }
         } else if (t.equals('BlockStatement')) {
             visitBlock(st);
+        } else if (t.equals('FunctionDeclaration')) {
+            st.put('__name', ((Map<String, Object>) st.get('id')).get('name'));
+            visitArrow(st);
         } else if (t.equals('IfStatement')) {
             visitExpr((Map<String, Object>) st.get('test'));
             visitStatement((Map<String, Object>) st.get('consequent'));
@@ -353,7 +359,7 @@ public with sharing class FjsAnalyzer {
     // ---- Expressions ----
 
     private void nameFunction(Map<String, Object> value, String name) {
-        if (value != null && 'ArrowFunctionExpression'.equals(value.get('type')) && value.get('__name') == null) {
+        if (value != null && ('ArrowFunctionExpression'.equals(value.get('type')) || 'FunctionExpression'.equals(value.get('type'))) && value.get('__name') == null) {
             value.put('__name', name);
         }
     }
@@ -441,6 +447,20 @@ public with sharing class FjsAnalyzer {
             visitExpr((Map<String, Object>) e.get('expression'));
         } else if (t.equals('ArrowFunctionExpression')) {
             visitArrow(e);
+        } else if (t.equals('FunctionExpression')) {
+            Map<String, Object> id = (Map<String, Object>) e.get('id');
+            if (id == null) {
+                visitArrow(e);
+            } else {
+                // The name of a function expression is visible only inside the function
+                Map<String, Object> owner = new Map<String, Object>();
+                e.put('__nameOwner', owner);
+                e.put('__name', id.get('name'));
+                pushScope(owner, false, current.fn);
+                declare(id, 'const');
+                visitArrow(e);
+                popScope();
+            }
         }
     }
 

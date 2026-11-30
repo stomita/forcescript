@@ -293,8 +293,26 @@ public with sharing class FjsCompiler {
     // ---- Statements ----
 
     private void compileStatements(List<Object> statements) {
+        compileFunctionDeclarations(statements);
+        compileStatementsOnly(statements);
+    }
+
+    private void compileStatementsOnly(List<Object> statements) {
         for (Object o : statements) {
             compileStatement((Map<String, Object>) o);
+        }
+    }
+
+    /** Creates the functions declared in a statement list, before any of its statements runs (hoisting). */
+    private void compileFunctionDeclarations(List<Object> statements) {
+        for (Object o : statements) {
+            Map<String, Object> st = (Map<String, Object>) o;
+            if ('FunctionDeclaration'.equals(st.get('type'))) {
+                Integer index = compileFunction(st);
+                at(st);
+                emit(FjsProgram.CLOSURE, index);
+                initBinding(bindingOf((Map<String, Object>) st.get('id')));
+            }
         }
     }
 
@@ -314,7 +332,8 @@ public with sharing class FjsCompiler {
             compileDeclaration(st);
         } else if (t.equals('BlockStatement')) {
             compileBlock(st);
-        } else if (t.equals('EmptyStatement')) {
+        } else if (t.equals('EmptyStatement') || t.equals('FunctionDeclaration')) {
+            // A function declaration was created when its block was entered
             return;
         } else if (t.equals('IfStatement')) {
             Label elseL = new Label();
@@ -403,6 +422,9 @@ public with sharing class FjsCompiler {
         FjsAnalyzer.Scope scope = (FjsAnalyzer.Scope) st.get('__scope');
         enterScope(scope);
         List<Object> cases = (List<Object>) st.get('cases');
+        for (Object o : cases) {
+            compileFunctionDeclarations((List<Object>) ((Map<String, Object>) o).get('consequent'));
+        }
         List<Label> bodies = new List<Label>();
         Label endL = new Label();
         Integer defaultIndex = -1;
@@ -427,7 +449,7 @@ public with sharing class FjsCompiler {
         ctxs.add(sw);
         for (Integer i = 0; i < cases.size(); i++) {
             place(bodies[i]);
-            compileStatements((List<Object>) ((Map<String, Object>) cases[i]).get('consequent'));
+            compileStatementsOnly((List<Object>) ((Map<String, Object>) cases[i]).get('consequent'));
         }
         ctxs.remove(ctxs.size() - 1);
         place(endL);
@@ -876,6 +898,25 @@ public with sharing class FjsCompiler {
             Integer index = compileFunction(e);
             at(e);
             emit(FjsProgram.CLOSURE, index);
+        } else if (t.equals('FunctionExpression')) {
+            Map<String, Object> owner = (Map<String, Object>) e.get('__nameOwner');
+            if (owner == null) {
+                Integer index = compileFunction(e);
+                at(e);
+                emit(FjsProgram.CLOSURE, index);
+            } else {
+                // A named function expression: the function sees its own name in an environment around it.
+                // The environment is entered first so that the function body can find it
+                FjsAnalyzer.Scope nameScope = (FjsAnalyzer.Scope) owner.get('__scope');
+                at(e);
+                enterScope(nameScope);
+                Integer index = compileFunction(e);
+                at(e);
+                emit(FjsProgram.CLOSURE, index);
+                emit(FjsProgram.DUP);
+                initBinding(bindingOf((Map<String, Object>) e.get('id')));
+                leaveScope(nameScope);
+            }
         } else {
             throw new FjsException('Internal error: unsupported expression ' + t);
         }

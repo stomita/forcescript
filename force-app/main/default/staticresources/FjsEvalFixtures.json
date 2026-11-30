@@ -492,6 +492,94 @@
  },
  {
   "mode": "program",
+  "src": "return [twice(3), fact(5)]\nfunction twice(x) { return x * 2 }\nfunction fact(n) { return n <= 1 ? 1 : n * fact(n - 1) }",
+  "inputs": {},
+  "result": [
+   6,
+   120
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const g = function (a, b = 2) { return a + b }\nconst h = function self(n) { return n > 0 ? self(n - 1) + 1 : 0 }\nreturn [g(1), h(3), typeof self, [1, 2].map(function (x) { return x * 10 })]",
+  "inputs": {},
+  "result": [
+   3,
+   3,
+   "undefined",
+   [
+    10,
+    20
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const o = { total(xs) { return xs.reduce((s, x) => s + x, 0) }, label(n = \"x\") { return \"v:\" + n } }\nreturn [o.total([1, 2, 3]), o.label(), o.label(\"y\"), typeof o.total]",
+  "inputs": {},
+  "result": [
+   6,
+   "v:x",
+   "v:y",
+   "function"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "let r\n{ r = inner(); function inner() { return \"hoisted\" } }\nreturn r",
+  "inputs": {},
+  "result": "hoisted",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const out = []\nswitch (1) { case 1: out.push(f()); break; case 2: function f() { return \"from case 2\" } }\nreturn out",
+  "inputs": {},
+  "result": [
+   "from case 2"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "function f() { return 1 }\nf = () => 2\nreturn f()",
+  "inputs": {},
+  "result": 2,
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const fs = []\nfor (let i = 0; i < 3; i++) { function get() { return i } fs.push(get) }\nreturn fs.map(f => f())",
+  "inputs": {},
+  "result": [
+   0,
+   1,
+   2
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "function f() {}\nreturn new f()",
+  "inputs": {},
+  "error": "TypeError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "const f = function named() { return typeof named }\nreturn [f(), typeof named]",
+  "inputs": {},
+  "result": [
+   "function",
+   "undefined"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "const { a, b: { c = 5 }, d = a + 1, ...rest } = { a: 1, b: {}, x: 9, y: 8 }\nreturn [a, c, d, rest]",
   "inputs": {},
   "result": [

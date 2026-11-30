@@ -31,7 +31,6 @@ public with sharing class FjsParser {
 
     private static final Map<String, String> UNSUPPORTED_STATEMENTS = new Map<String, String>{
         'var' => 'var is not supported (use let or const)',
-        'function' => 'function is not supported (use an arrow function)',
         'class' => 'class is not supported',
         'do' => 'do...while is not supported (use while)',
         'with' => 'with is not supported',
@@ -261,6 +260,12 @@ public with sharing class FjsParser {
             }
             if (w.equals('switch')) {
                 return parseSwitch();
+            }
+            if (w.equals('function')) {
+                if (!allowDeclaration) {
+                    throw fail('A declaration is not allowed here (wrap it in a block { })');
+                }
+                return parseFunction(true);
             }
             if (w.equals('return')) {
                 return parseReturn();
@@ -879,6 +884,12 @@ public with sharing class FjsParser {
 
     private Map<String, Object> parseArrowWithParens() {
         Integer startPos = cur().startPos;
+        List<Object> params = parseParamList();
+        return parseArrowRest(startPos, params);
+    }
+
+    /** ( params ): names, patterns, default values and a rest parameter. */
+    private List<Object> parseParamList() {
         expectP('(');
         List<Object> params = new List<Object>();
         Set<String> seen = new Set<String>();
@@ -908,7 +919,60 @@ public with sharing class FjsParser {
         }
         nest--;
         expectP(')');
-        return parseArrowRest(startPos, params);
+        return params;
+    }
+
+    /**
+     * function name(params) { body } as a declaration or an expression. A function has the same meaning as an arrow
+     * function: there is no this, no arguments, and it cannot be called with new. A declaration is hoisted to the
+     * start of its block.
+     */
+    private Map<String, Object> parseFunction(Boolean isDeclaration) {
+        Integer startPos = advance().startPos;
+        if (isP('*')) {
+            throw fail('Generators are not supported');
+        }
+        Map<String, Object> fn = node(isDeclaration ? 'FunctionDeclaration' : 'FunctionExpression', startPos);
+        Map<String, Object> id = null;
+        if (isDeclaration || cur().kind == FjsLexer.NAME) {
+            id = parseBindingIdentifier();
+            if (isDeclaration) {
+                declare((String) id.get('name'), startOf(id));
+            }
+        }
+        fn.put('id', id);
+        return parseFunctionRest(fn);
+    }
+
+    /** The parameters and the body of a function or a method. */
+    private Map<String, Object> parseFunctionRest(Map<String, Object> fn) {
+        fn.put('expression', false);
+        fn.put('generator', false);
+        fn.put('async', false);
+        List<Object> params = parseParamList();
+        fn.put('params', params);
+        if (!isP('{')) {
+            throw fail('Expected "{"');
+        }
+        pushScope();
+        List<Map<String, Object>> names = new List<Map<String, Object>>();
+        for (Object o : params) {
+            collectNames((Map<String, Object>) o, names);
+        }
+        for (Map<String, Object> pid : names) {
+            declare((String) pid.get('name'), startOf(pid));
+        }
+        Integer savedLoop = loopDepth;
+        Integer savedSwitch = switchDepth;
+        Integer savedNest = nest;
+        loopDepth = 0;
+        switchDepth = 0;
+        fn.put('body', parseBlockInScope());
+        loopDepth = savedLoop;
+        switchDepth = savedSwitch;
+        nest = savedNest;
+        popScope();
+        return finish(fn);
     }
 
     private Map<String, Object> parseArrowRest(Integer startPos, List<Object> params) {
@@ -1246,7 +1310,7 @@ public with sharing class FjsParser {
                 throw fail('this is not supported');
             }
             if (w.equals('function')) {
-                throw fail('function is not supported (use an arrow function)');
+                return parseFunction(false);
             }
             if (w.equals('class')) {
                 throw fail('class is not supported');
@@ -1432,7 +1496,17 @@ public with sharing class FjsParser {
             advance();
             value = parseAssignment();
         } else if (isP('(')) {
-            throw fail('Method shorthand is not supported (write name: () => ...)');
+            // { name(params) { body } }: a function, as in name: function (params) { body }
+            Map<String, Object> m = node('FunctionExpression', cur().startPos);
+            m.put('id', null);
+            value = parseFunctionRest(m);
+            prop.put('method', true);
+            prop.put('shorthand', false);
+            prop.put('computed', computed);
+            prop.put('key', key);
+            prop.put('value', value);
+            prop.put('kind', 'init');
+            return finish(prop);
         } else if (kt.kind == FjsLexer.NAME && !computed && (isP(',') || isP('}'))) {
             if (RESERVED.contains(kt.text)) {
                 throw failAt('"' + kt.text + '" is a reserved word and cannot be used as a shorthand property', kt.startPos);
