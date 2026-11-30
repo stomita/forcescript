@@ -1392,17 +1392,62 @@ public with sharing class FjsRegex {
     }
 
     /** A string that matches s literally when used as a pattern (the syntax characters get a backslash). */
+    private static final String SYNTAX_CHARS = '^$\\.*+?()[]{}|/';
+    private static final String OTHER_PUNCTUATORS = ',-=<>#&!%:;@~\'`"';
+    private static final Set<Integer> WHITE_SPACE = new Set<Integer>{
+        9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202,
+        8232, 8233, 8239, 8287, 12288, 65279
+    };
+    private static final Map<Integer, String> CONTROL_ESCAPES = new Map<Integer, String>{
+        9 => '\\t', 10 => '\\n', 11 => '\\v', 12 => '\\f', 13 => '\\r'
+    };
+
+    /**
+     * RegExp.escape, with the same result as JavaScript: a leading letter or digit and the other punctuators become
+     * \xHH, the syntax characters get a backslash, and white space, line terminators and lone surrogates become
+     * control escapes, \xHH or \uHHHH.
+     */
     public static String escape(String s) {
-        String out = '';
-        for (Integer i = 0; i < s.length(); i++) {
-            String c = s.substring(i, i + 1);
-            if ('^$\\.*+?()[]{}|/-'.contains(c)) {
-                out += '\\' + c;
+        // charAt, not getChars: getChars converts backslash sequences in the string
+        Integer n = s.length();
+        List<Integer> units = new List<Integer>();
+        for (Integer i = 0; i < n; i++) {
+            units.add(s.charAt(i));
+        }
+        List<String> out = new List<String>();
+        for (Integer i = 0; i < n; i++) {
+            Integer c = units[i];
+            String ch = String.fromCharArray(new List<Integer>{ c });
+            Boolean surrogate = c >= 55296 && c <= 57343;
+            Boolean paired = surrogate && (c <= 56319 ? i + 1 < n && units[i + 1] >= 56320 && units[i + 1] <= 57343
+                : i > 0 && units[i - 1] >= 55296 && units[i - 1] <= 56319);
+            if (i == 0 && ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122))) {
+                out.add(hexEscape(c));
+            } else if (c < 128 && SYNTAX_CHARS.contains(ch)) {
+                out.add('\\' + ch);
+            } else if (c < 128 && OTHER_PUNCTUATORS.contains(ch)) {
+                out.add(hexEscape(c));
+            } else if (CONTROL_ESCAPES.containsKey(c)) {
+                out.add(CONTROL_ESCAPES.get(c));
+            } else if (WHITE_SPACE.contains(c) || (surrogate && !paired)) {
+                out.add(hexEscape(c));
             } else {
-                out += c;
+                out.add(ch);
             }
         }
-        return out;
+        step(n);
+        return String.join(out, '');
+    }
+
+    private static String hexEscape(Integer c) {
+        String h = '';
+        Integer v = c;
+        Integer digits = c <= 255 ? 2 : 4;
+        for (Integer k = 0; k < digits; k++) {
+            h = '0123456789abcdef'.substring(Math.mod(v, 16), Math.mod(v, 16) + 1) + h;
+            v = v / 16;
+        }
+        return (digits == 2 ? '\\x' : '\\u') + h;
     }
 
     public override String toString() {

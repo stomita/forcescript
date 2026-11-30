@@ -713,6 +713,54 @@
  },
  {
   "mode": "program",
+  "src": "const xs = [\"a.b*c\", \"1abc\", \"foo-bar,baz\", \" x\\n\\t\", \"$^|()[]{}\\\\/?+\", \"é_あ\", \"\\u2028\\u3000\\ufeff\", \"x\\ud800y\", \"😀\", \"=<>#&!%:;@~'`\\\"\"]\nreturn xs.map(s => [RegExp.escape(s), new RegExp(\"^\" + RegExp.escape(s) + \"$\").test(s)])",
+  "inputs": {},
+  "result": [
+   [
+    "\\x61\\.b\\*c",
+    true
+   ],
+   [
+    "\\x31abc",
+    true
+   ],
+   [
+    "\\x66oo\\x2dbar\\x2cbaz",
+    true
+   ],
+   [
+    "\\x20x\\n\\t",
+    true
+   ],
+   [
+    "\\$\\^\\|\\(\\)\\[\\]\\{\\}\\\\\\/\\?\\+",
+    true
+   ],
+   [
+    "é_あ",
+    true
+   ],
+   [
+    "\\u2028\\u3000\\ufeff",
+    true
+   ],
+   [
+    "\\x78\\ud800y",
+    true
+   ],
+   [
+    "😀",
+    true
+   ],
+   [
+    "\\x3d\\x3c\\x3e\\x23\\x26\\x21\\x25\\x3a\\x3b\\x40\\x7e\\x27\\x60\\x22",
+    true
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "return [/a/.foo, /a/g.toString(), \"a,b\".split(\",\", 0), \"a,b\".split(/,/, 0)]",
   "inputs": {},
   "result": [

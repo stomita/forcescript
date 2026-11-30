@@ -71,6 +71,7 @@ export const evalCases = [
   p('return ["a.b".match("."), "abc".search("c"), [..."a1b2".matchAll("\\\\d")].map(m => m[0]), "x".match(), "a+b".split(/\\+/), String(/a\\/b/g), `${/x/i}`, /[/]/.source]'),
   p('const r = /a/\nconst list = []\nfor (let i = 0; i < 2; i++) list.push(/a/)\nreturn [r === r, /a/ === /a/, list[0] === list[1], RegExp("a", "g").global]'),
   p('return JSON.stringify({ r: /a/g, a: [/b/] })'),
+  p('const xs = ["a.b*c", "1abc", "foo-bar,baz", " x\\n\\t", "$^|()[]{}\\\\/?+", "é_あ", "\\u2028\\u3000\\ufeff", "x\\ud800y", "😀", "=<>#&!%:;@~\'`\\""]\nreturn xs.map(s => [RegExp.escape(s), new RegExp("^" + RegExp.escape(s) + "$").test(s)])'),
   p('return [/a/.foo, /a/g.toString(), "a,b".split(",", 0), "a,b".split(/,/, 0)]'),
   p('return ["abc".replace(/b/, m => m.toUpperCase()), "hello big world".replace(/\\b\\w/g, c => c.toUpperCase()), "price: 100 yen, 250 yen".replace(/(\\d+) yen/g, (m, n) => `${Number(n) * 2} JPY`)]'),
   p('return "2026-11-30".replace(/(\\d+)-(\\d+)-(\\d+)/, (m, y, mo, d, offset, str) => [d, mo, y, offset, str.length, m].join("/"))'),

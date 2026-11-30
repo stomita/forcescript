@@ -363,5 +363,7 @@ private class FjsRegexTest {
         System.assertEquals(0, re.exec(s, 0).startIndex);
         System.assertEquals(false, re.test('aXb'));
         System.assertEquals('/a.b/gi', FjsRegex.compile('a.b', 'ig').toString());
+        // Joined once at the end, so a long string takes linear time
+        System.assertEquals(300003, FjsRegex.escape('a.'.repeat(100000)).length());
     }
 }
