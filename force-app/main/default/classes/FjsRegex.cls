@@ -1231,8 +1231,12 @@ public with sharing class FjsRegex {
         return String.join(parts, '');
     }
 
-    /** Expands $$, $&, $`, $' and $n in a replacement string, as in JavaScript. */
     public String expand(String replacement, String s, Match m) {
+        return expand(replacement, s, m, groupCount);
+    }
+
+    /** Expands $$, $&, $`, $' and $n in a replacement string, as in JavaScript. */
+    public static String expand(String replacement, String s, Match m, Integer groupCount) {
         if (!replacement.contains('$')) {
             return replacement;
         }

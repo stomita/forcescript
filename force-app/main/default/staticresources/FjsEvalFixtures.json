@@ -492,6 +492,164 @@
  },
  {
   "mode": "program",
+  "src": "const re = /(\\d{4})-(\\d{2})-(\\d{2})/\nconst m = \"on 2026-11-30.\".match(re)\nreturn [m, \"x\".match(re), re.test(\"2026-1-1\"), re.source, re.flags, re.global, String(re), typeof re, re instanceof RegExp]",
+  "inputs": {},
+  "result": [
+   [
+    "2026-11-30",
+    "2026",
+    "11",
+    "30"
+   ],
+   null,
+   false,
+   "(\\d{4})-(\\d{2})-(\\d{2})",
+   "",
+   false,
+   "/(\\d{4})-(\\d{2})-(\\d{2})/",
+   "object",
+   true
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"a1b22c333\".match(/\\d+/g), \"abc\".match(/\\d/g), [...\"a1b22\".matchAll(/(\\d)(\\d)?/g)], \"hello\".search(/l+/), \"hello\".search(/z/)]",
+  "inputs": {},
+  "result": [
+   [
+    "1",
+    "22",
+    "333"
+   ],
+   null,
+   [
+    [
+     "1",
+     "1",
+     null
+    ],
+    [
+     "22",
+     "2",
+     "2"
+    ]
+   ],
+   2,
+   -1
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"2026-11-30\".replace(/(\\d+)-(\\d+)-(\\d+)/, \"$3/$2/$1\"), \"a-b-c\".replace(/-/g, \"+\"), \"a-b-c\".replaceAll(/-/g, \"$&$&\"), \"  x  \".replace(/^\\s+|\\s+$/g, \"\"), \"aaa\".replace(\"a\", \"[$&]\"), \"a.b.c\".replaceAll(\".\", \"$$\")]",
+  "inputs": {},
+  "result": [
+   "30/11/2026",
+   "a+b+c",
+   "a--b--c",
+   "x",
+   "[a]aa",
+   "a$b$c"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return [\"a, b;c ;d\".split(/\\s*[,;]\\s*/), \"1-2+3\".split(/(-)|(\\+)/), \"abc\".split(/(?:)/), \"a1b2c3\".split(/\\d/, 2), \"a,b,c\".split(\",\", 2)]",
+  "inputs": {},
+  "result": [
+   [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   [
+    "1",
+    "-",
+    null,
+    "2",
+    null,
+    "+",
+    "3"
+   ],
+   [
+    "a",
+    "b",
+    "c"
+   ],
+   [
+    "a",
+    "b"
+   ],
+   [
+    "a",
+    "b"
+   ]
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const re = new RegExp(\"^[A-Z]{3}-\\\\d+$\", \"i\")\nconst esc = new RegExp(RegExp.escape(\"a.b*c\"))\nreturn [re.test(\"abc-12\"), re.test(\"ab-12\"), esc.test(\"a.b*c\"), esc.test(\"axb*c\"), new RegExp(/x/g, \"i\").flags]",
+  "inputs": {},
+  "result": [
+   true,
+   false,
+   true,
+   false,
+   "i"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "const codes = [\"ORD-001\", \"ord-002\", \"X-3\"]\nreturn codes.filter(c => /^ord-\\d{3}$/i.test(c)).map(c => c.toUpperCase().replace(/^ORD-0*/, \"\"))",
+  "inputs": {},
+  "result": [
+   "1",
+   "2"
+  ],
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return \"a\".replaceAll(/a/, \"b\")",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return \"a\".matchAll(/a/)",
+  "inputs": {},
+  "error": "TypeError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return new RegExp(\"(\")",
+  "inputs": {},
+  "error": "SyntaxError",
+  "override": false
+ },
+ {
+  "mode": "program",
+  "src": "return new RegExp(\"(a)\\\\1\")",
+  "inputs": {},
+  "error": "SyntaxError",
+  "override": true
+ },
+ {
+  "mode": "program",
+  "src": "let r\ntry { new RegExp(\"[\") } catch (e) { r = e.name }\nreturn r",
+  "inputs": {},
+  "result": "SyntaxError",
+  "override": false
+ },
+ {
+  "mode": "program",
   "src": "const o = { a: 1, b: 2, c: 3 }\nconst k = \"c\"\nconst r = [delete o.a, delete o[k], delete o.missing]\nreturn [r, o, Object.keys(o)]",
   "inputs": {},
   "result": [

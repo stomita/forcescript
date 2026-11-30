@@ -804,7 +804,13 @@ public with sharing class FjsCompiler {
         at(e);
         String t = typeOf(e);
         if (t.equals('Literal')) {
-            emit(FjsProgram.PUSH_CONST, constant(e.get('value')));
+            Map<String, Object> regex = (Map<String, Object>) e.get('regex');
+            if (regex != null) {
+                // A regular expression value has no state, so one value serves every evaluation of the literal
+                emit(FjsProgram.PUSH_CONST, constant(FjsRegex.compile((String) regex.get('pattern'), (String) regex.get('flags'))));
+            } else {
+                emit(FjsProgram.PUSH_CONST, constant(e.get('value')));
+            }
         } else if (t.equals('Identifier')) {
             FjsAnalyzer.Binding b = bindingOf(e);
             if (b != null) {

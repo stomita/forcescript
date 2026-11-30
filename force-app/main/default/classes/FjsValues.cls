@@ -411,6 +411,9 @@ public with sharing class FjsValues {
         if (v instanceof FjsCollections.ScriptMap) {
             return '[object Map]';
         }
+        if (v instanceof FjsRegex) {
+            return v.toString();
+        }
         if (v instanceof FjsCollections.ScriptSet) {
             return '[object Set]';
         }
@@ -485,6 +488,9 @@ public with sharing class FjsValues {
         }
         if (FjsDates.isDateValue(obj)) {
             return FjsDates.getProp(obj, toKey(key));
+        }
+        if (obj instanceof FjsRegex) {
+            return FjsBuiltins.regexProp((FjsRegex) obj, toKey(key));
         }
         FjsHostAdapter a = adapterFor(obj);
         if (a != null) {

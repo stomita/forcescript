@@ -1368,6 +1368,19 @@ public with sharing class FjsParser {
             advance();
             return finish(lit);
         }
+        if (t.kind == FjsLexer.REGEX) {
+            // The pattern is checked here, so that an unsupported pattern is a syntax error with a position
+            try {
+                FjsRegex.compile(t.text, t.flags);
+            } catch (FjsRegex.RegexException e) {
+                throw failAt(e.getMessage(), t.startPos);
+            }
+            Map<String, Object> lit = node('Literal', t.startPos);
+            lit.put('value', new Map<String, Object>());
+            lit.put('regex', new Map<String, Object>{ 'pattern' => t.text, 'flags' => t.flags });
+            advance();
+            return finish(lit);
+        }
         if (t.kind == FjsLexer.TEMPLATE) {
             if (!t.head) {
                 throw fail('Unexpected }');

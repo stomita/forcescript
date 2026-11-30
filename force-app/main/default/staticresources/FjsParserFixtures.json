@@ -5193,8 +5193,331 @@
  {
   "mode": "program",
   "src": "return /re/",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "Literal",
+     "value": {},
+     "regex": {
+      "pattern": "re",
+      "flags": ""
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return /a[/]]b/gi.test(s)",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "CallExpression",
+     "callee": {
+      "type": "MemberExpression",
+      "object": {
+       "type": "Literal",
+       "value": {},
+       "regex": {
+        "pattern": "a[/]]b",
+        "flags": "gi"
+       }
+      },
+      "property": {
+       "type": "Identifier",
+       "name": "test"
+      },
+      "computed": false,
+      "optional": false
+     },
+     "arguments": [
+      {
+       "type": "Identifier",
+       "name": "s"
+      }
+     ],
+     "optional": false
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "const r = [/x/, f(/y/m, 1), a ? /z/ : /w/s]",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "VariableDeclaration",
+    "declarations": [
+     {
+      "type": "VariableDeclarator",
+      "id": {
+       "type": "Identifier",
+       "name": "r"
+      },
+      "init": {
+       "type": "ArrayExpression",
+       "elements": [
+        {
+         "type": "Literal",
+         "value": {},
+         "regex": {
+          "pattern": "x",
+          "flags": ""
+         }
+        },
+        {
+         "type": "CallExpression",
+         "callee": {
+          "type": "Identifier",
+          "name": "f"
+         },
+         "arguments": [
+          {
+           "type": "Literal",
+           "value": {},
+           "regex": {
+            "pattern": "y",
+            "flags": "m"
+           }
+          },
+          {
+           "type": "Literal",
+           "value": 1
+          }
+         ],
+         "optional": false
+        },
+        {
+         "type": "ConditionalExpression",
+         "test": {
+          "type": "Identifier",
+          "name": "a"
+         },
+         "consequent": {
+          "type": "Literal",
+          "value": {},
+          "regex": {
+           "pattern": "z",
+           "flags": ""
+          }
+         },
+         "alternate": {
+          "type": "Literal",
+          "value": {},
+          "regex": {
+           "pattern": "w",
+           "flags": "s"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "kind": "const"
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return a / b / c",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "BinaryExpression",
+     "left": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "Identifier",
+       "name": "a"
+      },
+      "operator": "/",
+      "right": {
+       "type": "Identifier",
+       "name": "b"
+      }
+     },
+     "operator": "/",
+     "right": {
+      "type": "Identifier",
+      "name": "c"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "x = y\n/a/g",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ExpressionStatement",
+    "expression": {
+     "type": "AssignmentExpression",
+     "operator": "=",
+     "left": {
+      "type": "Identifier",
+      "name": "x"
+     },
+     "right": {
+      "type": "BinaryExpression",
+      "left": {
+       "type": "BinaryExpression",
+       "left": {
+        "type": "Identifier",
+        "name": "y"
+       },
+       "operator": "/",
+       "right": {
+        "type": "Identifier",
+        "name": "a"
+       }
+      },
+      "operator": "/",
+      "right": {
+       "type": "Identifier",
+       "name": "g"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return `${/a/.source}`",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "TemplateLiteral",
+     "expressions": [
+      {
+       "type": "MemberExpression",
+       "object": {
+        "type": "Literal",
+        "value": {},
+        "regex": {
+         "pattern": "a",
+         "flags": ""
+        }
+       },
+       "property": {
+        "type": "Identifier",
+        "name": "source"
+       },
+       "computed": false,
+       "optional": false
+      }
+     ],
+     "quasis": [
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "",
+        "cooked": ""
+       },
+       "tail": false
+      },
+      {
+       "type": "TemplateElement",
+       "value": {
+        "raw": "",
+        "cooked": ""
+       },
+       "tail": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return typeof /a/",
+  "error": false,
+  "reject": false,
+  "ast": [
+   {
+    "type": "ReturnStatement",
+    "argument": {
+     "type": "UnaryExpression",
+     "operator": "typeof",
+     "prefix": true,
+     "argument": {
+      "type": "Literal",
+      "value": {},
+      "regex": {
+       "pattern": "a",
+       "flags": ""
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "mode": "program",
+  "src": "return /(a)\\1/",
   "error": true,
   "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return /a(?=b)/",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return /(a+)+/",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return /a/u",
+  "error": true,
+  "reject": true,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return /a/x",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return /(/",
+  "error": true,
+  "reject": false,
+  "ast": null
+ },
+ {
+  "mode": "program",
+  "src": "return /a",
+  "error": true,
+  "reject": false,
   "ast": null
  },
  {

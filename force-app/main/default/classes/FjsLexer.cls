@@ -10,6 +10,7 @@ public with sharing class FjsLexer {
     public static final Integer STR = 3;
     public static final Integer PUNCT = 4;
     public static final Integer TEMPLATE = 5;
+    public static final Integer REGEX = 6;
 
     public static final Integer MAX_SOURCE_LENGTH = 200000;
     public static final Integer MAX_TOKENS = 50000;
@@ -25,6 +26,8 @@ public with sharing class FjsLexer {
         public Integer startPos;
         public Integer endPos;
         public Boolean nlBefore = false;
+        // REGEX: the flags (text is the pattern)
+        public String flags;
     }
 
     private static final Set<String> PUNCT4 = new Set<String>{ '>>>=' };
@@ -55,6 +58,8 @@ public with sharing class FjsLexer {
     private static final Integer C_0 = 48;
     private static final Integer C_9 = 57;
     private static final Integer C_BACKSLASH = 92;
+    private static final Integer C_LBRACKET = 91;
+    private static final Integer C_RBRACKET = 93;
     private static final Integer C_UNDERSCORE = 95;
     private static final Integer C_BACKTICK = 96;
     private static final Integer C_LBRACE = 123;
@@ -152,6 +157,8 @@ public with sharing class FjsLexer {
                 braceStack.remove(braceStack.size() - 1);
                 pos++;
                 readTemplate(t);
+            } else if (c == C_SLASH && regexAllowed()) {
+                readRegex(t);
             } else {
                 readPunct(t);
             }
@@ -161,6 +168,64 @@ public with sharing class FjsLexer {
                 throw error('Too many tokens (the limit is ' + MAX_TOKENS + ')', t.startPos);
             }
         }
+    }
+
+    // Names after which / starts a regular expression rather than a division
+    private static final Set<String> REGEX_AFTER_NAMES = new Set<String>{
+        'return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'instanceof', 'new', 'delete', 'throw', 'void', 'yield', 'await'
+    };
+
+    /** Whether / at this point starts a regular expression: where an expression can start, after the previous token. */
+    private Boolean regexAllowed() {
+        if (tokens.isEmpty()) {
+            return true;
+        }
+        Token prev = tokens[tokens.size() - 1];
+        if (prev.kind == PUNCT) {
+            return !(prev.text.equals(')') || prev.text.equals(']') || prev.text.equals('++') || prev.text.equals('--'));
+        }
+        if (prev.kind == NAME) {
+            return REGEX_AFTER_NAMES.contains(prev.text);
+        }
+        if (prev.kind == TEMPLATE) {
+            // A template part that ends with ${ is followed by an expression
+            return !prev.tail;
+        }
+        return false;
+    }
+
+    /** /pattern/flags. The pattern itself is checked by the parser (FjsRegex). */
+    private void readRegex(Token t) {
+        Integer startPos = pos;
+        pos++;
+        Boolean inClass = false;
+        while (true) {
+            if (pos >= n || isLineTerminator(cs[pos])) {
+                throw error('Unterminated regular expression', startPos);
+            }
+            Integer c = cs[pos];
+            if (c == C_BACKSLASH) {
+                pos++;
+                if (pos >= n || isLineTerminator(cs[pos])) {
+                    throw error('Unterminated regular expression', startPos);
+                }
+            } else if (c == C_LBRACKET) {
+                inClass = true;
+            } else if (c == C_RBRACKET) {
+                inClass = false;
+            } else if (c == C_SLASH && !inClass) {
+                break;
+            }
+            pos++;
+        }
+        t.kind = REGEX;
+        t.text = src.substring(startPos + 1, pos);
+        pos++;
+        Integer flagStart = pos;
+        while (pos < n && isIdPart(cs[pos])) {
+            pos++;
+        }
+        t.flags = src.substring(flagStart, pos);
     }
 
     private void newline() {

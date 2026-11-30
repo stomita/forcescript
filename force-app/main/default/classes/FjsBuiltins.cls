@@ -50,6 +50,16 @@ public with sharing class FjsBuiltins {
     public static final Integer N_TOFIXED = 95, N_TOLOCALESTRING = 96, N_TOSTRING = 97, N_ISINTEGER = 98,
         N_ISSAFEINTEGER = 99, F_PARSEINT = 120, F_PARSEFLOAT = 121, O_FROMENTRIES = 85, O_ASSIGN = 86,
         O_GROUPBY = 87, MAP_GROUPBY = 88;
+    // Regular expressions (FjsRegex) and the string methods that take them
+    public static final Integer F_REGEXP = 122, RE_ESCAPE = 123, RE_TEST = 124, RE_TOSTRING = 125, S_MATCH = 54,
+        S_MATCHALL = 55, S_SEARCH = 56;
+    private static Map<String, Fn> regexMethods;
+
+    private class RegexMeter implements FjsRegex.Meter {
+        public void step(Integer n) {
+            FjsBudget.step(n);
+        }
+    }
     private static Map<String, Fn> numberMethods;
     // Other functions
     public static final Integer M_ROUND = 61, M_FLOOR = 62, M_CEIL = 63, M_ABS = 64, M_MIN = 65, M_MAX = 66,
@@ -109,6 +119,116 @@ public with sharing class FjsBuiltins {
         return numberMethods.containsKey(name) ? (Object) numberMethods.get(name) : FjsValues.UNDEFINED;
     }
 
+    /** Properties and methods of a regular expression value. */
+    public static Object regexProp(FjsRegex re, String name) {
+        if (regexMethods == null) {
+            regexMethods = new Map<String, Fn>{ 'test' => fn('test', RE_TEST), 'toString' => fn('toString', RE_TOSTRING) };
+        }
+        if (regexMethods.containsKey(name)) {
+            return regexMethods.get(name);
+        }
+        switch on name {
+            when 'source' {
+                return re.source;
+            }
+            when 'flags' {
+                return re.flags;
+            }
+            when 'global' {
+                return re.isGlobal;
+            }
+            when 'ignoreCase' {
+                return re.ignoreCase;
+            }
+            when 'multiline' {
+                return re.multiline;
+            }
+            when 'dotAll' {
+                return re.dotAll;
+            }
+            when 'sticky', 'unicode', 'hasIndices', 'unicodeSets' {
+                return false;
+            }
+        }
+        return FjsValues.UNDEFINED;
+    }
+
+    private static FjsError.ThrowException regexError(FjsRegex.RegexException e) {
+        return e.kind == 'SyntaxError' ? FjsError.syntaxError(e.getMessage()) : FjsError.rangeError(e.getMessage());
+    }
+
+    private static FjsRegex compileRegex(String source, String flags) {
+        try {
+            return FjsRegex.compile(source, flags);
+        } catch (FjsRegex.RegexException e) {
+            throw regexError(e);
+        }
+    }
+
+    /** RegExp(pattern, flags) and new RegExp(pattern, flags). */
+    private static FjsRegex makeRegExp(List<Object> args) {
+        Object p = arg(args, 0);
+        Object f = arg(args, 1);
+        if (p instanceof FjsRegex) {
+            FjsRegex r = (FjsRegex) p;
+            return compileRegex(r.source, FjsValues.isUndefined(f) ? r.flags : FjsValues.toStr(f));
+        }
+        return compileRegex(FjsValues.isUndefined(p) ? '(?:)' : FjsValues.toStr(p), FjsValues.isUndefined(f) ? '' : FjsValues.toStr(f));
+    }
+
+    /** The groups of a match as a script array (an unmatched group is undefined). */
+    private static List<Object> matchArray(FjsRegex.Match m) {
+        List<Object> out = new List<Object>();
+        for (String g : m.groups) {
+            out.add(g == null ? (Object) FjsValues.UNDEFINED : g);
+        }
+        return out;
+    }
+
+    /** match, matchAll, search, and replace, replaceAll and split with a regular expression. */
+    private static Object invokeStringRegex(Fn f, String s, FjsRegex re, List<Object> args) {
+        Integer id = f.id;
+        try {
+            if (id == S_SEARCH) {
+                FjsRegex.Match m = re.exec(s, 0);
+                return m == null ? -1 : m.startIndex;
+            }
+            if (id == S_MATCH && !re.isGlobal) {
+                FjsRegex.Match m = re.exec(s, 0);
+                return m == null ? null : matchArray(m);
+            }
+            if (id == S_MATCH || id == S_MATCHALL) {
+                if (id == S_MATCHALL && !re.isGlobal) {
+                    throw FjsError.typeError('matchAll needs a regular expression with the g flag');
+                }
+                List<Object> out = new List<Object>();
+                for (FjsRegex.Match m : re.matchAll(s)) {
+                    out.add(id == S_MATCH ? (Object) m.groups[0] : (Object) matchArray(m));
+                }
+                return id == S_MATCH && out.isEmpty() ? null : out;
+            }
+            if (id == S_REPLACE || id == S_REPLACEALL) {
+                if (id == S_REPLACEALL && !re.isGlobal) {
+                    throw FjsError.typeError('replaceAll needs a regular expression with the g flag');
+                }
+                if (FjsValues.isCallable(arg(args, 1))) {
+                    throw FjsError.typeError('Passing a function as the replacement of ' + f.name + ' is not supported');
+                }
+                return re.replace(s, FjsValues.toStr(arg(args, 1)), re.isGlobal);
+            }
+            // split
+            Object limArg = arg(args, 1);
+            Integer lim = FjsValues.isUndefined(limArg) ? null : Math.max(0, Math.min(toInteger(limArg), 2147483647).intValue());
+            List<Object> out = new List<Object>();
+            for (String part : re.split(s, lim)) {
+                out.add(part == null ? (Object) FjsValues.UNDEFINED : part);
+            }
+            return out;
+        } catch (FjsRegex.RegexException e) {
+            throw regexError(e);
+        }
+    }
+
     public static Object stringMethod(String name) {
         if (stringMethods == null) {
             stringMethods = new Map<String, Fn>{
@@ -120,7 +240,8 @@ public with sharing class FjsBuiltins {
                 'at' => fn('at', S_AT), 'charAt' => fn('charAt', S_CHARAT), 'charCodeAt' => fn('charCodeAt', S_CHARCODEAT),
                 'codePointAt' => fn('codePointAt', S_CODEPOINTAT), 'lastIndexOf' => fn('lastIndexOf', S_LASTINDEXOF),
                 'repeat' => fn('repeat', S_REPEAT), 'trimStart' => fn('trimStart', S_TRIMSTART), 'trimEnd' => fn('trimEnd', S_TRIMEND),
-                'concat' => fn('concat', S_CONCAT)
+                'concat' => fn('concat', S_CONCAT), 'match' => fn('match', S_MATCH), 'matchAll' => fn('matchAll', S_MATCHALL),
+                'search' => fn('search', S_SEARCH)
             };
         }
         return stringMethods.containsKey(name) ? (Object) stringMethods.get(name) : FjsValues.UNDEFINED;
@@ -165,6 +286,9 @@ public with sharing class FjsBuiltins {
             'isFrozen' => fn('isFrozen', O_ISFROZEN), 'fromEntries' => fn('fromEntries', O_FROMENTRIES),
             'assign' => fn('assign', O_ASSIGN), 'groupBy' => fn('groupBy', O_GROUPBY)
         };
+        Fn regexpFn = ctorLike('RegExp', F_REGEXP);
+        regexpFn.statics = new Map<String, Object>{ 'escape' => fn('escape', RE_ESCAPE) };
+        FjsRegex.meter = new RegexMeter();
         Fn mapFn = ctorLike('Map', F_MAP);
         mapFn.statics = new Map<String, Object>{ 'groupBy' => fn('groupBy', MAP_GROUPBY) };
         Fn arrayFn = ctorLike('Array', F_ARRAY);
@@ -177,7 +301,8 @@ public with sharing class FjsBuiltins {
             'Math' => mathNs, 'JSON' => jsonNs, 'Number' => numberFn, 'String' => stringFn,
             'Boolean' => ctorLike('Boolean', F_BOOLEAN), 'Object' => objectFn, 'Array' => arrayFn,
             'Infinity' => FjsValues.INFINITY, 'NaN' => FjsValues.NAN, 'undefined' => FjsValues.UNDEFINED,
-            'Map' => mapFn, 'Set' => ctorLike('Set', F_SET), 'parseInt' => parseIntFn, 'parseFloat' => parseFloatFn
+            'Map' => mapFn, 'Set' => ctorLike('Set', F_SET), 'parseInt' => parseIntFn, 'parseFloat' => parseFloatFn,
+            'RegExp' => regexpFn
         });
         Fn dateFn = ctorLike('Date', FjsDates.F_DATE);
         dateFn.statics = new Map<String, Object>{
@@ -212,6 +337,9 @@ public with sharing class FjsBuiltins {
         if (ctor.id == F_MAP) {
             return v instanceof FjsCollections.ScriptMap;
         }
+        if (ctor.id == F_REGEXP) {
+            return v instanceof FjsRegex;
+        }
         if (ctor.id == F_SET) {
             return v instanceof FjsCollections.ScriptSet;
         }
@@ -244,6 +372,9 @@ public with sharing class FjsBuiltins {
         }
         if (callee instanceof Fn && (((Fn) callee).id == F_MAP || ((Fn) callee).id == F_SET)) {
             return FjsCollections.construct(((Fn) callee).id == F_MAP, args.isEmpty() ? FjsValues.UNDEFINED : args[0]);
+        }
+        if (callee instanceof Fn && ((Fn) callee).id == F_REGEXP) {
+            return makeRegExp(args);
         }
         if (callee instanceof Fn && FjsDates.isId(((Fn) callee).id)) {
             throw FjsError.typeError('new ' + ((Fn) callee).name + '(...) is not supported. ' + FjsDates.hint(((Fn) callee).id));
@@ -635,6 +766,26 @@ public with sharing class FjsBuiltins {
             }
             when 93 {
                 return new List<Object>(args);
+            }
+            when 122 {
+                return makeRegExp(args);
+            }
+            when 123 {
+                return FjsRegex.escape(FjsValues.toStr(arg(args, 0)));
+            }
+            when 124, 125 {
+                if (!(receiver instanceof FjsRegex)) {
+                    throw FjsError.typeError('The method "' + f.name + '" can only be used on a regular expression');
+                }
+                FjsRegex re = (FjsRegex) receiver;
+                if (id == 125) {
+                    return re.toString();
+                }
+                try {
+                    return re.test(FjsValues.toStr(arg(args, 0)));
+                } catch (FjsRegex.RegexException e) {
+                    throw regexError(e);
+                }
             }
             when 95, 96, 97 {
                 return invokeNumber(f, receiver, args);
@@ -1190,21 +1341,35 @@ public with sharing class FjsBuiltins {
             Integer en = relIndexNonNeg(arg(args, 1), len, len);
             return s.substring(Math.min(st, en), Math.max(st, en));
         }
+        if (id == S_MATCH || id == S_MATCHALL || id == S_SEARCH) {
+            Object p = arg(args, 0);
+            FjsRegex re = p instanceof FjsRegex ? (FjsRegex) p
+                : compileRegex(FjsValues.isUndefined(p) ? '(?:)' : FjsValues.toStr(p), id == S_MATCHALL ? 'g' : '');
+            return invokeStringRegex(f, s, re, args);
+        }
+        if ((id == S_SPLIT || id == S_REPLACE || id == S_REPLACEALL) && arg(args, 0) instanceof FjsRegex) {
+            return invokeStringRegex(f, s, (FjsRegex) args[0], args);
+        }
         if (id == S_SPLIT) {
             Object sepArg = arg(args, 0);
+            Object limArg = arg(args, 1);
+            Integer lim = FjsValues.isUndefined(limArg) ? 2147483647 : Math.max(0, Math.min(toInteger(limArg), 2147483647).intValue());
+            List<Object> out = new List<Object>();
+            if (lim == 0) {
+                return out;
+            }
             if (FjsValues.isUndefined(sepArg)) {
                 return new List<Object>{ s };
             }
             String sep = FjsValues.toStr(sepArg);
-            List<Object> out = new List<Object>();
             if (sep.length() == 0) {
-                for (Integer i = 0; i < len; i++) {
+                for (Integer i = 0; i < len && out.size() < lim; i++) {
                     out.add(s.substring(i, i + 1));
                 }
                 return out;
             }
             Integer start = 0;
-            while (true) {
+            while (out.size() < lim) {
                 Integer at = s.indexOf(sep, start);
                 if (at < 0) {
                     out.add(s.substring(start));
@@ -1221,18 +1386,26 @@ public with sharing class FjsBuiltins {
             }
             String pattern = FjsValues.toStr(arg(args, 0));
             String repl = FjsValues.toStr(arg(args, 1));
-            if (id == S_REPLACE) {
-                Integer at = s.indexOf(pattern);
-                return at < 0 ? s : s.substring(0, at) + repl + s.substring(at + pattern.length());
-            }
-            if (pattern.length() == 0) {
-                List<String> parts = new List<String>();
-                for (Integer i = 0; i < len; i++) {
-                    parts.add(s.substring(i, i + 1));
+            // The replacement expands $$, $& and so on, as in JavaScript
+            List<String> parts = new List<String>();
+            Integer last = 0;
+            Integer at = s.indexOf(pattern);
+            while (at >= 0) {
+                FjsRegex.Match m = new FjsRegex.Match();
+                m.startIndex = at;
+                m.endIndex = at + pattern.length();
+                m.groups.add(pattern);
+                parts.add(s.substring(last, at));
+                parts.add(FjsRegex.expand(repl, s, m, 0));
+                last = m.endIndex;
+                if (id == S_REPLACE) {
+                    break;
                 }
-                return repl + String.join(parts, repl) + repl;
+                at = pattern.length() == 0 ? (at + 1 <= len ? at + 1 : -1) : s.indexOf(pattern, last);
+                FjsBudget.step(1);
             }
-            return s.replace(pattern, repl);
+            parts.add(s.substring(last));
+            return String.join(parts, '');
         }
         if (id == S_PADSTART || id == S_PADEND) {
             Integer target = toInteger(arg(args, 0)).intValue();
