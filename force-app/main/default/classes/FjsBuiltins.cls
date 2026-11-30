@@ -46,6 +46,11 @@ public with sharing class FjsBuiltins {
         F_OBJECT = 80, O_KEYS = 81, O_VALUES = 82, O_ENTRIES = 83, O_ISFROZEN = 84,
         F_ARRAY = 90, AR_ISARRAY = 91, AR_FROM = 92, J_STRINGIFY = 100, J_PARSE = 101, F_ERROR = 110,
         F_MAP = 160, F_SET = 161;
+    // Math functions computed with Double (or exactly with Decimal where possible)
+    public static final Integer M_TRUNC = 200, M_SIGN = 201, M_POW = 202, M_EXP = 203, M_EXPM1 = 204, M_LOG = 205,
+        M_LOG10 = 206, M_LOG2 = 207, M_LOG1P = 208, M_CBRT = 209, M_HYPOT = 210, M_SIN = 211, M_COS = 212,
+        M_TAN = 213, M_ASIN = 214, M_ACOS = 215, M_ATAN = 216, M_ATAN2 = 217, M_SINH = 218, M_COSH = 219,
+        M_TANH = 220, M_ASINH = 221, M_ACOSH = 222, M_ATANH = 223, M_RANDOM = 224;
 
     private static Map<String, Fn> arrayMethods;
     private static Map<String, Fn> stringMethods;
@@ -98,7 +103,20 @@ public with sharing class FjsBuiltins {
         Namespace mathNs = new Namespace('Math');
         mathNs.members.putAll(new Map<String, Object>{
             'round' => fn('round', M_ROUND), 'floor' => fn('floor', M_FLOOR), 'ceil' => fn('ceil', M_CEIL),
-            'abs' => fn('abs', M_ABS), 'min' => fn('min', M_MIN), 'max' => fn('max', M_MAX), 'sqrt' => fn('sqrt', M_SQRT)
+            'abs' => fn('abs', M_ABS), 'min' => fn('min', M_MIN), 'max' => fn('max', M_MAX), 'sqrt' => fn('sqrt', M_SQRT),
+            'trunc' => fn('trunc', M_TRUNC), 'sign' => fn('sign', M_SIGN), 'pow' => fn('pow', M_POW),
+            'exp' => fn('exp', M_EXP), 'expm1' => fn('expm1', M_EXPM1), 'log' => fn('log', M_LOG),
+            'log10' => fn('log10', M_LOG10), 'log2' => fn('log2', M_LOG2), 'log1p' => fn('log1p', M_LOG1P),
+            'cbrt' => fn('cbrt', M_CBRT), 'hypot' => fn('hypot', M_HYPOT), 'sin' => fn('sin', M_SIN),
+            'cos' => fn('cos', M_COS), 'tan' => fn('tan', M_TAN), 'asin' => fn('asin', M_ASIN),
+            'acos' => fn('acos', M_ACOS), 'atan' => fn('atan', M_ATAN), 'atan2' => fn('atan2', M_ATAN2),
+            'sinh' => fn('sinh', M_SINH), 'cosh' => fn('cosh', M_COSH), 'tanh' => fn('tanh', M_TANH),
+            'asinh' => fn('asinh', M_ASINH), 'acosh' => fn('acosh', M_ACOSH), 'atanh' => fn('atanh', M_ATANH),
+            'random' => fn('random', M_RANDOM),
+            'PI' => Decimal.valueOf('3.141592653589793'), 'E' => Decimal.valueOf('2.718281828459045'),
+            'LN2' => Decimal.valueOf('0.6931471805599453'), 'LN10' => Decimal.valueOf('2.302585092994046'),
+            'LOG2E' => Decimal.valueOf('1.4426950408889634'), 'LOG10E' => Decimal.valueOf('0.4342944819032518'),
+            'SQRT2' => Decimal.valueOf('1.4142135623730951'), 'SQRT1_2' => Decimal.valueOf('0.7071067811865476')
         });
         Namespace jsonNs = new Namespace('JSON');
         jsonNs.members.putAll(new Map<String, Object>{ 'stringify' => fn('stringify', J_STRINGIFY), 'parse' => fn('parse', J_PARSE) });
@@ -279,6 +297,150 @@ public with sharing class FjsBuiltins {
         return FjsValues.NAN;
     }
 
+    // ---- Math functions other than round, floor, ceil, abs, min, max and sqrt ----
+
+    private static final Double LN2_DOUBLE = Math.log(2);
+    // Apex Math throws on some arguments outside the domain (asin(2), sqrt(-1), a Double division by zero)
+    // instead of returning NaN, so those cases return this value first
+    private static final Double NAN_DOUBLE = Double.valueOf('NaN');
+
+    private static Object invokeMath(Integer id, List<Object> args) {
+        if (id == M_RANDOM) {
+            return FjsValues.fromDouble(Math.random());
+        }
+        if (id == M_HYPOT) {
+            return hypot(args);
+        }
+        Object x = toNumber(arg(args, 0));
+        if (id == M_POW) {
+            return FjsValues.arith('**', x, toNumber(arg(args, 1)));
+        }
+        if (id == M_TRUNC || id == M_SIGN) {
+            // Computed exactly with Decimal
+            if (x instanceof FjsValues.NonFinite) {
+                Integer s = ((FjsValues.NonFinite) x).sign;
+                return id == M_TRUNC || s == 0 ? x : (Object) s;
+            }
+            Decimal d = (Decimal) x;
+            if (id == M_TRUNC) {
+                return FjsValues.num(d.round(System.RoundingMode.DOWN));
+            }
+            return d > 0 ? 1 : (d < 0 ? -1 : 0);
+        }
+        Double a = FjsValues.toDouble(x);
+        if (a == null) {
+            return FjsValues.NAN;
+        }
+        if (id == M_ATAN2) {
+            Double b = FjsValues.toDouble(toNumber(arg(args, 1)));
+            return b == null ? (Object) FjsValues.NAN : FjsValues.fromDouble(Math.atan2(a, b));
+        }
+        return FjsValues.fromDouble(mathOfDouble(id, a));
+    }
+
+    private static Double mathOfDouble(Integer id, Double a) {
+        switch on id {
+            when 203 {
+                return Math.exp(a);
+            }
+            when 204 {
+                // exp(a) - 1 loses precision near 0, so a short series is used there
+                return Math.abs(a) < 0.00001 ? a + a * a / 2 + a * a * a / 6 : Math.exp(a) - 1;
+            }
+            when 205 {
+                return Math.log(a);
+            }
+            when 206 {
+                return Math.log10(a);
+            }
+            when 207 {
+                Double r = Math.log(a) / LN2_DOUBLE;
+                // Exact for powers of two (log(8) / log(2) is not exactly 3 in Double)
+                if (a > 0 && a < Double.valueOf('Infinity')) {
+                    Long k = Math.roundToLong(r);
+                    if (Math.pow(2, k) == a) {
+                        return Double.valueOf(k);
+                    }
+                }
+                return r;
+            }
+            when 208 {
+                // log(1 + a) loses precision near 0, so a short series is used there
+                return Math.abs(a) < 0.00001 ? a - a * a / 2 + a * a * a / 3 : Math.log(1 + a);
+            }
+            when 209 {
+                return Math.cbrt(a);
+            }
+            when 211 {
+                return Math.sin(a);
+            }
+            when 212 {
+                return Math.cos(a);
+            }
+            when 213 {
+                return Math.tan(a);
+            }
+            when 214 {
+                return Math.abs(a) > 1 ? NAN_DOUBLE : Math.asin(a);
+            }
+            when 215 {
+                return Math.abs(a) > 1 ? NAN_DOUBLE : Math.acos(a);
+            }
+            when 216 {
+                return Math.atan(a);
+            }
+            when 218 {
+                return Math.sinh(a);
+            }
+            when 219 {
+                return Math.cosh(a);
+            }
+            when 220 {
+                return Math.tanh(a);
+            }
+            when 221 {
+                if (a == 0) {
+                    return a;
+                }
+                Double m = Math.abs(a);
+                Double r = Math.log(m + Math.sqrt(m * m + 1));
+                return a < 0 ? -r : r;
+            }
+            when 222 {
+                return a < 1 ? NAN_DOUBLE : Math.log(a + Math.sqrt(a * a - 1));
+            }
+            when else {
+                // atanh
+                if (a == 1 || a == -1) {
+                    return Double.valueOf(a > 0 ? 'Infinity' : '-Infinity');
+                }
+                return Math.abs(a) > 1 ? NAN_DOUBLE : 0.5 * Math.log((1 + a) / (1 - a));
+            }
+        }
+    }
+
+    private static Object hypot(List<Object> args) {
+        // An infinite argument wins over NaN, as in ECMAScript
+        Boolean nan = false;
+        Decimal sum = 0;
+        for (Object a : args) {
+            Object n = toNumber(a);
+            if (n instanceof FjsValues.NonFinite) {
+                if (((FjsValues.NonFinite) n).sign != 0) {
+                    return FjsValues.INFINITY;
+                }
+                nan = true;
+            } else {
+                Decimal d = (Decimal) n;
+                sum += d * d;
+            }
+        }
+        if (nan) {
+            return FjsValues.NAN;
+        }
+        return FjsValues.fromDouble(Math.sqrt(sum.doubleValue()));
+    }
+
     private static Boolean sameValueZero(Object a, Object b) {
         if (FjsValues.isNaN(a) && FjsValues.isNaN(b)) {
             return true;
@@ -303,6 +465,9 @@ public with sharing class FjsBuiltins {
         }
         if (id >= FjsDates.F_DATE && id <= FjsDates.V_TODATE) {
             return FjsDates.invoke(f, receiver, args);
+        }
+        if (id >= M_TRUNC && id <= M_RANDOM) {
+            return invokeMath(id, args);
         }
         switch on id {
             when 61, 62, 63, 64, 67 {

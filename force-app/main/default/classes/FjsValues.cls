@@ -168,7 +168,7 @@ public with sharing class FjsValues {
     }
 
     /** NonFinite to Double, and Decimal to Double as is. Returns null for NaN (the caller treats it as NaN). */
-    private static Double toDouble(Object v) {
+    public static Double toDouble(Object v) {
         if (v instanceof NonFinite) {
             Integer s = ((NonFinite) v).sign;
             if (s == 0) {
@@ -179,7 +179,7 @@ public with sharing class FjsValues {
         return ((Decimal) v).doubleValue();
     }
 
-    private static Object fromDouble(Double d) {
+    public static Object fromDouble(Double d) {
         if (d == null) {
             return NAN;
         }
@@ -263,6 +263,10 @@ public with sharing class FjsValues {
     }
 
     private static Object nonFiniteOther(String op, Object a, Object b) {
+        // anything ** 0 is 1, even NaN ** 0
+        if (op.equals('**') && !(b instanceof NonFinite) && (Decimal) b == 0) {
+            return 1;
+        }
         if (isNaN(a) || isNaN(b)) {
             return NAN;
         }

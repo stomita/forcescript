@@ -16,6 +16,13 @@ export const evalCases = [
   p('return [1 / 0 === Infinity, -1 / 0 === -Infinity, Number.isNaN(0 / 0), Number.isNaN(Number("abc"))]'),
   p('return [Math.min() === Infinity, Math.max() === -Infinity, NaN === NaN]'),
   p('return [Math.max(1, 5, 3), Math.min(4, 2), Math.round(2.5), Math.round(-2.5), Math.floor(-1.5), Math.ceil(1.2), Math.abs(-3)]'),
+  p('return [Math.trunc(4.7), Math.trunc(-4.7), Math.sign(-3), Math.sign(0), Math.sign(2.5), Math.pow(2, 10), Math.pow(2, -1), Math.pow(4, 0.5), Math.pow("3", 2)]'),
+  p('return [Math.PI, Math.E, Math.LN2, Math.LN10, Math.LOG2E, Math.LOG10E, Math.SQRT2, Math.SQRT1_2]'),
+  p('return [Math.exp(0), Math.log(1), Math.log10(1000), Math.log2(8), Math.log2(1024), Math.cbrt(27), Math.cbrt(-8), Math.hypot(3, 4), Math.hypot(), Math.sin(0), Math.cos(0), Math.atan2(0, 1), Math.expm1(0), Math.log1p(0)]'),
+  p('return [Math.exp(1), Math.log(10), Math.sin(1), Math.cos(1), Math.tan(1), Math.asin(0.5), Math.acos(0.5), Math.atan(1), Math.atan2(1, 1), Math.sinh(1), Math.tanh(1)]'),
+  p('return [Math.cosh(1), Math.asinh(1), Math.asinh(-2), Math.acosh(2), Math.atanh(0.5), Math.expm1(1e-10), Math.log1p(1e-10), Math.log2(10)].map(x => Math.round(x * 1e12))'),
+  p('const show = x => Number.isNaN(x) ? "NaN" : x\nreturn [Math.sqrt(-1), Math.asin(2), Math.acos(-2), Math.acosh(0.5), Math.atanh(2), Math.log(-1), Math.log(0) === -Infinity, Math.atanh(1) === Infinity, Math.atanh(-1) === -Infinity, Math.hypot(Infinity, NaN) === Infinity, Math.hypot(1, NaN), Math.pow(NaN, 0), NaN ** 0, Math.sign(-Infinity), Math.sign(NaN), Math.trunc(-Infinity) === -Infinity, Math.exp(1000) === Infinity].map(show)'),
+  p('const r = Math.random()\nreturn [typeof r, r >= 0 && r < 1, typeof Math.PI]'),
   p('return [Number("12.5") + 1, Number(""), Number(" 7 "), Number(true), Number(null)]'),
   p('return [2147483647 + 1, -2147483648 - 1, 46341 * 46341]'),
 
