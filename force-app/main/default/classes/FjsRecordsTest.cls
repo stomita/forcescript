@@ -243,4 +243,152 @@ private class FjsRecordsTest {
             'A Map with string keys is returned to the host as Map<String, Object>'
         );
     }
+
+    // ---- What external functions declare to use ----
+
+    // One query for each name
+    private class QueryEachUsage implements FjsUsage {
+        public Map<String, Integer> estimate(List<Object> args) {
+            return new Map<String, Integer>{ FjsLimitsBudget.QUERIES => ((List<String>) args[0]).size() };
+        }
+    }
+
+    private class QueryEach implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature()
+                .param('names', FjsKind.LIST_STRING)
+                .returns(FjsKind.NUMERIC)
+                .uses(new QueryEachUsage())
+                .uses(FjsLimitsBudget.QUERY_ROWS, 10);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            Integer n = 0;
+            for (String name : (List<String>) args[0]) {
+                n += [SELECT COUNT() FROM Account WHERE Name = :name];
+            }
+            return n;
+        }
+    }
+
+    private class UnknownResource implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().uses('typo', 1);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            return null;
+        }
+    }
+
+    @IsTest
+    static void stopsBeforeAnExternalFunctionWhenWhatItUsesIsNotLeft() {
+        FjsRuntime rt = new FjsRuntime().register('queryEach', new QueryEach()).register('unknown', new UnknownResource());
+        System.assertEquals(0, rt.run('return queryEach(["a", "b"])', null));
+        Integer used = Limits.getQueries();
+        Integer left = Limits.getLimitQueries() - used;
+        // Asks for one query more than is left: stops before calling, so no query runs
+        List<Object> names = new List<Object>();
+        for (Integer i = 0; i <= left; i++) {
+            names.add('n' + i);
+        }
+        try {
+            rt.run('try { return queryEach(names) } catch (e) { return "caught" }', new Map<String, Object>{ 'names' => names });
+            System.assert(false, 'Expected the run to stop');
+        } catch (FjsException e) {
+            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assert(e.getMessage().contains('Not enough queries left for external function queryEach (it needs ' + (left + 1) + ', ' + left + ' left)'), e.getMessage());
+        }
+        System.assertEquals(used, Limits.getQueries());
+        try {
+            rt.run('return unknown()', null);
+            System.assert(false, 'Expected an error');
+        } catch (FjsException e) {
+            System.assert(e.getMessage().contains('unknown resource: typo'), e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void checksEveryResourceTheDefaultBudgetKnows() {
+        FjsLimitsBudget policy = new FjsLimitsBudget(0, 0);
+        policy.begin();
+        Map<String, Integer> needs = new Map<String, Integer>();
+        for (String r : new List<String>{
+            FjsLimitsBudget.QUERIES, FjsLimitsBudget.QUERY_ROWS, FjsLimitsBudget.DML_STATEMENTS, FjsLimitsBudget.DML_ROWS,
+            FjsLimitsBudget.CALLOUTS, FjsLimitsBudget.FUTURE_CALLS, FjsLimitsBudget.QUEUEABLE_JOBS,
+            FjsLimitsBudget.EMAIL_INVOCATIONS, FjsLimitsBudget.CPU_MS, FjsLimitsBudget.HEAP_BYTES
+        }) {
+            needs.put(r, 1);
+        }
+        policy.checkResources('f', needs);
+        try {
+            policy.checkResources('f', new Map<String, Integer>{ FjsLimitsBudget.DML_ROWS => Limits.getLimitDmlRows() + 1 });
+            System.assert(false, 'Expected the budget to run out');
+        } catch (FjsException e) {
+            System.assertEquals('BudgetExceeded', e.errorKind);
+        }
+    }
+
+    @IsTest
+    static void rejectsNegativeAmounts() {
+        try {
+            new FjsSignature().uses(FjsLimitsBudget.QUERIES, -1);
+            System.assert(false, 'Expected an error');
+        } catch (FjsException e) {
+            System.assert(e.getMessage().contains('zero or more'), e.getMessage());
+        }
+    }
+
+    // Returns what the test sets, for each call
+    private class FixedUsage implements FjsUsage {
+        public Map<String, Integer> result;
+        public List<Object> seen;
+        public Map<String, Integer> estimate(List<Object> args) {
+            seen = args;
+            return result;
+        }
+    }
+
+    private class Noop implements FjsFunction {
+        public FjsUsage usage;
+        public FjsSignature signature() {
+            return new FjsSignature().param('records', FjsKind.RECORDS, 'Account').uses('dmlStatements', 1).uses(usage);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            return null;
+        }
+    }
+
+    private class RecordingBudget implements FjsBudgetPolicy {
+        public Map<String, Integer> needs;
+        public void begin() {
+        }
+        public void check() {
+        }
+        public void checkResources(String functionName, Map<String, Integer> needs) {
+            this.needs = needs;
+        }
+    }
+
+    @IsTest
+    static void addsWhatTheUsageComputesToTheFixedAmounts() {
+        RecordingBudget policy = new RecordingBudget();
+        FixedUsage usage = new FixedUsage();
+        Noop fn = new Noop();
+        fn.usage = usage;
+        FjsRuntime rt = new FjsRuntime().budget(policy).register('noop', fn);
+        usage.result = new Map<String, Integer>{ 'dmlRows' => 2, 'dmlStatements' => 1 };
+        rt.run('noop([new SObject.Account({ Name: "a" }), new SObject.Account({ Name: "b" })])', null);
+        System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 2, 'dmlRows' => 2 }, policy.needs);
+        System.assert(usage.seen[0] instanceof List<Account>, 'The usage sees the arguments as the function receives them');
+        usage.result = null;
+        rt.run('noop([])', null);
+        System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 1 }, policy.needs);
+        usage.result = new Map<String, Integer>{ 'dmlRows' => -1 };
+        try {
+            rt.run('noop([])', null);
+            System.assert(false, 'Expected an error');
+        } catch (FjsException e) {
+            System.assertEquals('HostContractViolation', e.errorKind);
+            System.assert(e.getMessage().contains('gives -1 for dmlRows'), e.getMessage());
+        }
+    }
 }

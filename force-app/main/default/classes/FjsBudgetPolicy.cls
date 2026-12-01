@@ -9,4 +9,9 @@ public interface FjsBudgetPolicy {
     void begin();
     /** Checks the budget. */
     void check();
+    /**
+     * Called before an external function that declares what it uses (FjsSignature.uses). needs maps each resource
+     * name to the amount the call needs. Throws the exception returned by FjsBudget.exceeded(...) if any is not left.
+     */
+    void checkResources(String functionName, Map<String, Integer> needs);
 }

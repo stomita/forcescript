@@ -73,6 +73,13 @@ public with sharing class FjsBudget {
         }
     }
 
+    /** Checks that what an external function needs is left (see FjsSignature.uses). */
+    public static void checkResources(String functionName, Map<String, Integer> needs) {
+        if (current != null && current.policy != null && !needs.isEmpty()) {
+            current.policy.checkResources(functionName, needs);
+        }
+    }
+
     public static void check() {
         if (current != null && current.policy != null) {
             current.policy.check();

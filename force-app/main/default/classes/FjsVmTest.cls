@@ -197,6 +197,8 @@ private class FjsVmTest {
                 throw FjsBudget.exceeded('Exceeded the custom budget');
             }
         }
+        public void checkResources(String functionName, Map<String, Integer> needs) {
+        }
     }
 
     /** An example adapter that exposes instances of a host Apex class as read-only objects. */

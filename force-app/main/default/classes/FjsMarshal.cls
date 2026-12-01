@@ -128,6 +128,9 @@ public with sharing class FjsMarshal {
             }
             converted.add(toHostArg(prm.kind, prm.sobjectType, v, where0));
         }
+        if (!fn.sig.fixedUses.isEmpty() || fn.sig.usage != null) {
+            FjsBudget.checkResources(fn.name, needs(fn, converted));
+        }
         FjsBudget.externalCalled = true;
         FjsBudget.currentExternal = fn.name;
         Object ret;
@@ -148,6 +151,26 @@ public with sharing class FjsMarshal {
         }
         FjsBudget.check();
         return fromHostReturn(fn, ret);
+    }
+
+    private static Map<String, Integer> needs(HostFn fn, List<Object> converted) {
+        Map<String, Integer> out = new Map<String, Integer>(fn.sig.fixedUses);
+        if (fn.sig.usage == null) {
+            return out;
+        }
+        Map<String, Integer> estimated = fn.sig.usage.estimate(converted);
+        if (estimated == null) {
+            return out;
+        }
+        for (String resource : estimated.keySet()) {
+            Integer amount = estimated.get(resource);
+            if (amount == null || amount < 0) {
+                throw contractViolation('The usage of ' + fn.name + ' gives ' + amount + ' for ' + resource + ' (it must be zero or more)');
+            }
+            Integer fixed = out.get(resource);
+            out.put(resource, fixed == null ? amount : fixed + amount);
+        }
+        return out;
     }
 
     private static Integer dateKind(FjsKind kind) {
