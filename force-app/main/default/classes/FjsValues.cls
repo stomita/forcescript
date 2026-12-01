@@ -400,7 +400,7 @@ public with sharing class FjsValues {
             }
             List<String> parts = new List<String>();
             for (Object item : (List<Object>) v) {
-                FjsBudget.step(1);
+                FjsQuota.step(1);
                 parts.add(isNullish(item) ? '' : toStr(item, level + 1));
             }
             return String.join(parts, ',');
@@ -542,7 +542,7 @@ public with sharing class FjsValues {
             Integer idx = toIndex(key);
             if (idx != null) {
                 while (items.size() <= idx) {
-                    FjsBudget.step(1);
+                    FjsQuota.step(1);
                     items.add(UNDEFINED);
                 }
                 items[idx] = value;
@@ -557,7 +557,7 @@ public with sharing class FjsValues {
                     items.remove(items.size() - 1);
                 }
                 while (items.size() < len) {
-                    FjsBudget.step(1);
+                    FjsQuota.step(1);
                     items.add(UNDEFINED);
                 }
                 return value;
@@ -652,7 +652,7 @@ public with sharing class FjsValues {
             e.errorKind = 'ResultError';
             throw e;
         }
-        FjsBudget.step(1);
+        FjsQuota.step(1);
         if (v instanceof Undefined) {
             return null;
         }

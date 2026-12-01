@@ -92,7 +92,7 @@ public with sharing class FjsVm {
     private Integer steps = 0;
     // If the first registered adapter is the standard record adapter, record reads go straight to it (the precedence by registration order is unchanged)
     private FjsSObjectAdapter recordAdapter;
-    // The number of elements advanced by dedicated iteration frames. Passed to FjsBudget in batches
+    // The number of elements advanced by dedicated iteration frames. Passed to FjsQuota in batches
     private Integer iterWork = 0;
     private static final Integer ITER_WORK_BATCH = 64;
     private Integer nextCheck = CHECK_INTERVAL;
@@ -124,7 +124,7 @@ public with sharing class FjsVm {
     private void countIterWork() {
         iterWork++;
         if (iterWork >= ITER_WORK_BATCH) {
-            FjsBudget.step(iterWork);
+            FjsQuota.step(iterWork);
             iterWork = 0;
         }
     }
@@ -495,32 +495,32 @@ public with sharing class FjsVm {
         return frames[frames.size() - 1];
     }
 
-    private void checkBudget(Frame f, Integer pc) {
+    private void checkQuota(Frame f, Integer pc) {
         nextCheck = steps + CHECK_INTERVAL;
         if (steps > maxSteps) {
-            throw budgetError('Exceeded the instruction limit (' + maxSteps + ')', f, pc);
+            throw quotaError('Exceeded the instruction limit (' + maxSteps + ')', f, pc);
         }
         try {
-            FjsBudget.check();
+            FjsQuota.check();
         } catch (FjsException e) {
-            throw budgetError(e.getMessage(), f, pc);
+            throw quotaError(e.getMessage(), f, pc);
         }
     }
 
-    /** Checks the budget, for example just before finishing normally. */
-    public void checkBudgetNow() {
+    /** Checks the quota, for example just before finishing normally. */
+    public void checkQuotaNow() {
         if (steps > maxSteps) {
-            throw FjsBudget.exceeded('Exceeded the instruction limit (' + maxSteps + ')');
+            throw FjsQuota.exceeded('Exceeded the instruction limit (' + maxSteps + ')');
         }
-        FjsBudget.check();
+        FjsQuota.check();
     }
 
-    private FjsException budgetError(String message, Frame f, Integer pc) {
+    private FjsException quotaError(String message, Frame f, Integer pc) {
         Integer offset = pc < f.fn.pos.size() ? f.fn.pos[pc] : null;
         List<Integer> lc = program.lineCol(offset);
         FjsException e = new FjsException(message + ' (' + lc[0] + ':' + lc[1] + ')');
-        e.errorKind = 'BudgetExceeded';
-        e.externalCalled = FjsBudget.externalCalled;
+        e.errorKind = 'QuotaExceeded';
+        e.externalCalled = FjsQuota.externalCalled;
         e.line = lc[0];
         e.col = lc[1];
         return e;
@@ -563,7 +563,7 @@ public with sharing class FjsVm {
                     opPc = pc;
                     steps++;
                     if (steps >= nextCheck) {
-                        checkBudget(f, pc);
+                        checkQuota(f, pc);
                     }
                     Integer op = code[pc++];
                     // Frequently used instructions come first (Apex switch compares from the top, so later instructions are slower)
@@ -1144,7 +1144,7 @@ public with sharing class FjsVm {
                         when 53 {
                             Object v = pop();
                             List<Object> items = FjsBuiltins.iterate(v, 'spread');
-                            FjsBudget.step(items.size());
+                            FjsQuota.step(items.size());
                             ((List<Object>) stack[sp - 1]).addAll(items);
                         }
                         when 56 {
@@ -1187,7 +1187,7 @@ public with sharing class FjsVm {
                             for (Integer i = startIdx; i < src.size(); i++) {
                                 rest.add(src[i]);
                             }
-                            FjsBudget.step(rest.size());
+                            FjsQuota.step(rest.size());
                             stack[sp - 1] = rest;
                         }
                         when 83 {

@@ -324,7 +324,7 @@ public with sharing class FjsCompiler {
     }
 
     private void compileStatement(Map<String, Object> st) {
-        FjsBudget.step(1);
+        FjsQuota.step(1);
         at(st);
         String t = (String) st.get('type');
         if (t.equals('ExpressionStatement')) {
@@ -802,7 +802,7 @@ public with sharing class FjsCompiler {
 
     /** chainEnd is the jump target when an optional chain hits null or undefined. */
     private void compileExprIn(Map<String, Object> e, Label chainEnd) {
-        FjsBudget.step(1);
+        FjsQuota.step(1);
         at(e);
         String t = typeOf(e);
         if (t.equals('Literal')) {

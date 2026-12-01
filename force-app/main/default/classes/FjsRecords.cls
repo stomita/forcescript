@@ -106,7 +106,7 @@ public with sharing class FjsRecords {
                     // Queried but empty (the same for newly created records). Returns an immutable empty array
                     return new List<SObject>();
                 }
-                FjsBudget.step(children.size());
+                FjsQuota.step(children.size());
                 return children;
             } catch (SObjectException e) {
                 if (strictRead) {
@@ -193,7 +193,7 @@ public with sharing class FjsRecords {
         TypeInfo ti = info(rec.getSObjectType());
         List<String> out = new List<String>();
         for (String f : ti.fieldOrder) {
-            FjsBudget.step(1);
+            FjsQuota.step(1);
             if (rec.isSet(f)) {
                 out.add(f);
             }

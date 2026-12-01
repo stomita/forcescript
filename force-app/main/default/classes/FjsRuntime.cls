@@ -1,20 +1,20 @@
 /**
- * A runtime. Holds settings (budgets and so on) and runs programs. It holds no state of an individual run.
+ * A runtime. Holds settings (quotas and so on) and runs programs. It holds no state of an individual run.
  */
 public with sharing class FjsRuntime {
     public Integer reserveCpuMs = 1000;
     public Integer reserveHeapBytes = 1000000;
     public Integer maxSteps = 5000000;
     public Integer maxDepth = 200;
-    // The budget policy. If null, FjsLimitsBudget is used with reserveCpuMs and reserveHeapBytes
-    public FjsBudgetPolicy budgetPolicy;
+    // The quota policy. If null, FjsLimitsQuota is used with reserveCpuMs and reserveHeapBytes
+    public FjsQuotaPolicy quotaPolicy;
     private Map<String, FjsMarshal.HostFn> functions = new Map<String, FjsMarshal.HostFn>();
     private Map<String, Object> definitions = new Map<String, Object>();
     private List<FjsHostAdapter> adapters = new List<FjsHostAdapter>();
-    // Reused across runs: the table of registered functions and defined values (rebuilt when registrations change), the VM, and the default budget policy
+    // Reused across runs: the table of registered functions and defined values (rebuilt when registrations change), the VM, and the default quota policy
     private Map<String, Object> hostNames;
     private FjsVm vm;
-    private FjsLimitsBudget defaultBudget;
+    private FjsLimitsQuota defaultQuota;
 
     /** A runtime with the Salesforce components (FjsSalesforce) installed. */
     public FjsRuntime() {
@@ -32,9 +32,9 @@ public with sharing class FjsRuntime {
         return new FjsRuntime(false);
     }
 
-    /** Replaces the budget policy. */
-    public FjsRuntime budget(FjsBudgetPolicy policy) {
-        budgetPolicy = policy;
+    /** Replaces the quota policy. */
+    public FjsRuntime quota(FjsQuotaPolicy policy) {
+        quotaPolicy = policy;
         return this;
     }
 
@@ -88,7 +88,7 @@ public with sharing class FjsRuntime {
         return this;
     }
 
-    /** Compiles in program mode (using the cache) and runs. The compilation is also within this runtime's budget. */
+    /** Compiles in program mode (using the cache) and runs. The compilation is also within this runtime's quota. */
     public Object run(String source, Map<String, Object> inputs) {
         return run(source, inputs, null);
     }
@@ -99,36 +99,36 @@ public with sharing class FjsRuntime {
      * function, and the result as an argument of one (so RECORDS gives a typed list such as List<Account>).
      */
     public Object run(String source, Map<String, Object> inputs, FjsSignature io) {
-        return execute(compileWithinBudget('program', source), inputs, io);
+        return execute(compileWithinQuota('program', source), inputs, io);
     }
 
-    /** Compiles in expression mode (using the cache) and evaluates. The compilation is also within this runtime's budget. */
+    /** Compiles in expression mode (using the cache) and evaluates. The compilation is also within this runtime's quota. */
     public Object evaluate(String expression, Map<String, Object> inputs) {
         return evaluate(expression, inputs, null);
     }
 
     /** Evaluates with the inputs and the result declared (see run). */
     public Object evaluate(String expression, Map<String, Object> inputs, FjsSignature io) {
-        return execute(compileWithinBudget('expression', expression), inputs, io);
+        return execute(compileWithinQuota('expression', expression), inputs, io);
     }
 
-    private FjsProgram compileWithinBudget(String mode, String source) {
-        FjsBudget.State previousBudget = FjsBudget.begin(budgetPolicy());
+    private FjsProgram compileWithinQuota(String mode, String source) {
+        FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy());
         try {
             return mode == 'program' ? FjsScript.compile(source) : FjsScript.compileExpression(source);
         } finally {
-            FjsBudget.restore(previousBudget);
+            FjsQuota.restore(previousQuota);
         }
     }
 
-    private FjsBudgetPolicy budgetPolicy() {
-        if (budgetPolicy != null) {
-            return budgetPolicy;
+    private FjsQuotaPolicy quotaPolicy() {
+        if (quotaPolicy != null) {
+            return quotaPolicy;
         }
-        if (defaultBudget == null || defaultBudget.reserveCpuMs != reserveCpuMs || defaultBudget.reserveHeapBytes != reserveHeapBytes) {
-            defaultBudget = new FjsLimitsBudget(reserveCpuMs, reserveHeapBytes);
+        if (defaultQuota == null || defaultQuota.reserveCpuMs != reserveCpuMs || defaultQuota.reserveHeapBytes != reserveHeapBytes) {
+            defaultQuota = new FjsLimitsQuota(reserveCpuMs, reserveHeapBytes);
         }
-        return defaultBudget;
+        return defaultQuota;
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs) {
@@ -136,7 +136,7 @@ public with sharing class FjsRuntime {
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
-        FjsBudget.State previousBudget = FjsBudget.begin(budgetPolicy());
+        FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy());
         List<FjsHostAdapter> previousAdapters = FjsValues.adapters;
         FjsValues.adapters = adapters;
         try {
@@ -174,7 +174,7 @@ public with sharing class FjsRuntime {
             try {
                 Object result = machine.runMain();
                 Object out = io == null ? FjsValues.toHost(result) : FjsMarshal.resultToHost(io, result);
-                machine.checkBudgetNow();
+                machine.checkQuotaNow();
                 return out;
             } finally {
                 machine.busy = false;
@@ -182,7 +182,7 @@ public with sharing class FjsRuntime {
         } catch (FjsError.ThrowException ex) {
             throw FjsException.uncaught(ex, program);
         } finally {
-            FjsBudget.restore(previousBudget);
+            FjsQuota.restore(previousQuota);
             FjsValues.adapters = previousAdapters;
         }
     }

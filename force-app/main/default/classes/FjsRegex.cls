@@ -13,7 +13,7 @@
  * The pattern is translated into Java syntax with the JavaScript meaning ($ only at the end, . excluding the
  * JavaScript line terminators, \s, \w, \d and \b with the JavaScript definitions).
  *
- * This class does not depend on the rest of ForceScript. Budget checks go through the Meter interface.
+ * This class does not depend on the rest of ForceScript. Quota checks go through the Meter interface.
  */
 public with sharing class FjsRegex {
     /** A pattern that cannot be used (kind 'SyntaxError') or an input it cannot safely match (kind 'RangeError'). */
@@ -21,7 +21,7 @@ public with sharing class FjsRegex {
         public String kind;
     }
 
-    /** Called with the amount of work done, so that the caller can check its budget. */
+    /** Called with the amount of work done, so that the caller can check its quota. */
     public interface Meter {
         void step(Integer n);
     }

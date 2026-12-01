@@ -1,9 +1,9 @@
 /**
- * The default budget policy. Reads the Apex governor limits (CPU time and heap) and runs within them, minus the
+ * The default quota policy. Reads the Apex governor limits (CPU time and heap) and runs within them, minus the
  * margin reserved for the host. Before an external function that declares what it uses, checks that the governor
  * limits named by the constants below have that much left.
  */
-public with sharing class FjsLimitsBudget implements FjsBudgetPolicy {
+public with sharing class FjsLimitsQuota implements FjsQuotaPolicy {
     // Resource names for FjsSignature.uses
     public static final String QUERIES = 'queries';
     public static final String QUERY_ROWS = 'queryRows';
@@ -13,7 +13,7 @@ public with sharing class FjsLimitsBudget implements FjsBudgetPolicy {
     public static final String FUTURE_CALLS = 'futureCalls';
     public static final String QUEUEABLE_JOBS = 'queueableJobs';
     public static final String EMAIL_INVOCATIONS = 'emailInvocations';
-    // Within the budget, that is, minus the margins reserved for the host
+    // Within the quota, that is, minus the margins reserved for the host
     public static final String CPU_MS = 'cpuMs';
     public static final String HEAP_BYTES = 'heapBytes';
 
@@ -29,7 +29,7 @@ public with sharing class FjsLimitsBudget implements FjsBudgetPolicy {
     private Integer lastHeapCheckCpu;
     private Integer heapCheckIntervalMs = HEAP_CHECK_INTERVAL_MS;
 
-    public FjsLimitsBudget(Integer reserveCpuMs, Integer reserveHeapBytes) {
+    public FjsLimitsQuota(Integer reserveCpuMs, Integer reserveHeapBytes) {
         this.reserveCpuMs = reserveCpuMs;
         this.reserveHeapBytes = reserveHeapBytes;
     }
@@ -42,7 +42,7 @@ public with sharing class FjsLimitsBudget implements FjsBudgetPolicy {
     public void check() {
         Integer cpu = Limits.getCpuTime();
         if (cpu > cpuDeadline) {
-            throw FjsBudget.exceeded('Exceeded the CPU time budget');
+            throw FjsQuota.exceeded('Exceeded the CPU time quota');
         }
         if (lastHeapCheckCpu != null && cpu - lastHeapCheckCpu < heapCheckIntervalMs) {
             return;
@@ -51,7 +51,7 @@ public with sharing class FjsLimitsBudget implements FjsBudgetPolicy {
         lastHeapCheckCpu = Limits.getCpuTime();
         heapCheckIntervalMs = Math.max(HEAP_CHECK_INTERVAL_MS, (lastHeapCheckCpu - cpu) * 10);
         if (heap > heapLimit) {
-            throw FjsBudget.exceeded('Exceeded the heap budget');
+            throw FjsQuota.exceeded('Exceeded the heap quota');
         }
     }
 
@@ -60,7 +60,7 @@ public with sharing class FjsLimitsBudget implements FjsBudgetPolicy {
             Long left = left(resource, functionName);
             Integer need = needs.get(resource);
             if (need > left) {
-                throw FjsBudget.exceeded('Not enough ' + resource + ' left for external function ' + functionName + ' (it needs ' + need + ', ' + Math.max(left, 0) + ' left)');
+                throw FjsQuota.exceeded('Not enough ' + resource + ' left for external function ' + functionName + ' (it needs ' + need + ', ' + Math.max(left, 0) + ' left)');
             }
         }
     }

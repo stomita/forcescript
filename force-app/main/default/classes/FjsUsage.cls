@@ -5,7 +5,7 @@
 public interface FjsUsage {
     /**
      * args are the arguments as the external function receives them (after they are checked and converted).
-     * Returns each resource name and the amount the call needs. The names are the budget policy's.
+     * Returns each resource name and the amount the call needs. The names are the quota policy's.
      */
     Map<String, Integer> estimate(List<Object> args);
 }

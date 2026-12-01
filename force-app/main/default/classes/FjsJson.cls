@@ -42,7 +42,7 @@ public with sharing class FjsJson {
                 out.add('[]');
                 return true;
             }
-            FjsBudget.step(items.size());
+            FjsQuota.step(items.size());
             String nested = current + indent;
             out.add('[');
             for (Integer i = 0; i < items.size(); i++) {
@@ -78,7 +78,7 @@ public with sharing class FjsJson {
     }
 
     private static void writeObject(Map<String, Object> m, List<String> out, String indent, String current, Integer level) {
-        FjsBudget.step(m.size());
+        FjsQuota.step(m.size());
         String nested = current + indent;
         out.add('{');
         Boolean first = true;
@@ -133,7 +133,7 @@ public with sharing class FjsJson {
                 throw FjsError.syntaxError('Cannot parse as JSON: unexpected text after the value');
             }
             if (++counted == 64) {
-                FjsBudget.step(64);
+                FjsQuota.step(64);
                 counted = 0;
             }
             Object v;
@@ -196,7 +196,7 @@ public with sharing class FjsJson {
                 done = true;
             }
         }
-        FjsBudget.step(counted);
+        FjsQuota.step(counted);
         if (!done) {
             throw FjsError.syntaxError('Cannot parse as JSON: unexpected end of the text');
         }

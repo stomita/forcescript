@@ -139,26 +139,26 @@ private class FjsVmTest {
     }
 
     @IsTest
-    static void checksBudgetBeforeNormalCompletion() {
+    static void checksQuotaBeforeNormalCompletion() {
         FjsRuntime rt = new FjsRuntime();
         rt.maxSteps = 1;
         try {
             rt.run('return 1', null);
-            System.assert(false, 'Expected the budget to run out');
+            System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.errorKind);
         }
     }
 
     @IsTest
-    static void stopsAtStepBudget() {
+    static void stopsAtStepQuota() {
         FjsRuntime rt = new FjsRuntime();
         rt.maxSteps = 5000;
         try {
             rt.run('let i = 0\ntry { while (true) { i++ } } finally { i = -1 }', null);
-            System.assert(false, 'Expected the budget to run out');
+            System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.errorKind);
         }
     }
 
@@ -182,10 +182,10 @@ private class FjsVmTest {
 
     // ---- Replaceable components ----
 
-    private class StepOnlyBudget implements FjsBudgetPolicy {
+    private class StepOnlyQuota implements FjsQuotaPolicy {
         public Integer checks = 0;
         public Integer limitChecks;
-        StepOnlyBudget(Integer limitChecks) {
+        StepOnlyQuota(Integer limitChecks) {
             this.limitChecks = limitChecks;
         }
         public void begin() {
@@ -194,7 +194,7 @@ private class FjsVmTest {
         public void check() {
             checks++;
             if (checks > limitChecks) {
-                throw FjsBudget.exceeded('Exceeded the custom budget');
+                throw FjsQuota.exceeded('Exceeded the custom quota');
             }
         }
         public void checkResources(String functionName, Map<String, Integer> needs) {
@@ -241,49 +241,49 @@ private class FjsVmTest {
     }
 
     @IsTest
-    static void usesCustomBudgetPolicy() {
-        StepOnlyBudget policy = new StepOnlyBudget(3);
-        FjsRuntime rt = FjsRuntime.core().budget(policy);
+    static void usesCustomQuotaPolicy() {
+        StepOnlyQuota policy = new StepOnlyQuota(3);
+        FjsRuntime rt = FjsRuntime.core().quota(policy);
         System.assertEquals(3, rt.run('return 1 + 2', null));
         try {
             rt.run('let i = 0\nwhile (true) { i++ }', null);
-            System.assert(false, 'Expected the budget to run out');
+            System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
-            System.assert(e.getMessage().contains('custom budget'), e.getMessage());
+            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assert(e.getMessage().contains('custom quota'), e.getMessage());
         }
     }
 
     @IsTest
-    static void countsRegexWorkInTheBudget() {
+    static void countsRegexWorkInTheQuota() {
         // The script runs only a few instructions; the checks come from the matching work
-        StepOnlyBudget policy = new StepOnlyBudget(3);
-        FjsRuntime rt = FjsRuntime.core().budget(policy);
+        StepOnlyQuota policy = new StepOnlyQuota(3);
+        FjsRuntime rt = FjsRuntime.core().quota(policy);
         String src = 'return s.replace(/a/g, "b").length';
         System.assertEquals(500, rt.run(src, new Map<String, Object>{ 's' => 'a'.repeat(500) }));
         try {
             rt.run(src, new Map<String, Object>{ 's' => 'a'.repeat(20000) });
-            System.assert(false, 'Expected the budget to run out');
+            System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.errorKind);
         }
     }
 
     @IsTest
-    static void countsCompilationInTheBudget() {
+    static void countsCompilationInTheQuota() {
         // A large source that runs only a few instructions; the checks come from compiling it
         String src = 'let x = 0;\n' + 'x = x + 1;\n'.repeat(2000) + 'return x';
-        StepOnlyBudget policy = new StepOnlyBudget(3);
+        StepOnlyQuota policy = new StepOnlyQuota(3);
         try {
-            FjsRuntime.core().budget(policy).run(src, null);
-            System.assert(false, 'Expected the budget to run out');
+            FjsRuntime.core().quota(policy).run(src, null);
+            System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.errorKind);
         }
-        System.assert(!FjsBudget.isActive());
-        // Without a runtime, the compilation uses the default budget, and finishes within it
+        System.assert(!FjsQuota.isActive());
+        // Without a runtime, the compilation uses the default quota, and finishes within it
         System.assertNotEquals(null, FjsScript.compile(src));
-        System.assert(!FjsBudget.isActive());
+        System.assert(!FjsQuota.isActive());
         System.assertEquals(2000, FjsRuntime.core().run(src, null));
     }
 
@@ -301,10 +301,10 @@ private class FjsVmTest {
     }
 
     @IsTest
-    static void countsJsonWorkInTheBudget() {
+    static void countsJsonWorkInTheQuota() {
         // The script runs only a few instructions; the checks come from converting the values
-        StepOnlyBudget policy = new StepOnlyBudget(3);
-        FjsRuntime rt = FjsRuntime.core().budget(policy);
+        StepOnlyQuota policy = new StepOnlyQuota(3);
+        FjsRuntime rt = FjsRuntime.core().quota(policy);
         String small = '[' + '1,'.repeat(499) + '1]';
         String large = '[' + '1,'.repeat(19999) + '1]';
         System.assertEquals(500, rt.run('return JSON.parse(s).length', new Map<String, Object>{ 's' => small }));
@@ -312,9 +312,9 @@ private class FjsVmTest {
         for (String src : new List<String>{ 'return JSON.parse(s).length', 'return JSON.stringify(a).length' }) {
             try {
                 rt.run(src, new Map<String, Object>{ 's' => large, 'a' => JSON.deserializeUntyped(large) });
-                System.assert(false, 'Expected the budget to run out: ' + src);
+                System.assert(false, 'Expected the quota to run out: ' + src);
             } catch (FjsException e) {
-                System.assertEquals('BudgetExceeded', e.errorKind);
+                System.assertEquals('QuotaExceeded', e.errorKind);
             }
         }
     }
@@ -368,9 +368,9 @@ private class FjsVmTest {
             rt.run('let i = 0\nwhile (true) { i++ }', null);
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.errorKind);
         }
         rt.maxSteps = 5000000;
-        System.assertEquals(55, rt.run('let s = 0\nfor (let i = 1; i <= 10; i++) s += i\nreturn s', null), 'A run after an error or an exhausted budget starts from a clean state');
+        System.assertEquals(55, rt.run('let s = 0\nfor (let i = 1; i <= 10; i++) s += i\nreturn s', null), 'A run after an error or an exhausted quota starts from a clean state');
     }
 }

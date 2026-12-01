@@ -6,11 +6,11 @@
  *       .param('ids', FjsKind.SET_ID)
  *       .param('limit', FjsKind.NUMERIC).optional()
  *       .returns(FjsKind.RECORDS, 'Account')
- *       .uses(FjsLimitsBudget.QUERIES, 1);
+ *       .uses(FjsLimitsQuota.QUERIES, 1);
  *
- * Before each call, the budget policy checks that what the function declares to use is left. If not, the run stops
- * as when it runs out of budget, before the function is called. The names of the resources are the budget policy's
- * (FjsLimitsBudget for the default one). What depends on the arguments is computed by an FjsUsage given to
+ * Before each call, the quota policy checks that what the function declares to use is left. If not, the run stops
+ * as when it runs out of quota, before the function is called. The names of the resources are the quota policy's
+ * (FjsLimitsQuota for the default one). What depends on the arguments is computed by an FjsUsage given to
  * uses(FjsUsage); it is added to the fixed amounts.
  */
 public with sharing class FjsSignature {

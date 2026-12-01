@@ -164,7 +164,7 @@ public with sharing class FjsLexer {
             }
             t.endPos = pos;
             tokens.add(t);
-            FjsBudget.step(1);
+            FjsQuota.step(1);
             if (tokens.size() > MAX_TOKENS) {
                 throw error('Too many tokens (the limit is ' + MAX_TOKENS + ')', t.startPos);
             }

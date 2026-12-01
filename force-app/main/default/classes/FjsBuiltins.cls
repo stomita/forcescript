@@ -57,7 +57,7 @@ public with sharing class FjsBuiltins {
 
     private class RegexMeter implements FjsRegex.Meter {
         public void step(Integer n) {
-            FjsBudget.step(n);
+            FjsQuota.step(n);
         }
     }
     private static Map<String, Fn> numberMethods;
@@ -871,7 +871,7 @@ public with sharing class FjsBuiltins {
                 Map<String, Object> groups = new Map<String, Object>();
                 FjsCollections.ScriptMap mapGroups = new FjsCollections.ScriptMap();
                 for (Integer i = 0; i < items.size(); i++) {
-                    FjsBudget.step(1);
+                    FjsQuota.step(1);
                     Object k = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ items[i], i });
                     if (id == 87) {
                         String key = FjsValues.toKey(k);
@@ -984,7 +984,7 @@ public with sharing class FjsBuiltins {
             String sep = FjsValues.isUndefined(sepArg) ? ',' : FjsValues.toStr(sepArg);
             List<String> parts = new List<String>();
             for (Object x : a) {
-                FjsBudget.step(1);
+                FjsQuota.step(1);
                 parts.add(FjsValues.isNullish(x) ? '' : FjsValues.toStr(x));
             }
             return String.join(parts, sep);
@@ -1023,7 +1023,7 @@ public with sharing class FjsBuiltins {
         Object thisArg = arg(args, 1);
         List<Object> out = new List<Object>();
         for (Integer i = 0; i < len; i++) {
-            FjsBudget.step(1);
+            FjsQuota.step(1);
             if (i >= a.size()) {
                 if (id == A_FIND || id == A_FINDINDEX) {
                     Object r0 = vm.callFunction(cb, thisArg, new List<Object>{ FjsValues.UNDEFINED, i, a });
@@ -1101,7 +1101,7 @@ public with sharing class FjsBuiltins {
             for (Integer i = len - 1; i >= 0; i--) {
                 out.add(a[i]);
             }
-            FjsBudget.step(len);
+            FjsQuota.step(len);
             if (id == A_TOREVERSED) {
                 return out;
             }
@@ -1170,7 +1170,7 @@ public with sharing class FjsBuiltins {
             for (Integer i = start + deleteCount; i < len; i++) {
                 merged.add(a[i]);
             }
-            FjsBudget.step(len);
+            FjsQuota.step(len);
             a.clear();
             a.addAll(merged);
             return removed;
@@ -1215,7 +1215,7 @@ public with sharing class FjsBuiltins {
         // findLast and findLastIndex
         Object thisArg = arg(args, 1);
         for (Integer i = len - 1; i >= 0; i--) {
-            FjsBudget.step(1);
+            FjsQuota.step(1);
             Object v = i < a.size() ? a[i] : FjsValues.UNDEFINED;
             if (FjsValues.toBoolean(vm.callFunction(cb, thisArg, new List<Object>{ v, i, a }))) {
                 return id == A_FINDLAST ? v : (Object) i;
@@ -1226,7 +1226,7 @@ public with sharing class FjsBuiltins {
 
     private static void flatInto(List<Object> out, List<Object> items, Decimal depth) {
         for (Object x : items) {
-            FjsBudget.step(1);
+            FjsQuota.step(1);
             if (depth >= 1 && x instanceof List<Object>) {
                 flatInto(out, (List<Object>) x, depth - 1);
             } else {
@@ -1432,7 +1432,7 @@ public with sharing class FjsBuiltins {
                     break;
                 }
                 at = pattern.length() == 0 ? (at + 1 <= len ? at + 1 : -1) : s.indexOf(pattern, m.endIndex);
-                FjsBudget.step(1);
+                FjsQuota.step(1);
             }
             return replaceMatches(vm, s, matches, FjsValues.isCallable(repl) ? repl : FjsValues.toStr(repl));
         }

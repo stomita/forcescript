@@ -24,7 +24,7 @@ public with sharing class FjsMarshal {
         if (level > MAX_DEPTH) {
             throw new FjsException('The input is nested too deeply (possibly a circular reference)');
         }
-        FjsBudget.step(1);
+        FjsQuota.step(1);
         if (v == null || v instanceof String || v instanceof Boolean || FjsValues.isRecord(v) || v instanceof Integer) {
             return v;
         }
@@ -102,7 +102,7 @@ public with sharing class FjsMarshal {
     // ---- Calling external functions ----
 
     public static Object callHost(HostFn fn, List<Object> args) {
-        FjsBudget.check();
+        FjsQuota.check();
         List<FjsSignature.Param> params = fn.sig.params;
         List<Object> converted = new List<Object>();
         List<Boolean> omitted = new List<Boolean>();
@@ -129,10 +129,10 @@ public with sharing class FjsMarshal {
             converted.add(toHostArg(prm.kind, prm.sobjectType, v, where0));
         }
         if (!fn.sig.fixedUses.isEmpty() || fn.sig.usage != null) {
-            FjsBudget.checkResources(fn.name, needs(fn, converted));
+            FjsQuota.checkResources(fn.name, needs(fn, converted));
         }
-        FjsBudget.externalCalled = true;
-        FjsBudget.currentExternal = fn.name;
+        FjsQuota.externalCalled = true;
+        FjsQuota.currentExternal = fn.name;
         Object ret;
         try {
             ret = fn.impl.call(converted, new FjsCallInfo(fn.name, omitted));
@@ -147,9 +147,9 @@ public with sharing class FjsMarshal {
             }
             throw FjsError.raise(err);
         } finally {
-            FjsBudget.currentExternal = null;
+            FjsQuota.currentExternal = null;
         }
-        FjsBudget.check();
+        FjsQuota.check();
         return fromHostReturn(fn, ret);
     }
 
@@ -328,7 +328,7 @@ public with sharing class FjsMarshal {
         if (level > MAX_DEPTH) {
             throw FjsError.typeError(where0 + ' is nested too deeply (possibly a circular reference)');
         }
-        FjsBudget.step(1);
+        FjsQuota.step(1);
         if (v == null || FjsValues.isUndefined(v)) {
             return null;
         }
@@ -420,7 +420,7 @@ public with sharing class FjsMarshal {
     private static FjsException resultError(String message) {
         FjsException e = new FjsException(message);
         e.errorKind = 'ResultError';
-        e.externalCalled = FjsBudget.externalCalled;
+        e.externalCalled = FjsQuota.externalCalled;
         return e;
     }
 

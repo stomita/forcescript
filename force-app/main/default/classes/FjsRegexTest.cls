@@ -305,7 +305,7 @@ private class FjsRegexTest {
         }
     }
 
-    // ---- The budget can stop the work part way ----
+    // ---- The quota can stop the work part way ----
 
     private class StopAfter implements FjsRegex.Meter {
         Integer total = 0;
@@ -316,12 +316,12 @@ private class FjsRegexTest {
         public void step(Integer n) {
             total += n;
             if (total > stopAt) {
-                throw new BudgetStopException();
+                throw new QuotaStopException();
             }
         }
     }
 
-    private class BudgetStopException extends Exception {
+    private class QuotaStopException extends Exception {
     }
 
     private static Integer stopsAfter(Integer stopAt, String op) {
@@ -339,7 +339,7 @@ private class FjsRegexTest {
             } else {
                 FjsRegex.compile('[a-z]+@', '').exec('a'.repeat(3000), 0);
             }
-        } catch (BudgetStopException e) {
+        } catch (QuotaStopException e) {
             return meter.total;
         } finally {
             FjsRegex.meter = null;
@@ -348,10 +348,10 @@ private class FjsRegexTest {
     }
 
     @IsTest
-    static void budgetStopsTheWorkPartWay() {
+    static void quotaStopsTheWorkPartWay() {
         for (String op : new List<String>{ 'matchAll', 'replace', 'split', 'search' }) {
             Integer total = stopsAfter(20, op);
-            System.assertNotEquals(-1, total, op + ' finished without asking the budget');
+            System.assertNotEquals(-1, total, op + ' finished without asking the quota');
             System.assert(total <= 25, op + ' stopped late: ' + total);
         }
     }

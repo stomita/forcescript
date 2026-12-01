@@ -1,5 +1,5 @@
 /**
- * A ForceScript error. Holds the kind (SyntaxError, TypeError, BudgetExceeded and so on), the source position
+ * A ForceScript error. Holds the kind (SyntaxError, TypeError, QuotaExceeded and so on), the source position
  * (line and column) and the script stack trace.
  */
 public with sharing class FjsException extends Exception {
@@ -33,7 +33,7 @@ public with sharing class FjsException extends Exception {
         e.line = lc[0];
         e.col = lc[1];
         e.thrownValue = v;
-        e.externalCalled = FjsBudget.externalCalled;
+        e.externalCalled = FjsQuota.externalCalled;
         if (ex.trace != null) {
             e.stackTrace = ex.trace;
         }

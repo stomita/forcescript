@@ -1,15 +1,15 @@
 /**
- * The entry point for budget checks. The actual decision is delegated to the FjsBudgetPolicy passed by the runtime.
+ * The entry point for quota checks. The actual decision is delegated to the FjsQuotaPolicy passed by the runtime.
  * Besides VM instructions, long loops inside builtins and conversions at the boundary also check every fixed number
  * of items.
- * Running out of budget is an FjsException (errorKind 'BudgetExceeded') that scripts cannot catch.
+ * Running out of quota is an FjsException (errorKind 'QuotaExceeded') that scripts cannot catch.
  */
-public with sharing class FjsBudget {
+public with sharing class FjsQuota {
     public static final Integer INTERVAL = 1024;
 
     // Per-run state. Can be nested with save and restore, in case an external function starts another run
     public class State {
-        FjsBudgetPolicy policy;
+        FjsQuotaPolicy policy;
         Integer counter = 0;
         Boolean externalCalled = false;
         String currentExternal;
@@ -42,7 +42,7 @@ public with sharing class FjsBudget {
     }
 
     /** Starts a run. Returns the previous state, to be passed to restore when done. */
-    public static State begin(FjsBudgetPolicy policy) {
+    public static State begin(FjsQuotaPolicy policy) {
         State previous = current;
         current = new State();
         current.policy = policy;
@@ -52,7 +52,7 @@ public with sharing class FjsBudget {
         return previous;
     }
 
-    /** Whether a run (or a compilation) is checking a budget now. */
+    /** Whether a run (or a compilation) is checking a quota now. */
     public static Boolean isActive() {
         return current != null;
     }
@@ -61,7 +61,7 @@ public with sharing class FjsBudget {
         current = previous;
     }
 
-    /** Records that n items of work were done, and checks the budget every fixed number of items. */
+    /** Records that n items of work were done, and checks the quota every fixed number of items. */
     public static void step(Integer n) {
         if (current == null) {
             return;
@@ -89,7 +89,7 @@ public with sharing class FjsBudget {
     public static FjsException exceeded(String message) {
         String ext = currentExternal;
         FjsException e = new FjsException(message + (ext != null ? ' (while running external function ' + ext + ')' : ''));
-        e.errorKind = 'BudgetExceeded';
+        e.errorKind = 'QuotaExceeded';
         e.externalCalled = externalCalled;
         return e;
     }

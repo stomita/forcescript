@@ -22,16 +22,16 @@ public with sharing class FjsScript {
         if (p != null) {
             return p;
         }
-        // Compiling a large source takes seconds of CPU time. Without a budget from a runtime, the default one is used
-        Boolean ownBudget = !FjsBudget.isActive();
-        if (ownBudget) {
-            FjsBudget.begin(new FjsLimitsBudget(1000, 1000000));
+        // Compiling a large source takes seconds of CPU time. Without a quota from a runtime, the default one is used
+        Boolean ownQuota = !FjsQuota.isActive();
+        if (ownQuota) {
+            FjsQuota.begin(new FjsLimitsQuota(1000, 1000000));
         }
         try {
             p = compileSource(mode, source);
         } finally {
-            if (ownBudget) {
-                FjsBudget.restore(null);
+            if (ownQuota) {
+                FjsQuota.restore(null);
             }
         }
         if (cache.size() >= CACHE_LIMIT) {

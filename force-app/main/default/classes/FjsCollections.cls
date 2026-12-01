@@ -47,7 +47,7 @@ public with sharing class FjsCollections {
                 vals[i] = value;
                 return;
             }
-            FjsBudget.step(1);
+            FjsQuota.step(1);
             String pk = primitiveKey(key);
             if (pk != null) {
                 primIndex.put(pk, keys.size());
@@ -253,7 +253,7 @@ public with sharing class FjsCollections {
             Object thisArg = args.size() > 1 ? args[1] : FjsValues.UNDEFINED;
             // Elements added midway are visited and deleted elements are not (as in ECMAScript)
             for (Integer i = 0; i < c.keys.size(); i++) {
-                FjsBudget.step(1);
+                FjsQuota.step(1);
                 if (!c.alive(i)) {
                     continue;
                 }

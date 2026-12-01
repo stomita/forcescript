@@ -249,7 +249,7 @@ private class FjsRecordsTest {
     // One query for each name
     private class QueryEachUsage implements FjsUsage {
         public Map<String, Integer> estimate(List<Object> args) {
-            return new Map<String, Integer>{ FjsLimitsBudget.QUERIES => ((List<String>) args[0]).size() };
+            return new Map<String, Integer>{ FjsLimitsQuota.QUERIES => ((List<String>) args[0]).size() };
         }
     }
 
@@ -259,7 +259,7 @@ private class FjsRecordsTest {
                 .param('names', FjsKind.LIST_STRING)
                 .returns(FjsKind.NUMERIC)
                 .uses(new QueryEachUsage())
-                .uses(FjsLimitsBudget.QUERY_ROWS, 10);
+                .uses(FjsLimitsQuota.QUERY_ROWS, 10);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             Integer n = 0;
@@ -294,7 +294,7 @@ private class FjsRecordsTest {
             rt.run('try { return queryEach(names) } catch (e) { return "caught" }', new Map<String, Object>{ 'names' => names });
             System.assert(false, 'Expected the run to stop');
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.errorKind);
             System.assert(e.getMessage().contains('Not enough queries left for external function queryEach (it needs ' + (left + 1) + ', ' + left + ' left)'), e.getMessage());
         }
         System.assertEquals(used, Limits.getQueries());
@@ -307,30 +307,30 @@ private class FjsRecordsTest {
     }
 
     @IsTest
-    static void checksEveryResourceTheDefaultBudgetKnows() {
-        FjsLimitsBudget policy = new FjsLimitsBudget(0, 0);
+    static void checksEveryResourceTheDefaultQuotaKnows() {
+        FjsLimitsQuota policy = new FjsLimitsQuota(0, 0);
         policy.begin();
         Map<String, Integer> needs = new Map<String, Integer>();
         for (String r : new List<String>{
-            FjsLimitsBudget.QUERIES, FjsLimitsBudget.QUERY_ROWS, FjsLimitsBudget.DML_STATEMENTS, FjsLimitsBudget.DML_ROWS,
-            FjsLimitsBudget.CALLOUTS, FjsLimitsBudget.FUTURE_CALLS, FjsLimitsBudget.QUEUEABLE_JOBS,
-            FjsLimitsBudget.EMAIL_INVOCATIONS, FjsLimitsBudget.CPU_MS, FjsLimitsBudget.HEAP_BYTES
+            FjsLimitsQuota.QUERIES, FjsLimitsQuota.QUERY_ROWS, FjsLimitsQuota.DML_STATEMENTS, FjsLimitsQuota.DML_ROWS,
+            FjsLimitsQuota.CALLOUTS, FjsLimitsQuota.FUTURE_CALLS, FjsLimitsQuota.QUEUEABLE_JOBS,
+            FjsLimitsQuota.EMAIL_INVOCATIONS, FjsLimitsQuota.CPU_MS, FjsLimitsQuota.HEAP_BYTES
         }) {
             needs.put(r, 1);
         }
         policy.checkResources('f', needs);
         try {
-            policy.checkResources('f', new Map<String, Integer>{ FjsLimitsBudget.DML_ROWS => Limits.getLimitDmlRows() + 1 });
-            System.assert(false, 'Expected the budget to run out');
+            policy.checkResources('f', new Map<String, Integer>{ FjsLimitsQuota.DML_ROWS => Limits.getLimitDmlRows() + 1 });
+            System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('BudgetExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.errorKind);
         }
     }
 
     @IsTest
     static void rejectsNegativeAmounts() {
         try {
-            new FjsSignature().uses(FjsLimitsBudget.QUERIES, -1);
+            new FjsSignature().uses(FjsLimitsQuota.QUERIES, -1);
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
             System.assert(e.getMessage().contains('zero or more'), e.getMessage());
@@ -357,7 +357,7 @@ private class FjsRecordsTest {
         }
     }
 
-    private class RecordingBudget implements FjsBudgetPolicy {
+    private class RecordingQuota implements FjsQuotaPolicy {
         public Map<String, Integer> needs;
         public void begin() {
         }
@@ -370,11 +370,11 @@ private class FjsRecordsTest {
 
     @IsTest
     static void addsWhatTheUsageComputesToTheFixedAmounts() {
-        RecordingBudget policy = new RecordingBudget();
+        RecordingQuota policy = new RecordingQuota();
         FixedUsage usage = new FixedUsage();
         Noop fn = new Noop();
         fn.usage = usage;
-        FjsRuntime rt = new FjsRuntime().budget(policy).register('noop', fn);
+        FjsRuntime rt = new FjsRuntime().quota(policy).register('noop', fn);
         usage.result = new Map<String, Integer>{ 'dmlRows' => 2, 'dmlStatements' => 1 };
         rt.run('noop([new SObject.Account({ Name: "a" }), new SObject.Account({ Name: "b" })])', null);
         System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 2, 'dmlRows' => 2 }, policy.needs);
