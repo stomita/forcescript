@@ -18,7 +18,6 @@ public enum FjsType {
     DATETIME_VALUE,
     TIME_VALUE,
     ANY_VALUE,
-    LAMBDA,
     // No return value (the script gets undefined)
     NONE
 }

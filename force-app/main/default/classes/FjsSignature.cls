@@ -37,7 +37,7 @@ public with sharing class FjsSignature {
 
     /** SOBJECT_VALUE and SOBJECT_LIST can carry an SObject type name. */
     public FjsSignature param(String name, FjsType type, String sobjectType) {
-        if (type == FjsType.NONE || type == FjsType.LAMBDA) {
+        if (type == FjsType.NONE) {
             throw new FjsException(type + ' cannot be used as a parameter type');
         }
         Param prm = new Param();
@@ -65,9 +65,6 @@ public with sharing class FjsSignature {
     }
 
     public FjsSignature returns(FjsType type, String sobjectType) {
-        if (type == FjsType.LAMBDA) {
-            throw new FjsException(type + ' cannot be used as a return type');
-        }
         returnType = type;
         returnSObjectType = sobjectType;
         return this;
