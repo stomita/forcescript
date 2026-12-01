@@ -268,6 +268,24 @@ private class FjsVmTest {
     }
 
     @IsTest
+    static void countsCompilationInTheBudget() {
+        // A large source that runs only a few instructions; the checks come from compiling it
+        String src = 'let x = 0;\n' + 'x = x + 1;\n'.repeat(2000) + 'return x';
+        StepOnlyBudget policy = new StepOnlyBudget(3);
+        try {
+            FjsRuntime.core().budget(policy).run(src, null);
+            System.assert(false, 'Expected the budget to run out');
+        } catch (FjsException e) {
+            System.assertEquals('BudgetExceeded', e.errorKind);
+        }
+        System.assert(!FjsBudget.isActive());
+        // Without a runtime, the compilation uses the default budget, and finishes within it
+        System.assertNotEquals(null, FjsScript.compile(src));
+        System.assert(!FjsBudget.isActive());
+        System.assertEquals(2000, FjsRuntime.core().run(src, null));
+    }
+
+    @IsTest
     static void usesCustomHostAdapter() {
         FjsRuntime rt = FjsRuntime.core().hostAdapter(new PointAdapter());
         Map<String, Object> inputs = new Map<String, Object>{ 'p' => new Point(3, 4) };

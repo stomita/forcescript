@@ -22,6 +22,26 @@ public with sharing class FjsScript {
         if (p != null) {
             return p;
         }
+        // Compiling a large source takes seconds of CPU time. Without a budget from a runtime, the default one is used
+        Boolean ownBudget = !FjsBudget.isActive();
+        if (ownBudget) {
+            FjsBudget.begin(new FjsLimitsBudget(1000, 1000000));
+        }
+        try {
+            p = compileSource(mode, source);
+        } finally {
+            if (ownBudget) {
+                FjsBudget.restore(null);
+            }
+        }
+        if (cache.size() >= CACHE_LIMIT) {
+            cache.clear();
+        }
+        cache.put(key, p);
+        return p;
+    }
+
+    private static FjsProgram compileSource(String mode, String source) {
         Map<String, Object> root;
         if (mode == 'program') {
             root = FjsParser.parseProgram(source);
@@ -30,11 +50,6 @@ public with sharing class FjsScript {
             root = new Map<String, Object>{ 'type' => 'ExpressionRoot', 'expression' => expr, 'start' => 0 };
         }
         Set<String> freeNames = FjsAnalyzer.analyze(root, source);
-        p = FjsCompiler.compile(root, source, mode, freeNames);
-        if (cache.size() >= CACHE_LIMIT) {
-            cache.clear();
-        }
-        cache.put(key, p);
-        return p;
+        return FjsCompiler.compile(root, source, mode, freeNames);
     }
 }

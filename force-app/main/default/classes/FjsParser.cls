@@ -93,6 +93,7 @@ public with sharing class FjsParser {
         FjsLexer.Token t = toks[p];
         if (p < toks.size() - 1) {
             p++;
+            FjsBudget.step(1);
         }
         lastEnd = t.endPos;
         return t;

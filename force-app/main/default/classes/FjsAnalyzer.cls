@@ -244,6 +244,7 @@ public with sharing class FjsAnalyzer {
     }
 
     private void enterNode(Map<String, Object> nd) {
+        FjsBudget.step(1);
         depth++;
         if (depth > MAX_DEPTH) {
             throw compileError('Nested too deeply (the limit is ' + MAX_DEPTH + ' levels, counting each operator, call and property access in a chain such as a + b + c)', nd);

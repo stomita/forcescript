@@ -52,6 +52,11 @@ public with sharing class FjsBudget {
         return previous;
     }
 
+    /** Whether a run (or a compilation) is checking a budget now. */
+    public static Boolean isActive() {
+        return current != null;
+    }
+
     public static void restore(State previous) {
         current = previous;
     }

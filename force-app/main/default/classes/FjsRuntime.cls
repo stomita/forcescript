@@ -88,25 +88,37 @@ public with sharing class FjsRuntime {
         return this;
     }
 
-    /** Compiles in program mode (using the cache) and runs. */
+    /** Compiles in program mode (using the cache) and runs. The compilation is also within this runtime's budget. */
     public Object run(String source, Map<String, Object> inputs) {
-        return FjsScript.compile(source).run(this, inputs);
+        return execute(compileWithinBudget('program', source), inputs);
     }
 
-    /** Compiles in expression mode (using the cache) and evaluates. */
+    /** Compiles in expression mode (using the cache) and evaluates. The compilation is also within this runtime's budget. */
     public Object evaluate(String expression, Map<String, Object> inputs) {
-        return FjsScript.compileExpression(expression).run(this, inputs);
+        return execute(compileWithinBudget('expression', expression), inputs);
+    }
+
+    private FjsProgram compileWithinBudget(String mode, String source) {
+        FjsBudget.State previousBudget = FjsBudget.begin(budgetPolicy());
+        try {
+            return mode == 'program' ? FjsScript.compile(source) : FjsScript.compileExpression(source);
+        } finally {
+            FjsBudget.restore(previousBudget);
+        }
+    }
+
+    private FjsBudgetPolicy budgetPolicy() {
+        if (budgetPolicy != null) {
+            return budgetPolicy;
+        }
+        if (defaultBudget == null || defaultBudget.reserveCpuMs != reserveCpuMs || defaultBudget.reserveHeapBytes != reserveHeapBytes) {
+            defaultBudget = new FjsLimitsBudget(reserveCpuMs, reserveHeapBytes);
+        }
+        return defaultBudget;
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs) {
-        FjsBudgetPolicy policy = budgetPolicy;
-        if (policy == null) {
-            if (defaultBudget == null || defaultBudget.reserveCpuMs != reserveCpuMs || defaultBudget.reserveHeapBytes != reserveHeapBytes) {
-                defaultBudget = new FjsLimitsBudget(reserveCpuMs, reserveHeapBytes);
-            }
-            policy = defaultBudget;
-        }
-        FjsBudget.State previousBudget = FjsBudget.begin(policy);
+        FjsBudget.State previousBudget = FjsBudget.begin(budgetPolicy());
         List<FjsHostAdapter> previousAdapters = FjsValues.adapters;
         FjsValues.adapters = adapters;
         try {
