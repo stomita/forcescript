@@ -61,7 +61,7 @@ private class FjsGlueTest {
     /** An external function: throws a business error if any account has no rating, otherwise saves and returns the count. */
     private class SaveAccounts implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('records', FjsKind.RECORDS, 'Account').returns(FjsKind.NUMERIC);
+            return new FjsSignature().param('records', FjsType.SOBJECT_LIST, 'Account').returns(FjsType.DECIMAL_VALUE);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             List<Account> recs = (List<Account>) args[0];

@@ -126,7 +126,7 @@ public with sharing class FjsMarshal {
                 converted.add(null);
                 continue;
             }
-            converted.add(toHostArg(prm.kind, prm.sobjectType, v, where0));
+            converted.add(toHostArg(prm.type, prm.sobjectType, v, where0));
         }
         if (!fn.sig.fixedUses.isEmpty() || fn.sig.usage != null) {
             FjsQuota.checkResources(fn.name, needs(fn, converted));
@@ -173,8 +173,8 @@ public with sharing class FjsMarshal {
         return out;
     }
 
-    private static Integer dateKind(FjsKind kind) {
-        return kind == FjsKind.DATE_VALUE ? FjsDates.K_DATE : (kind == FjsKind.DATETIME_VALUE ? FjsDates.K_DATETIME : FjsDates.K_TIME);
+    private static Integer dateKind(FjsType type) {
+        return type == FjsType.DATE_VALUE ? FjsDates.K_DATE : (type == FjsType.DATETIME_VALUE ? FjsDates.K_DATETIME : FjsDates.K_TIME);
     }
 
     public static FjsException contractViolation(String message) {
@@ -184,14 +184,14 @@ public with sharing class FjsMarshal {
         return e;
     }
 
-    private static Object toHostArg(FjsKind kind, String sobjectType, Object v, String where0) {
-        switch on kind {
-            when TEXT {
+    private static Object toHostArg(FjsType type, String sobjectType, Object v, String where0) {
+        switch on type {
+            when STRING_VALUE {
                 if (v instanceof String) {
                     return v;
                 }
             }
-            when NUMERIC {
+            when DECIMAL_VALUE {
                 if (v instanceof Decimal) {
                     return (Decimal) v;
                 }
@@ -199,23 +199,23 @@ public with sharing class FjsMarshal {
                     throw FjsError.typeError('Cannot pass Infinity or NaN to ' + where0);
                 }
             }
-            when BOOL {
+            when BOOLEAN_VALUE {
                 if (v instanceof Boolean) {
                     return v;
                 }
             }
             when DATE_VALUE, DATETIME_VALUE, TIME_VALUE {
-                if (FjsDates.kind(v) == dateKind(kind)) {
+                if (FjsDates.kind(v) == dateKind(type)) {
                     return v;
                 }
             }
-            when RECORD {
+            when SOBJECT_VALUE {
                 if (FjsValues.isRecord(v)) {
                     checkRecordType((SObject) v, sobjectType, where0);
                     return v;
                 }
             }
-            when RECORDS {
+            when SOBJECT_LIST {
                 if (v instanceof List<Object>) {
                     List<SObject> out = newRecordList(sobjectType);
                     List<Object> items = (List<Object>) v;
@@ -231,17 +231,17 @@ public with sharing class FjsMarshal {
                     return out;
                 }
             }
-            when PLAIN_OBJECT {
+            when OBJECT_MAP {
                 if (v instanceof Map<String, Object> || v instanceof FjsCollections.ScriptMap) {
                     return toHostDeep(v, where0, 0);
                 }
             }
-            when LIST_OBJECT {
+            when OBJECT_LIST {
                 if (v instanceof List<Object> || v instanceof FjsCollections.ScriptSet) {
                     return toHostDeep(v, where0, 0);
                 }
             }
-            when LIST_STRING, SET_STRING {
+            when STRING_LIST, STRING_SET {
                 if (v instanceof FjsCollections.ScriptSet) {
                     v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
                 }
@@ -253,10 +253,10 @@ public with sharing class FjsMarshal {
                         }
                         out.add(FjsValues.isUndefined(item) ? null : (String) item);
                     }
-                    return kind == FjsKind.LIST_STRING ? (Object) out : (Object) new Set<String>(out);
+                    return type == FjsType.STRING_LIST ? (Object) out : (Object) new Set<String>(out);
                 }
             }
-            when SET_ID {
+            when ID_SET {
                 if (v instanceof FjsCollections.ScriptSet) {
                     v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
                 }
@@ -276,7 +276,7 @@ public with sharing class FjsMarshal {
                     return out;
                 }
             }
-            when LIST_DECIMAL, SET_DECIMAL {
+            when DECIMAL_LIST, DECIMAL_SET {
                 if (v instanceof FjsCollections.ScriptSet) {
                     v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
                 }
@@ -292,7 +292,7 @@ public with sharing class FjsMarshal {
                         }
                         out.add((Decimal) item);
                     }
-                    if (kind == FjsKind.LIST_DECIMAL) {
+                    if (type == FjsType.DECIMAL_LIST) {
                         return out;
                     }
                     // Merges Integer 1 and Decimal 1.0 and the like into one
@@ -307,7 +307,7 @@ public with sharing class FjsMarshal {
                 return toHostDeep(v, where0, 0);
             }
         }
-        throw FjsError.typeError(where0 + ' must be ' + kind + ' (got ' + FjsValues.typeOf(v) + ')');
+        throw FjsError.typeError(where0 + ' must be ' + type + ' (got ' + FjsValues.typeOf(v) + ')');
     }
 
     private static void checkRecordType(SObject rec, String sobjectType, String where0) {
@@ -370,7 +370,7 @@ public with sharing class FjsMarshal {
 
     private static Object fromHostReturn(HostFn fn, Object ret) {
         FjsSignature sig = fn.sig;
-        if (sig.returnKind == FjsKind.NONE) {
+        if (sig.returnType == FjsType.NONE) {
             return FjsValues.UNDEFINED;
         }
         if (ret == null) {
@@ -379,7 +379,7 @@ public with sharing class FjsMarshal {
             }
             return null;
         }
-        return fromHost(sig.returnKind, sig.returnType, ret, 'the return value of ' + fn.name, true);
+        return fromHost(sig.returnType, sig.returnSObjectType, ret, 'the return value of ' + fn.name, true);
     }
 
     /**
@@ -393,7 +393,7 @@ public with sharing class FjsMarshal {
             }
             return null;
         }
-        return fromHost(prm.kind, prm.sobjectType, v, 'the input ' + prm.name, false);
+        return fromHost(prm.type, prm.sobjectType, v, 'the input ' + prm.name, false);
     }
 
     /**
@@ -401,7 +401,7 @@ public with sharing class FjsMarshal {
      * function is. A value that does not match is an error of the script that nobody can catch (the script has ended).
      */
     public static Object resultToHost(FjsSignature sig, Object v) {
-        if (sig.returnKind == FjsKind.NONE) {
+        if (sig.returnType == FjsType.NONE) {
             return null;
         }
         if (v == null || FjsValues.isUndefined(v)) {
@@ -411,7 +411,7 @@ public with sharing class FjsMarshal {
             return null;
         }
         try {
-            return toHostArg(sig.returnKind, sig.returnType, v, 'the result');
+            return toHostArg(sig.returnType, sig.returnSObjectType, v, 'the result');
         } catch (FjsError.ThrowException e) {
             throw resultError(FjsValues.toStr(((FjsError) e.value).message).capitalize());
         }
@@ -433,35 +433,35 @@ public with sharing class FjsMarshal {
         return e;
     }
 
-    private static Object fromHost(FjsKind kind, String sobjectType, Object ret, String where0, Boolean external) {
-        switch on kind {
-            when TEXT {
+    private static Object fromHost(FjsType type, String sobjectType, Object ret, String where0, Boolean external) {
+        switch on type {
+            when STRING_VALUE {
                 if (ret instanceof String) {
                     return ret;
                 }
             }
-            when NUMERIC {
+            when DECIMAL_VALUE {
                 if (ret instanceof Decimal) {
                     return toScript(ret, 0);
                 }
             }
-            when BOOL {
+            when BOOLEAN_VALUE {
                 if (ret instanceof Boolean) {
                     return ret;
                 }
             }
             when DATE_VALUE, DATETIME_VALUE, TIME_VALUE {
-                if (FjsDates.kind(ret) == dateKind(kind)) {
+                if (FjsDates.kind(ret) == dateKind(type)) {
                     return ret;
                 }
             }
-            when RECORD {
+            when SOBJECT_VALUE {
                 if (FjsValues.isRecord(ret)) {
                     checkHostRecordType((SObject) ret, sobjectType, where0, external);
                     return ret;
                 }
             }
-            when RECORDS {
+            when SOBJECT_LIST {
                 if (ret instanceof List<SObject>) {
                     List<Object> out = new List<Object>();
                     for (SObject rec : (List<SObject>) ret) {
@@ -474,17 +474,17 @@ public with sharing class FjsMarshal {
                     return out;
                 }
             }
-            when PLAIN_OBJECT {
+            when OBJECT_MAP {
                 if (ret instanceof Map<String, Object>) {
                     return toScript(ret, 0);
                 }
             }
-            when LIST_OBJECT, LIST_STRING, LIST_DECIMAL {
+            when OBJECT_LIST, STRING_LIST, DECIMAL_LIST {
                 if (ret instanceof List<Object>) {
                     return toScript(ret, 0);
                 }
             }
-            when SET_STRING, SET_ID, SET_DECIMAL {
+            when STRING_SET, ID_SET, DECIMAL_SET {
                 if (ret instanceof Set<String> || ret instanceof Set<Id> || ret instanceof Set<Decimal> || ret instanceof Set<Integer>) {
                     return toScript(ret, 0);
                 }
@@ -493,7 +493,7 @@ public with sharing class FjsMarshal {
                 return toScript(ret, 0);
             }
         }
-        throw hostError(where0 + ' does not match ' + (external ? 'the signature' : 'its declaration') + ' (' + kind + '): ' + describe(ret), external);
+        throw hostError(where0 + ' does not match ' + (external ? 'the signature' : 'its declaration') + ' (' + type + '): ' + describe(ret), external);
     }
 
     private static void checkHostRecordType(SObject rec, String sobjectType, String where0, Boolean external) {

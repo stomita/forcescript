@@ -333,7 +333,7 @@ private class FjsVmTest {
     private class NestedRun implements FjsFunction {
         public FjsRuntime rt;
         public FjsSignature signature() {
-            return new FjsSignature().param('x', FjsKind.NUMERIC).returns(FjsKind.NUMERIC);
+            return new FjsSignature().param('x', FjsType.DECIMAL_VALUE).returns(FjsType.DECIMAL_VALUE);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return rt.evaluate('x * 10', new Map<String, Object>{ 'x' => args[0] });

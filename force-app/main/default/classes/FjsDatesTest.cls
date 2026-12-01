@@ -136,7 +136,7 @@ private class FjsDatesTest {
 
     private class NextBusinessDay implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('day', FjsKind.DATE_VALUE).returns(FjsKind.DATE_VALUE);
+            return new FjsSignature().param('day', FjsType.DATE_VALUE).returns(FjsType.DATE_VALUE);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return ((Date) args[0]).addDays(1);
@@ -145,7 +145,7 @@ private class FjsDatesTest {
 
     private class BadReturn implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().returns(FjsKind.DATETIME_VALUE);
+            return new FjsSignature().returns(FjsType.DATETIME_VALUE);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return Date.today();

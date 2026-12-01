@@ -135,7 +135,7 @@ private class FjsRecordsTest {
 
     private class FindContacts implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('account', FjsKind.RECORD, 'Account').returns(FjsKind.RECORDS, 'Contact');
+            return new FjsSignature().param('account', FjsType.SOBJECT_VALUE, 'Account').returns(FjsType.SOBJECT_LIST, 'Contact');
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             Account a = (Account) args[0];
@@ -145,7 +145,7 @@ private class FjsRecordsTest {
 
     private class Save implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('records', FjsKind.RECORDS);
+            return new FjsSignature().param('records', FjsType.SOBJECT_LIST);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             insert (List<SObject>) args[0];
@@ -155,7 +155,7 @@ private class FjsRecordsTest {
 
     private class Validate implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('name', FjsKind.TEXT).param('limit', FjsKind.NUMERIC).optional().returns(FjsKind.TEXT);
+            return new FjsSignature().param('name', FjsType.STRING_VALUE).param('limit', FjsType.DECIMAL_VALUE).optional().returns(FjsType.STRING_VALUE);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             String name = (String) args[0];
@@ -168,7 +168,7 @@ private class FjsRecordsTest {
 
     private class Broken implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().returns(FjsKind.TEXT);
+            return new FjsSignature().returns(FjsType.STRING_VALUE);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return 123;
@@ -213,7 +213,7 @@ private class FjsRecordsTest {
 
     private class AccountIds implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('ids', FjsKind.SET_ID).param('names', FjsKind.SET_STRING).optional().returns(FjsKind.SET_ID);
+            return new FjsSignature().param('ids', FjsType.ID_SET).param('names', FjsType.STRING_SET).optional().returns(FjsType.ID_SET);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             Set<Id> ids = (Set<Id>) args[0];
@@ -256,8 +256,8 @@ private class FjsRecordsTest {
     private class QueryEach implements FjsFunction {
         public FjsSignature signature() {
             return new FjsSignature()
-                .param('names', FjsKind.LIST_STRING)
-                .returns(FjsKind.NUMERIC)
+                .param('names', FjsType.STRING_LIST)
+                .returns(FjsType.DECIMAL_VALUE)
                 .uses(new QueryEachUsage())
                 .uses(FjsLimitsQuota.QUERY_ROWS, 10);
         }
@@ -350,7 +350,7 @@ private class FjsRecordsTest {
     private class Noop implements FjsFunction {
         public FjsUsage usage;
         public FjsSignature signature() {
-            return new FjsSignature().param('records', FjsKind.RECORDS, 'Account').uses('dmlStatements', 1).uses(usage);
+            return new FjsSignature().param('records', FjsType.SOBJECT_LIST, 'Account').uses('dmlStatements', 1).uses(usage);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return null;
@@ -408,9 +408,9 @@ private class FjsRecordsTest {
         Account acc = queried();
         FjsRuntime rt = new FjsRuntime();
         FjsSignature io = new FjsSignature()
-            .param('accounts', FjsKind.RECORDS, 'Account')
-            .param('label', FjsKind.TEXT).optional().nullable()
-            .returns(FjsKind.RECORDS, 'Account');
+            .param('accounts', FjsType.SOBJECT_LIST, 'Account')
+            .param('label', FjsType.STRING_VALUE).optional().nullable()
+            .returns(FjsType.SOBJECT_LIST, 'Account');
         Object r = rt.run(
             'return accounts.filter(a => a.Name !== label)',
             new Map<String, Object>{ 'accounts' => new List<Account>{ acc }, 'label' => 'x' },
@@ -419,25 +419,25 @@ private class FjsRecordsTest {
         System.assert(r instanceof List<Account>, 'A typed list: ' + r);
         System.assertEquals(acc.Id, ((List<Account>) r)[0].Id);
         // An optional input that is not given is undefined, and null is accepted where declared
-        FjsSignature text = new FjsSignature().param('label', FjsKind.TEXT).optional().nullable().returns(FjsKind.TEXT);
+        FjsSignature text = new FjsSignature().param('label', FjsType.STRING_VALUE).optional().nullable().returns(FjsType.STRING_VALUE);
         System.assertEquals('undefined', rt.run('return typeof label', new Map<String, Object>(), text));
         System.assertEquals('object', rt.run('return typeof label', new Map<String, Object>{ 'label' => null }, text));
         System.assertEquals('ab', rt.evaluate('label + "b"', new Map<String, Object>{ 'label' => 'a' }, text));
         System.assertEquals('ab', FjsScript.compileExpression('label + "b"').run(null, new Map<String, Object>{ 'label' => 'a' }, text));
-        // The kinds that come back as Apex types
-        System.assert(rt.run('return { a: [1] }', null, new FjsSignature().returns(FjsKind.PLAIN_OBJECT)) instanceof Map<String, Object>);
-        System.assert(rt.run('return new Set([rec.Id])', new Map<String, Object>{ 'rec' => acc }, new FjsSignature().param('rec', FjsKind.RECORD).returns(FjsKind.SET_ID)) instanceof Set<Id>);
+        // The types that come back as Apex types
+        System.assert(rt.run('return { a: [1] }', null, new FjsSignature().returns(FjsType.OBJECT_MAP)) instanceof Map<String, Object>);
+        System.assert(rt.run('return new Set([rec.Id])', new Map<String, Object>{ 'rec' => acc }, new FjsSignature().param('rec', FjsType.SOBJECT_VALUE).returns(FjsType.ID_SET)) instanceof Set<Id>);
         System.assertEquals(null, rt.run('return 1', null, new FjsSignature()));
-        FjsSignature kinds = new FjsSignature()
-            .param('o', FjsKind.PLAIN_OBJECT)
-            .param('xs', FjsKind.LIST_OBJECT)
-            .param('any', FjsKind.ANY_VALUE)
-            .returns(FjsKind.TEXT).returnsNullable();
+        FjsSignature types = new FjsSignature()
+            .param('o', FjsType.OBJECT_MAP)
+            .param('xs', FjsType.OBJECT_LIST)
+            .param('any', FjsType.ANY_VALUE)
+            .returns(FjsType.STRING_VALUE).returnsNullable();
         Map<String, Object> values = new Map<String, Object>{
             'o' => new Map<String, Object>{ 'a' => 1 }, 'xs' => new List<Object>{ 2 }, 'any' => 3
         };
-        System.assertEquals('6', rt.execute(FjsScript.compile('return String(o.a + xs[0] + any)'), values, kinds));
-        System.assertEquals(null, rt.run('return null', values, kinds));
+        System.assertEquals('6', rt.execute(FjsScript.compile('return String(o.a + xs[0] + any)'), values, types));
+        System.assertEquals(null, rt.run('return null', values, types));
         System.assertEquals(7, rt.execute(FjsScript.compile('return 7'), null));
     }
 
@@ -445,12 +445,12 @@ private class FjsRecordsTest {
     static void rejectsInputsAndResultsThatDoNotMatchTheirDeclaration() {
         Account acc = queried();
         FjsRuntime rt = new FjsRuntime();
-        FjsSignature io = new FjsSignature().param('accounts', FjsKind.RECORDS, 'Account').returns(FjsKind.TEXT);
+        FjsSignature io = new FjsSignature().param('accounts', FjsType.SOBJECT_LIST, 'Account').returns(FjsType.STRING_VALUE);
         Map<String, Object> ok = new Map<String, Object>{ 'accounts' => new List<Account>{ acc } };
         System.assertEquals('HostContractViolation: The input accounts is missing (its declaration is not optional)', errorOf(rt, 'return ""', new Map<String, Object>(), io));
         System.assertEquals('HostContractViolation: The input accounts is null (its declaration does not accept null)', errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => null }, io));
         System.assertEquals('HostContractViolation: The input other is not declared', errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => new List<Account>(), 'other' => 1 }, io));
-        System.assert(errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => 'x' }, io).startsWith('HostContractViolation: The input accounts does not match its declaration (RECORDS)'));
+        System.assert(errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => 'x' }, io).startsWith('HostContractViolation: The input accounts does not match its declaration (SOBJECT_LIST)'));
         System.assertEquals(
             'HostContractViolation: The input accounts contains a Contact record (declared as Account)',
             errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => new List<Contact>{ new Contact(LastName = 'x') } }, io)
@@ -460,17 +460,17 @@ private class FjsRecordsTest {
             errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => new List<Account>{ null } }, io)
         );
         System.assertEquals(null, errorOf(rt, 'return "a"', ok, io));
-        System.assertEquals('ResultError: The result must be TEXT (got number)', errorOf(rt, 'return 1', ok, io));
+        System.assertEquals('ResultError: The result must be STRING_VALUE (got number)', errorOf(rt, 'return 1', ok, io));
         System.assertEquals(
             'ResultError: Element 1 of the result is not a record',
-            errorOf(rt, 'return [1]', null, new FjsSignature().returns(FjsKind.RECORDS))
+            errorOf(rt, 'return [1]', null, new FjsSignature().returns(FjsType.SOBJECT_LIST))
         );
         System.assertEquals('ResultError: The result is undefined (its declaration does not accept null)', errorOf(rt, 'accounts.length', ok, io));
         System.assertEquals('ResultError: The result is null (its declaration does not accept null)', errorOf(rt, 'return null', ok, io));
         rt.register('validate', new Validate());
         System.assertEquals(
             'FjsException: The input name "validate" clashes with a registered external function or a defined name',
-            'FjsException: ' + errorOf(rt, 'return ""', null, new FjsSignature().param('validate', FjsKind.TEXT)).substringAfter(': ')
+            'FjsException: ' + errorOf(rt, 'return ""', null, new FjsSignature().param('validate', FjsType.STRING_VALUE)).substringAfter(': ')
         );
     }
 }

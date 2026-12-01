@@ -96,7 +96,7 @@ public with sharing class FjsRuntime {
     /**
      * Runs with the inputs and the result declared, as the parameters and the return value of a signature
      * (FjsSignature), seen from the script: each input is checked and converted as the return value of an external
-     * function, and the result as an argument of one (so RECORDS gives a typed list such as List<Account>).
+     * function, and the result as an argument of one (so SOBJECT_LIST gives a typed list such as List<Account>).
      */
     public Object run(String source, Map<String, Object> inputs, FjsSignature io) {
         return execute(compileWithinQuota('program', source), inputs, io);

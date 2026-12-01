@@ -62,7 +62,7 @@ public with sharing class FjsSalesforce {
 
     private class IsRecordFn implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('value', FjsKind.ANY_VALUE).optional().nullable().returns(FjsKind.BOOL);
+            return new FjsSignature().param('value', FjsType.ANY_VALUE).optional().nullable().returns(FjsType.BOOLEAN_VALUE);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return FjsValues.isRecord(args[0]);
@@ -71,7 +71,7 @@ public with sharing class FjsSalesforce {
 
     private class RecordTypeFn implements FjsFunction {
         public FjsSignature signature() {
-            return new FjsSignature().param('value', FjsKind.ANY_VALUE).optional().nullable().returns(FjsKind.TEXT).returnsNullable();
+            return new FjsSignature().param('value', FjsType.ANY_VALUE).optional().nullable().returns(FjsType.STRING_VALUE).returnsNullable();
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             Object v = args[0];

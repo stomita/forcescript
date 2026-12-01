@@ -1,11 +1,11 @@
 /**
- * The signature of an external function: the kind of each parameter, whether it can be omitted, whether it accepts
- * null, the kind of the return value, and what the function uses of the limits when called.
+ * The signature of an external function: the type of each parameter, whether it can be omitted, whether it accepts
+ * null, the type of the return value, and what the function uses of the limits when called.
  *
  *   new FjsSignature()
- *       .param('ids', FjsKind.SET_ID)
- *       .param('limit', FjsKind.NUMERIC).optional()
- *       .returns(FjsKind.RECORDS, 'Account')
+ *       .param('ids', FjsType.ID_SET)
+ *       .param('limit', FjsType.DECIMAL_VALUE).optional()
+ *       .returns(FjsType.SOBJECT_LIST, 'Account')
  *       .uses(FjsLimitsQuota.QUERIES, 1);
  *
  * Before each call, the quota policy checks that what the function declares to use is left. If not, the run stops
@@ -16,7 +16,7 @@
 public with sharing class FjsSignature {
     public class Param {
         public String name;
-        public FjsKind kind;
+        public FjsType type;
         public String sobjectType;
         public Boolean optional = false;
         public Boolean nullable = false;
@@ -27,22 +27,22 @@ public with sharing class FjsSignature {
     public Map<String, Integer> fixedUses = new Map<String, Integer>();
     // Computes what one call uses from its arguments, or null
     public FjsUsage usage;
-    public FjsKind returnKind = FjsKind.NONE;
-    public String returnType;
+    public FjsType returnType = FjsType.NONE;
+    public String returnSObjectType;
     public Boolean returnNullable = false;
 
-    public FjsSignature param(String name, FjsKind kind) {
-        return param(name, kind, null);
+    public FjsSignature param(String name, FjsType type) {
+        return param(name, type, null);
     }
 
-    /** RECORD and RECORDS can carry an SObject type name. */
-    public FjsSignature param(String name, FjsKind kind, String sobjectType) {
-        if (kind == FjsKind.NONE || kind == FjsKind.LAMBDA) {
-            throw new FjsException(kind + ' cannot be used as a parameter kind');
+    /** SOBJECT_VALUE and SOBJECT_LIST can carry an SObject type name. */
+    public FjsSignature param(String name, FjsType type, String sobjectType) {
+        if (type == FjsType.NONE || type == FjsType.LAMBDA) {
+            throw new FjsException(type + ' cannot be used as a parameter type');
         }
         Param prm = new Param();
         prm.name = name;
-        prm.kind = kind;
+        prm.type = type;
         prm.sobjectType = sobjectType;
         params.add(prm);
         return this;
@@ -60,16 +60,16 @@ public with sharing class FjsSignature {
         return this;
     }
 
-    public FjsSignature returns(FjsKind kind) {
-        return returns(kind, null);
+    public FjsSignature returns(FjsType type) {
+        return returns(type, null);
     }
 
-    public FjsSignature returns(FjsKind kind, String sobjectType) {
-        if (kind == FjsKind.LAMBDA) {
-            throw new FjsException(kind + ' cannot be used as a return kind');
+    public FjsSignature returns(FjsType type, String sobjectType) {
+        if (type == FjsType.LAMBDA) {
+            throw new FjsException(type + ' cannot be used as a return type');
         }
-        returnKind = kind;
-        returnType = sobjectType;
+        returnType = type;
+        returnSObjectType = sobjectType;
         return this;
     }
 
