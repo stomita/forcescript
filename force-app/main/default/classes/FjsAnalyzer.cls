@@ -5,9 +5,16 @@
  * - Finds variables referenced from inner lambdas (captured variables). Captured variables live in environments;
  *   the others live in frame slots.
  * - Makes reassigning a const, and assigning to an undeclared name, compile errors.
+ * - Limits how deeply statements and expressions nest. The parser limits its own recursion, but builds chains such
+ *   as a + b + c, a.b.c and f()() in loops, so a deep tree can pass it. The analyzer and the compiler walk the tree
+ *   recursively, and Apex stops a transaction whose call stack grows too deep with an error nobody can catch.
  * The results are written to the syntax tree nodes as '__scope', '__binding' and '__fn'.
  */
 public with sharing class FjsAnalyzer {
+    // Keeps the recursion of the analyzer and the compiler within the Apex call stack limit (1,000 frames). The tests
+    // compile the shapes that take the most frames per level at this depth
+    public static final Integer MAX_DEPTH = 200;
+
     public class FnInfo {
         public FnInfo parent;
         public Integer slots = 0;
@@ -54,6 +61,7 @@ public with sharing class FjsAnalyzer {
     }
 
     private String source;
+    private Integer depth = 0;
     private List<Scope> allScopes = new List<Scope>();
     private Scope current;
     // The list of names supplied by the host (names that are neither builtins nor declared in the script)
@@ -230,6 +238,19 @@ public with sharing class FjsAnalyzer {
     }
 
     private void visitStatement(Map<String, Object> st) {
+        enterNode(st);
+        visitStatementNode(st);
+        depth--;
+    }
+
+    private void enterNode(Map<String, Object> nd) {
+        depth++;
+        if (depth > MAX_DEPTH) {
+            throw compileError('Nested too deeply (the limit is ' + MAX_DEPTH + ' levels, counting each operator, call and property access in a chain such as a + b + c)', nd);
+        }
+    }
+
+    private void visitStatementNode(Map<String, Object> st) {
         String t = (String) st.get('type');
         if (t.equals('ExpressionStatement')) {
             visitExpr((Map<String, Object>) st.get('expression'));
@@ -385,6 +406,12 @@ public with sharing class FjsAnalyzer {
     }
 
     private void visitExpr(Map<String, Object> e) {
+        enterNode(e);
+        visitExprNode(e);
+        depth--;
+    }
+
+    private void visitExprNode(Map<String, Object> e) {
         String t = (String) e.get('type');
         if (t.equals('Identifier')) {
             String name = (String) e.get('name');

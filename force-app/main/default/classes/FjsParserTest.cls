@@ -196,4 +196,36 @@ private class FjsParserTest {
             System.assert(e.getMessage().contains('Nested too deeply'), e.getMessage());
         }
     }
+
+    @IsTest
+    static void rejectsLongChainsBeforeTheCallStackRunsOut() {
+        // The parser builds these chains in loops, so only the depth limit of the later stages stops them
+        Map<String, String> chains = new Map<String, String>{
+            'return 1' => '+1', 'const a = {}; return a' => '.b', 'const f = () => f; return f' => '()',
+            'let x = 0; return x' => ' || x', 'const a = null; return a' => '?.b', 'const a = [1]; return a[0]' => '[0]'
+        };
+        for (String head : chains.keySet()) {
+            String link = chains.get(head);
+            FjsScript.compile(head + link.repeat(FjsAnalyzer.MAX_DEPTH - 10));
+            try {
+                FjsScript.compile(head + link.repeat(3000));
+                System.assert(false, 'Expected a syntax error for ' + link);
+            } catch (FjsException e) {
+                System.assertEquals('SyntaxError', e.errorKind, e.getMessage());
+                System.assert(e.getMessage().contains('Nested too deeply'), e.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void compilesTheDeepestNestingTheLimitsAllow() {
+        // Shapes that take the most Apex frames per level, at the depth the parser and the analyzer still accept
+        FjsRuntime rt = FjsRuntime.core();
+        System.assertEquals(2, rt.run('let a = 1; ' + 'if (a) { '.repeat(48) + 'a = 2;' + ' }'.repeat(48) + ' return a', null));
+        System.assertEquals(101, rt.run('let a = 1; ' + 'if (a) { '.repeat(48) + 'a = ' + 'a + '.repeat(100) + 'a;' + ' }'.repeat(48) + ' return a', null));
+        System.assertEquals(49, rt.run('let a = 0; ' + 'try { '.repeat(48) + 'a++;' + ' } finally { a++ }'.repeat(48) + ' return a', null));
+        System.assertEquals(1, rt.run('const f = ' + 'x => { return '.repeat(45) + 'x' + ' }'.repeat(45) + '; return 1', null));
+        System.assertEquals(131, rt.run('const f = x => x; return ' + 'f('.repeat(60) + '1' + '+1'.repeat(130) + ')'.repeat(60), null));
+        System.assertEquals(1, rt.run('let a = 1; ' + 'a = '.repeat(95) + '1; return a', null));
+    }
 }
