@@ -90,12 +90,26 @@ public with sharing class FjsRuntime {
 
     /** Compiles in program mode (using the cache) and runs. The compilation is also within this runtime's budget. */
     public Object run(String source, Map<String, Object> inputs) {
-        return execute(compileWithinBudget('program', source), inputs);
+        return run(source, inputs, null);
+    }
+
+    /**
+     * Runs with the inputs and the result declared, as the parameters and the return value of a signature
+     * (FjsSignature), seen from the script: each input is checked and converted as the return value of an external
+     * function, and the result as an argument of one (so RECORDS gives a typed list such as List<Account>).
+     */
+    public Object run(String source, Map<String, Object> inputs, FjsSignature io) {
+        return execute(compileWithinBudget('program', source), inputs, io);
     }
 
     /** Compiles in expression mode (using the cache) and evaluates. The compilation is also within this runtime's budget. */
     public Object evaluate(String expression, Map<String, Object> inputs) {
-        return execute(compileWithinBudget('expression', expression), inputs);
+        return evaluate(expression, inputs, null);
+    }
+
+    /** Evaluates with the inputs and the result declared (see run). */
+    public Object evaluate(String expression, Map<String, Object> inputs, FjsSignature io) {
+        return execute(compileWithinBudget('expression', expression), inputs, io);
     }
 
     private FjsProgram compileWithinBudget(String mode, String source) {
@@ -118,6 +132,10 @@ public with sharing class FjsRuntime {
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs) {
+        return execute(program, inputs, null);
+    }
+
+    public Object execute(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
         FjsBudget.State previousBudget = FjsBudget.begin(budgetPolicy());
         List<FjsHostAdapter> previousAdapters = FjsValues.adapters;
         FjsValues.adapters = adapters;
@@ -129,7 +147,9 @@ public with sharing class FjsRuntime {
                 }
             }
             Map<String, Object> inputNames = null;
-            if (inputs != null && !inputs.isEmpty()) {
+            if (io != null) {
+                inputNames = declaredInputs(io, inputs == null ? new Map<String, Object>() : inputs);
+            } else if (inputs != null && !inputs.isEmpty()) {
                 inputNames = new Map<String, Object>();
                 for (String name : inputs.keySet()) {
                     if (hostNames.containsKey(name)) {
@@ -153,7 +173,7 @@ public with sharing class FjsRuntime {
             machine.busy = true;
             try {
                 Object result = machine.runMain();
-                Object out = FjsValues.toHost(result);
+                Object out = io == null ? FjsValues.toHost(result) : FjsMarshal.resultToHost(io, result);
                 machine.checkBudgetNow();
                 return out;
             } finally {
@@ -165,5 +185,34 @@ public with sharing class FjsRuntime {
             FjsBudget.restore(previousBudget);
             FjsValues.adapters = previousAdapters;
         }
+    }
+
+    private Map<String, Object> declaredInputs(FjsSignature io, Map<String, Object> inputs) {
+        Map<String, Object> out = new Map<String, Object>();
+        Set<String> declared = new Set<String>();
+        for (FjsSignature.Param prm : io.params) {
+            declared.add(prm.name);
+            if (hostNames.containsKey(prm.name)) {
+                throw new FjsException('The input name "' + prm.name + '" clashes with a registered external function or a defined name');
+            }
+            if (!inputs.containsKey(prm.name)) {
+                if (!prm.optional) {
+                    FjsException e = new FjsException('The input ' + prm.name + ' is missing (its declaration is not optional)');
+                    e.errorKind = 'HostContractViolation';
+                    throw e;
+                }
+                out.put(prm.name, FjsValues.UNDEFINED);
+                continue;
+            }
+            out.put(prm.name, FjsMarshal.inputToScript(prm, inputs.get(prm.name)));
+        }
+        for (String name : inputs.keySet()) {
+            if (!declared.contains(name)) {
+                FjsException e = new FjsException('The input ' + name + ' is not declared');
+                e.errorKind = 'HostContractViolation';
+                throw e;
+            }
+        }
+        return out;
     }
 }

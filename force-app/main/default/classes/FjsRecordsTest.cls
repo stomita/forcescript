@@ -391,4 +391,86 @@ private class FjsRecordsTest {
             System.assert(e.getMessage().contains('gives -1 for dmlRows'), e.getMessage());
         }
     }
+
+    // ---- Declared inputs and result ----
+
+    private static String errorOf(FjsRuntime rt, String src, Map<String, Object> inputs, FjsSignature io) {
+        try {
+            rt.run(src, inputs, io);
+            return null;
+        } catch (FjsException e) {
+            return e.errorKind + ': ' + e.getMessage();
+        }
+    }
+
+    @IsTest
+    static void checksDeclaredInputsAndResult() {
+        Account acc = queried();
+        FjsRuntime rt = new FjsRuntime();
+        FjsSignature io = new FjsSignature()
+            .param('accounts', FjsKind.RECORDS, 'Account')
+            .param('label', FjsKind.TEXT).optional().nullable()
+            .returns(FjsKind.RECORDS, 'Account');
+        Object r = rt.run(
+            'return accounts.filter(a => a.Name !== label)',
+            new Map<String, Object>{ 'accounts' => new List<Account>{ acc }, 'label' => 'x' },
+            io
+        );
+        System.assert(r instanceof List<Account>, 'A typed list: ' + r);
+        System.assertEquals(acc.Id, ((List<Account>) r)[0].Id);
+        // An optional input that is not given is undefined, and null is accepted where declared
+        FjsSignature text = new FjsSignature().param('label', FjsKind.TEXT).optional().nullable().returns(FjsKind.TEXT);
+        System.assertEquals('undefined', rt.run('return typeof label', new Map<String, Object>(), text));
+        System.assertEquals('object', rt.run('return typeof label', new Map<String, Object>{ 'label' => null }, text));
+        System.assertEquals('ab', rt.evaluate('label + "b"', new Map<String, Object>{ 'label' => 'a' }, text));
+        System.assertEquals('ab', FjsScript.compileExpression('label + "b"').run(null, new Map<String, Object>{ 'label' => 'a' }, text));
+        // The kinds that come back as Apex types
+        System.assert(rt.run('return { a: [1] }', null, new FjsSignature().returns(FjsKind.PLAIN_OBJECT)) instanceof Map<String, Object>);
+        System.assert(rt.run('return new Set([rec.Id])', new Map<String, Object>{ 'rec' => acc }, new FjsSignature().param('rec', FjsKind.RECORD).returns(FjsKind.SET_ID)) instanceof Set<Id>);
+        System.assertEquals(null, rt.run('return 1', null, new FjsSignature()));
+        FjsSignature kinds = new FjsSignature()
+            .param('o', FjsKind.PLAIN_OBJECT)
+            .param('xs', FjsKind.LIST_OBJECT)
+            .param('any', FjsKind.ANY_VALUE)
+            .returns(FjsKind.TEXT).returnsNullable();
+        Map<String, Object> values = new Map<String, Object>{
+            'o' => new Map<String, Object>{ 'a' => 1 }, 'xs' => new List<Object>{ 2 }, 'any' => 3
+        };
+        System.assertEquals('6', rt.execute(FjsScript.compile('return String(o.a + xs[0] + any)'), values, kinds));
+        System.assertEquals(null, rt.run('return null', values, kinds));
+        System.assertEquals(7, rt.execute(FjsScript.compile('return 7'), null));
+    }
+
+    @IsTest
+    static void rejectsInputsAndResultsThatDoNotMatchTheirDeclaration() {
+        Account acc = queried();
+        FjsRuntime rt = new FjsRuntime();
+        FjsSignature io = new FjsSignature().param('accounts', FjsKind.RECORDS, 'Account').returns(FjsKind.TEXT);
+        Map<String, Object> ok = new Map<String, Object>{ 'accounts' => new List<Account>{ acc } };
+        System.assertEquals('HostContractViolation: The input accounts is missing (its declaration is not optional)', errorOf(rt, 'return ""', new Map<String, Object>(), io));
+        System.assertEquals('HostContractViolation: The input accounts is null (its declaration does not accept null)', errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => null }, io));
+        System.assertEquals('HostContractViolation: The input other is not declared', errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => new List<Account>(), 'other' => 1 }, io));
+        System.assert(errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => 'x' }, io).startsWith('HostContractViolation: The input accounts does not match its declaration (RECORDS)'));
+        System.assertEquals(
+            'HostContractViolation: The input accounts contains a Contact record (declared as Account)',
+            errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => new List<Contact>{ new Contact(LastName = 'x') } }, io)
+        );
+        System.assertEquals(
+            'HostContractViolation: The input accounts contains a null element',
+            errorOf(rt, 'return ""', new Map<String, Object>{ 'accounts' => new List<Account>{ null } }, io)
+        );
+        System.assertEquals(null, errorOf(rt, 'return "a"', ok, io));
+        System.assertEquals('ResultError: The result must be TEXT (got number)', errorOf(rt, 'return 1', ok, io));
+        System.assertEquals(
+            'ResultError: Element 1 of the result is not a record',
+            errorOf(rt, 'return [1]', null, new FjsSignature().returns(FjsKind.RECORDS))
+        );
+        System.assertEquals('ResultError: The result is undefined (its declaration does not accept null)', errorOf(rt, 'accounts.length', ok, io));
+        System.assertEquals('ResultError: The result is null (its declaration does not accept null)', errorOf(rt, 'return null', ok, io));
+        rt.register('validate', new Validate());
+        System.assertEquals(
+            'FjsException: The input name "validate" clashes with a registered external function or a defined name',
+            'FjsException: ' + errorOf(rt, 'return ""', null, new FjsSignature().param('validate', FjsKind.TEXT)).substringAfter(': ')
+        );
+    }
 }

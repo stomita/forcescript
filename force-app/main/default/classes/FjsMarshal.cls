@@ -379,8 +379,62 @@ public with sharing class FjsMarshal {
             }
             return null;
         }
-        String where0 = 'the return value of ' + fn.name;
-        switch on sig.returnKind {
+        return fromHost(sig.returnKind, sig.returnType, ret, 'the return value of ' + fn.name, true);
+    }
+
+    /**
+     * An input of a script whose inputs the host declares: checked and converted as the return value of an external
+     * function is. A value that does not match is the host's error.
+     */
+    public static Object inputToScript(FjsSignature.Param prm, Object v) {
+        if (v == null) {
+            if (!prm.nullable) {
+                throw hostError('The input ' + prm.name + ' is null (its declaration does not accept null)', false);
+            }
+            return null;
+        }
+        return fromHost(prm.kind, prm.sobjectType, v, 'the input ' + prm.name, false);
+    }
+
+    /**
+     * The result of a script whose result the host declares: checked and converted as an argument of an external
+     * function is. A value that does not match is an error of the script that nobody can catch (the script has ended).
+     */
+    public static Object resultToHost(FjsSignature sig, Object v) {
+        if (sig.returnKind == FjsKind.NONE) {
+            return null;
+        }
+        if (v == null || FjsValues.isUndefined(v)) {
+            if (!sig.returnNullable) {
+                throw resultError('The result is ' + (v == null ? 'null' : 'undefined') + ' (its declaration does not accept null)');
+            }
+            return null;
+        }
+        try {
+            return toHostArg(sig.returnKind, sig.returnType, v, 'the result');
+        } catch (FjsError.ThrowException e) {
+            throw resultError(FjsValues.toStr(((FjsError) e.value).message).capitalize());
+        }
+    }
+
+    private static FjsException resultError(String message) {
+        FjsException e = new FjsException(message);
+        e.errorKind = 'ResultError';
+        e.externalCalled = FjsBudget.externalCalled;
+        return e;
+    }
+
+    private static FjsException hostError(String message, Boolean external) {
+        if (external) {
+            return contractViolation(message.capitalize());
+        }
+        FjsException e = new FjsException(message.capitalize());
+        e.errorKind = 'HostContractViolation';
+        return e;
+    }
+
+    private static Object fromHost(FjsKind kind, String sobjectType, Object ret, String where0, Boolean external) {
+        switch on kind {
             when TEXT {
                 if (ret instanceof String) {
                     return ret;
@@ -397,13 +451,13 @@ public with sharing class FjsMarshal {
                 }
             }
             when DATE_VALUE, DATETIME_VALUE, TIME_VALUE {
-                if (FjsDates.kind(ret) == dateKind(sig.returnKind)) {
+                if (FjsDates.kind(ret) == dateKind(kind)) {
                     return ret;
                 }
             }
             when RECORD {
                 if (FjsValues.isRecord(ret)) {
-                    checkReturnType((SObject) ret, sig.returnType, fn);
+                    checkHostRecordType((SObject) ret, sobjectType, where0, external);
                     return ret;
                 }
             }
@@ -412,9 +466,9 @@ public with sharing class FjsMarshal {
                     List<Object> out = new List<Object>();
                     for (SObject rec : (List<SObject>) ret) {
                         if (rec == null) {
-                            throw contractViolation(where0 + ' contains a null element');
+                            throw hostError(where0 + ' contains a null element', external);
                         }
-                        checkReturnType(rec, sig.returnType, fn);
+                        checkHostRecordType(rec, sobjectType, where0, external);
                         out.add(rec);
                     }
                     return out;
@@ -439,12 +493,13 @@ public with sharing class FjsMarshal {
                 return toScript(ret, 0);
             }
         }
-        throw contractViolation(where0 + ' does not match the signature (' + sig.returnKind + '): ' + describe(ret));
+        throw hostError(where0 + ' does not match ' + (external ? 'the signature' : 'its declaration') + ' (' + kind + '): ' + describe(ret), external);
     }
 
-    private static void checkReturnType(SObject rec, String sobjectType, HostFn fn) {
-        if (sobjectType != null && !FjsRecords.info(rec.getSObjectType()).name.equals(sobjectType)) {
-            throw contractViolation('The return value of ' + fn.name + ' contains a ' + FjsRecords.info(rec.getSObjectType()).name + ' record (the signature says ' + sobjectType + ')');
+    private static void checkHostRecordType(SObject rec, String sobjectType, String where0, Boolean external) {
+        String actual = FjsRecords.info(rec.getSObjectType()).name;
+        if (sobjectType != null && !actual.equals(sobjectType)) {
+            throw hostError(where0 + ' contains a ' + actual + ' record (' + (external ? 'the signature says ' : 'declared as ') + sobjectType + ')', external);
         }
     }
 }

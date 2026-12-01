@@ -125,6 +125,14 @@ public with sharing class FjsProgram {
         return rt.execute(this, inputs);
     }
 
+    /** Runs with the inputs and the result declared (see FjsRuntime.run). */
+    public Object run(FjsRuntime rt, Map<String, Object> inputs, FjsSignature io) {
+        if (rt == null) {
+            rt = new FjsRuntime();
+        }
+        return rt.execute(this, inputs, io);
+    }
+
     public List<Integer> lineCol(Integer offset) {
         Integer line = 1;
         Integer col = 1;
