@@ -200,6 +200,13 @@ export const evalCases = [
   p('return JSON.stringify([undefined, 1])'),
   p('return JSON.parse(\'{"a":[1,2.5,"x"]}\')'),
   p('return JSON.parse("{")'),
+  p('return [JSON.parse("1"), JSON.parse(" \\"x\\" "), JSON.parse("true"), JSON.parse("null"), JSON.parse("-0.5e2"), JSON.parse("1.50")]'),
+  p('return JSON.parse(\'{"a":{"b":[[],{}]},"a2":[{"c":null}],"d":"\\\\u3042\\\\n","e":2,"e":3}\')'),
+  p('return JSON.parse("[2147483647, 2147483648, -2147483649, 123456789012, -123456789, 0.1, 1.0, -0]")'),
+  p('return JSON.parse("[1] x")'),
+  p('return JSON.parse("[1, 2")'),
+  p('return JSON.parse("")'),
+  p('return JSON.parse("{\\"a\\":1,}")'),
   p('return JSON.stringify({ a: 1, b: [1] }, null, 2)'),
 
   // Exceptions

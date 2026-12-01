@@ -286,6 +286,38 @@ private class FjsVmTest {
     }
 
     @IsTest
+    static void limitsTheDepthOfJsonParse() {
+        FjsRuntime rt = FjsRuntime.core();
+        String src = 'try { return JSON.parse(s).length } catch (e) { return e.name + ": " + e.message }';
+        Integer ok = FjsJson.MAX_PARSE_DEPTH;
+        System.assertEquals(1, rt.run(src, new Map<String, Object>{ 's' => '['.repeat(ok) + '1' + ']'.repeat(ok) }));
+        // Apex parses this depth, but converting it recursively ran out of the call stack, which nobody can catch
+        Object r = rt.run(src, new Map<String, Object>{ 's' => '['.repeat(2000) + ']'.repeat(2000) });
+        System.assertEquals('RangeError: The JSON is nested too deeply (the limit is ' + ok + ' levels)', r);
+        // What stringify accepts, parse accepts
+        System.assertEquals(true, rt.run('let v = 1; for (let i = 0; i < ' + ok + '; i++) { v = [v] } return JSON.stringify(JSON.parse(JSON.stringify(v))) === JSON.stringify(v)', null));
+    }
+
+    @IsTest
+    static void countsJsonWorkInTheBudget() {
+        // The script runs only a few instructions; the checks come from converting the values
+        StepOnlyBudget policy = new StepOnlyBudget(3);
+        FjsRuntime rt = FjsRuntime.core().budget(policy);
+        String small = '[' + '1,'.repeat(499) + '1]';
+        String large = '[' + '1,'.repeat(19999) + '1]';
+        System.assertEquals(500, rt.run('return JSON.parse(s).length', new Map<String, Object>{ 's' => small }));
+        System.assertEquals(1001, rt.run('return JSON.stringify(JSON.parse(s)).length', new Map<String, Object>{ 's' => small }));
+        for (String src : new List<String>{ 'return JSON.parse(s).length', 'return JSON.stringify(a).length' }) {
+            try {
+                rt.run(src, new Map<String, Object>{ 's' => large, 'a' => JSON.deserializeUntyped(large) });
+                System.assert(false, 'Expected the budget to run out: ' + src);
+            } catch (FjsException e) {
+                System.assertEquals('BudgetExceeded', e.errorKind);
+            }
+        }
+    }
+
+    @IsTest
     static void usesCustomHostAdapter() {
         FjsRuntime rt = FjsRuntime.core().hostAdapter(new PointAdapter());
         Map<String, Object> inputs = new Map<String, Object>{ 'p' => new Point(3, 4) };
