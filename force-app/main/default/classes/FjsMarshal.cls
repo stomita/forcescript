@@ -23,12 +23,24 @@ public with sharing class FjsMarshal {
 
     // ---- Values coming from the host ----
 
+    /**
+     * Whether a host value is a single record. A list of records such as List<Contact> is also instanceof SObject in
+     * Apex, so lists are excluded (script values never hold a bare list, but host values can).
+     */
+    private static Boolean isHostRecord(Object v) {
+        return v instanceof SObject && !(v instanceof List<Object>);
+    }
+
+    /**
+     * Converts a host value into a script value: List<Object> becomes an array and Map<String, Object> a plain object
+     * (new containers), Apex sets become Sets, and records and primitives are kept as they are.
+     */
     public static Object toScript(Object v, Integer level) {
         if (level > MAX_DEPTH) {
             throw new FjsException('The input is nested too deeply (possibly a circular reference)');
         }
         FjsQuota.step(1);
-        if (v == null || v instanceof String || v instanceof Boolean || FjsValues.isRecord(v) || v instanceof Integer) {
+        if (v == null || v instanceof String || v instanceof Boolean || isHostRecord(v) || v instanceof Integer) {
             return v;
         }
         if (v instanceof Decimal) {
@@ -49,7 +61,7 @@ public with sharing class FjsMarshal {
             for (Object item : (List<Object>) v) {
                 out.add(toScript(item, level + 1));
             }
-            return out;
+            return new FjsArray(out);
         }
         if (v instanceof Map<String, Object>) {
             Map<String, Object> m = (Map<String, Object>) v;
@@ -57,7 +69,7 @@ public with sharing class FjsMarshal {
             for (String k : m.keySet()) {
                 out.put(k, toScript(m.get(k), level + 1));
             }
-            return out;
+            return new FjsObject(out);
         }
         if (v instanceof Set<Id>) {
             List<Object> items = new List<Object>();
@@ -216,9 +228,9 @@ public with sharing class FjsMarshal {
                 }
             }
             when SOBJECT_LIST {
-                if (v instanceof List<Object>) {
+                if (v instanceof FjsArray) {
                     List<SObject> out = newRecordList(sobjectType);
-                    List<Object> items = (List<Object>) v;
+                    List<Object> items = ((FjsArray) v).items;
                     for (Integer i = 0; i < items.size(); i++) {
                         Object item = items[i];
                         String at = 'element ' + (i + 1) + ' of ' + where0;
@@ -232,22 +244,20 @@ public with sharing class FjsMarshal {
                 }
             }
             when OBJECT_MAP {
-                if (v instanceof Map<String, Object> || v instanceof FjsCollections.ScriptMap) {
+                if (v instanceof FjsObject || v instanceof FjsCollections.ScriptMap) {
                     return toHostDeep(v, where0, 0);
                 }
             }
             when OBJECT_LIST {
-                if (v instanceof List<Object> || v instanceof FjsCollections.ScriptSet) {
+                if (v instanceof FjsArray || v instanceof FjsCollections.ScriptSet) {
                     return toHostDeep(v, where0, 0);
                 }
             }
             when STRING_LIST, STRING_SET {
-                if (v instanceof FjsCollections.ScriptSet) {
-                    v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
-                }
-                if (v instanceof List<Object>) {
+                List<Object> items = elementsOf(v);
+                if (items != null) {
                     List<String> out = new List<String>();
-                    for (Object item : (List<Object>) v) {
+                    for (Object item : items) {
                         if (!(item == null || item instanceof String || FjsValues.isUndefined(item))) {
                             throw FjsError.typeError('The elements of ' + where0 + ' must be strings');
                         }
@@ -257,12 +267,10 @@ public with sharing class FjsMarshal {
                 }
             }
             when ID_SET {
-                if (v instanceof FjsCollections.ScriptSet) {
-                    v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
-                }
-                if (v instanceof List<Object>) {
+                List<Object> items = elementsOf(v);
+                if (items != null) {
                     Set<Id> out = new Set<Id>();
-                    for (Object item : (List<Object>) v) {
+                    for (Object item : items) {
                         if (FjsValues.isNullish(item)) {
                             out.add(null);
                             continue;
@@ -277,12 +285,10 @@ public with sharing class FjsMarshal {
                 }
             }
             when DECIMAL_LIST, DECIMAL_SET {
-                if (v instanceof FjsCollections.ScriptSet) {
-                    v = FjsCollections.setValues((FjsCollections.ScriptSet) v);
-                }
-                if (v instanceof List<Object>) {
+                List<Object> items = elementsOf(v);
+                if (items != null) {
                     List<Decimal> out = new List<Decimal>();
-                    for (Object item : (List<Object>) v) {
+                    for (Object item : items) {
                         if (FjsValues.isNullish(item)) {
                             out.add(null);
                             continue;
@@ -308,6 +314,17 @@ public with sharing class FjsMarshal {
             }
         }
         throw FjsError.typeError(where0 + ' must be ' + type + ' (got ' + FjsValues.typeOf(v) + ')');
+    }
+
+    /** The elements of an array or a Set, or null for other values. */
+    private static List<Object> elementsOf(Object v) {
+        if (v instanceof FjsArray) {
+            return ((FjsArray) v).items;
+        }
+        if (v instanceof FjsCollections.ScriptSet) {
+            return FjsCollections.setValues((FjsCollections.ScriptSet) v);
+        }
+        return null;
     }
 
     private static void checkRecordType(SObject rec, String sobjectType, String where0) {
@@ -339,26 +356,22 @@ public with sharing class FjsMarshal {
         if (v instanceof FjsValues.NonFinite) {
             throw FjsError.typeError('Cannot pass Infinity or NaN to ' + where0);
         }
-        if (v instanceof List<Object>) {
+        List<Object> items = elementsOf(v);
+        if (items != null) {
             List<Object> out = new List<Object>();
-            for (Object item : (List<Object>) v) {
+            for (Object item : items) {
                 out.add(toHostDeep(item, where0, level + 1));
             }
             return out;
         }
-        if (v instanceof Map<String, Object>) {
-            Map<String, Object> m = (Map<String, Object>) v;
+        Map<String, Object> m = v instanceof FjsObject ? ((FjsObject) v).props
+            : (v instanceof FjsCollections.ScriptMap ? FjsCollections.toStringKeyedMap((FjsCollections.ScriptMap) v, where0) : null);
+        if (m != null) {
             Map<String, Object> out = new Map<String, Object>();
             for (String k : m.keySet()) {
                 out.put(k, toHostDeep(m.get(k), where0, level + 1));
             }
             return out;
-        }
-        if (v instanceof FjsCollections.ScriptMap) {
-            return toHostDeep(FjsCollections.toStringKeyedMap((FjsCollections.ScriptMap) v, where0), where0, level + 1);
-        }
-        if (v instanceof FjsCollections.ScriptSet) {
-            return toHostDeep(FjsCollections.setValues((FjsCollections.ScriptSet) v), where0, level + 1);
         }
         if (FjsValues.adapterFor(v) != null) {
             return v;
@@ -456,7 +469,7 @@ public with sharing class FjsMarshal {
                 }
             }
             when SOBJECT_VALUE {
-                if (FjsValues.isRecord(ret)) {
+                if (isHostRecord(ret)) {
                     checkHostRecordType((SObject) ret, sobjectType, where0, external);
                     return ret;
                 }
@@ -471,7 +484,7 @@ public with sharing class FjsMarshal {
                         checkHostRecordType(rec, sobjectType, where0, external);
                         out.add(rec);
                     }
-                    return out;
+                    return new FjsArray(out);
                 }
             }
             when OBJECT_MAP {

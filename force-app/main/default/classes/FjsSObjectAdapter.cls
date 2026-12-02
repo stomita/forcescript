@@ -14,10 +14,7 @@ public with sharing class FjsSObjectAdapter implements FjsHostAdapter {
     }
 
     public Boolean handles(Object value) {
-        if (value instanceof SObject) {
-            return !(value instanceof List<Object>);
-        }
-        return value instanceof FjsSalesforce.SObjectNamespace;
+        return value instanceof SObject || value instanceof FjsSalesforce.SObjectNamespace;
     }
 
     public Object get(Object value, String name) {

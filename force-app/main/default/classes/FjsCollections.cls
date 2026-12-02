@@ -140,10 +140,10 @@ public with sharing class FjsCollections {
         }
         for (Object item : FjsBuiltins.iterate(source, isMap ? 'new Map' : 'new Set')) {
             if (isMap) {
-                if (!(item instanceof List<Object>)) {
+                if (!(item instanceof FjsArray)) {
                     throw FjsError.typeError('Elements of new Map must be [key, value] arrays');
                 }
-                List<Object> pair = (List<Object>) item;
+                List<Object> pair = ((FjsArray) item).items;
                 c.put(pair.size() > 0 ? pair[0] : FjsValues.UNDEFINED, pair.size() > 1 ? pair[1] : FjsValues.UNDEFINED);
             } else {
                 c.put(item, item);
@@ -164,7 +164,7 @@ public with sharing class FjsCollections {
             } else if (what == 'values') {
                 out.add(c.vals[i]);
             } else {
-                out.add(c.isMap ? (Object) new List<Object>{ c.keys[i], c.vals[i] } : (Object) new List<Object>{ c.keys[i], c.keys[i] });
+                out.add(new FjsArray(new List<Object>{ c.keys[i], c.isMap ? c.vals[i] : c.keys[i] }));
             }
         }
         return out;
@@ -238,13 +238,13 @@ public with sharing class FjsCollections {
             return FjsValues.UNDEFINED;
         }
         if (id == C_KEYS) {
-            return snapshot(c, 'keys');
+            return new FjsArray(snapshot(c, 'keys'));
         }
         if (id == C_VALUES) {
-            return snapshot(c, c.isMap ? 'values' : 'keys');
+            return new FjsArray(snapshot(c, c.isMap ? 'values' : 'keys'));
         }
         if (id == C_ENTRIES) {
-            return snapshot(c, 'entries');
+            return new FjsArray(snapshot(c, 'entries'));
         }
         if (id == C_FOREACH) {
             if (!FjsValues.isCallable(a0)) {

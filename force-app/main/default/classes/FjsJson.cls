@@ -36,8 +36,8 @@ public with sharing class FjsJson {
             out.add('null');
         } else if (FjsValues.isNumber(v)) {
             out.add(FjsValues.toStr(v));
-        } else if (v instanceof List<Object>) {
-            List<Object> items = (List<Object>) v;
+        } else if (v instanceof FjsArray) {
+            List<Object> items = ((FjsArray) v).items;
             if (items.isEmpty()) {
                 out.add('[]');
                 return true;
@@ -60,8 +60,8 @@ public with sharing class FjsJson {
                 out.add('\n' + current);
             }
             out.add(']');
-        } else if (v instanceof Map<String, Object>) {
-            writeObject((Map<String, Object>) v, out, indent, current, level);
+        } else if (v instanceof FjsObject) {
+            writeObject(((FjsObject) v).props, out, indent, current, level);
         } else if (FjsDates.isDateValue(v)) {
             out.add(JSON.serialize(FjsDates.toStr(v)));
         } else if (v instanceof FjsError) {
@@ -103,9 +103,7 @@ public with sharing class FjsJson {
         out.add('}');
     }
 
-    // The same limit as stringify. Apex's instanceof inspects the elements of a collection recursively, so a value
-    // nested a few thousand levels deep stops the transaction with an error nobody can catch. The value is therefore
-    // built from the tokens here, and the nesting is limited while building, instead of with JSON.deserializeUntyped
+    // The same limit as stringify, so that what parse returns can be converted back
     public static final Integer MAX_PARSE_DEPTH = 100;
 
     public static Object parse(String text) {
@@ -116,9 +114,10 @@ public with sharing class FjsJson {
         }
     }
 
+    /** Builds the value from the tokens, without recursion, in the script's own arrays and objects. */
     private static Object build(JSONParser p) {
-        // The open arrays and objects, outermost first, with the property name each was put under. The innermost
-        // one is also held in topList or topMap, so that values are added without reading the lists
+        // The open arrays and objects, outermost first, with the property name each was put under. The elements or
+        // properties of the innermost one are also held in topList or topMap, so that values are added directly
         List<Object> open = new List<Object>();
         List<String> openNames = new List<String>();
         List<Object> topList;
@@ -158,7 +157,7 @@ public with sharing class FjsJson {
                 }
                 List<Object> newList = tok == JSONToken.START_ARRAY ? new List<Object>() : null;
                 Map<String, Object> newMap = newList == null ? new Map<String, Object>() : null;
-                Object c = newList != null ? (Object) newList : (Object) newMap;
+                Object c = newList != null ? (Object) new FjsArray(newList) : (Object) new FjsObject(newMap);
                 if (topList != null) {
                     topList.add(c);
                 } else if (topMap != null) {
@@ -172,7 +171,7 @@ public with sharing class FjsJson {
                 topMap = newMap;
                 continue;
             } else {
-                // END_ARRAY or END_OBJECT. The parent is at most MAX_PARSE_DEPTH levels deep, so instanceof is safe
+                // END_ARRAY or END_OBJECT
                 Integer last = open.size() - 1;
                 open.remove(last);
                 name = openNames.remove(last);
@@ -180,10 +179,10 @@ public with sharing class FjsJson {
                 topMap = null;
                 if (last == 0) {
                     done = true;
-                } else if (open[last - 1] instanceof List<Object>) {
-                    topList = (List<Object>) open[last - 1];
+                } else if (open[last - 1] instanceof FjsArray) {
+                    topList = ((FjsArray) open[last - 1]).items;
                 } else {
-                    topMap = (Map<String, Object>) open[last - 1];
+                    topMap = ((FjsObject) open[last - 1]).props;
                 }
                 continue;
             }

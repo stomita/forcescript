@@ -293,11 +293,37 @@ private class FjsVmTest {
         String src = 'try { return JSON.parse(s).length } catch (e) { return e.name + ": " + e.message }';
         Integer ok = FjsJson.MAX_PARSE_DEPTH;
         System.assertEquals(1, rt.run(src, new Map<String, Object>{ 's' => '['.repeat(ok) + '1' + ']'.repeat(ok) }));
-        // Apex parses this depth, but converting it recursively ran out of the call stack, which nobody can catch
+        // Apex can parse this depth; the limit is the same as stringify's
         Object r = rt.run(src, new Map<String, Object>{ 's' => '['.repeat(2000) + ']'.repeat(2000) });
         System.assertEquals('RangeError: The JSON is nested too deeply (the limit is ' + ok + ' levels)', r);
         // What stringify accepts, parse accepts
         System.assertEquals(true, rt.run('let v = 1; for (let i = 0; i < ' + ok + '; i++) { v = [v] } return JSON.stringify(JSON.parse(JSON.stringify(v))) === JSON.stringify(v)', null));
+    }
+
+    @IsTest
+    static void handlesValuesNestedThousandsOfLevelsDeep() {
+        // Apex's instanceof on a bare List or Map can walk its contents, and on a value this deep that stops the
+        // transaction with an error nobody can catch. Arrays and objects are FjsArray and FjsObject, so it never does
+        FjsRuntime rt = FjsRuntime.core();
+        String build = 'let o = {}\nfor (let i = 0; i < 3000; i++) o = { next: o }\nlet a = []\nfor (let i = 0; i < 3000; i++) a = [a]\n';
+        System.assertEquals(
+            new List<Object>{ 3000, 3000, true, 1, 1, 2, true },
+            rt.run(
+                build +
+                'let n = 0, x = o\nwhile (x.next) { x = x.next; n++ }\n' +
+                'let m = 0, y = a\nwhile (y.length) { y = y[0]; m++ }\n' +
+                'return [n, m, [o, a].includes(a), Object.keys({ ...o }).length, [...a].length, new Set([o, a, o]).size, Array.isArray(a)]',
+                null
+            )
+        );
+        System.assertEquals('RangeError', rt.run(build + 'try { return String(a) } catch (e) { return e.name }', null));
+        System.assertEquals('TypeError', rt.run(build + 'try { return JSON.stringify(o) } catch (e) { return e.name }', null));
+        try {
+            rt.run(build + 'return o', null);
+            System.assert(false, 'Expected an error');
+        } catch (FjsException e) {
+            System.assertEquals('ResultError', e.errorKind);
+        }
     }
 
     @IsTest

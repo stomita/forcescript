@@ -203,7 +203,7 @@ public with sharing class FjsBuiltins {
         return String.join(parts, '');
     }
 
-    /** The groups of a match as a script array (an unmatched group is undefined). */
+    /** The groups of a match (an unmatched group is undefined). */
     private static List<Object> matchArray(FjsRegex.Match m) {
         List<Object> out = new List<Object>();
         for (String g : m.groups) {
@@ -222,7 +222,7 @@ public with sharing class FjsBuiltins {
             }
             if (id == S_MATCH && !re.isGlobal) {
                 FjsRegex.Match m = re.exec(s, 0);
-                return m == null ? null : matchArray(m);
+                return m == null ? null : new FjsArray(matchArray(m));
             }
             if (id == S_MATCH || id == S_MATCHALL) {
                 if (id == S_MATCHALL && !re.isGlobal) {
@@ -230,9 +230,9 @@ public with sharing class FjsBuiltins {
                 }
                 List<Object> out = new List<Object>();
                 for (FjsRegex.Match m : re.matchAll(s)) {
-                    out.add(id == S_MATCH ? (Object) m.groups[0] : (Object) matchArray(m));
+                    out.add(id == S_MATCH ? (Object) m.groups[0] : (Object) new FjsArray(matchArray(m)));
                 }
-                return id == S_MATCH && out.isEmpty() ? null : out;
+                return id == S_MATCH && out.isEmpty() ? null : new FjsArray(out);
             }
             if (id == S_REPLACE || id == S_REPLACEALL) {
                 if (id == S_REPLACEALL && !re.isGlobal) {
@@ -260,7 +260,7 @@ public with sharing class FjsBuiltins {
             for (String part : re.split(s, lim)) {
                 out.add(part == null ? (Object) FjsValues.UNDEFINED : part);
             }
-            return out;
+            return new FjsArray(out);
         } catch (FjsRegex.RegexException e) {
             throw regexError(e);
         }
@@ -369,7 +369,7 @@ public with sharing class FjsBuiltins {
             return true;
         }
         if (n.equals('Array')) {
-            return v instanceof List<Object>;
+            return v instanceof FjsArray;
         }
         if (ctor.id == F_MAP) {
             return v instanceof FjsCollections.ScriptMap;
@@ -428,11 +428,11 @@ public with sharing class FjsBuiltins {
         return i < args.size() ? args[i] : FjsValues.UNDEFINED;
     }
 
-    private static List<Object> requireArray(Object receiver, String method) {
-        if (!(receiver instanceof List<Object>)) {
+    private static FjsArray requireArray(Object receiver, String method) {
+        if (!(receiver instanceof FjsArray)) {
             throw FjsError.typeError('The array method "' + method + '" can only be used on arrays');
         }
-        return (List<Object>) receiver;
+        return (FjsArray) receiver;
     }
 
     private static String requireString(Object receiver, String method) {
@@ -741,7 +741,7 @@ public with sharing class FjsBuiltins {
             when 80 {
                 Object v = arg(args, 0);
                 if (FjsValues.isNullish(v)) {
-                    return new Map<String, Object>();
+                    return new FjsObject();
                 }
                 if (v instanceof String || v instanceof Boolean || FjsValues.isNumber(v)) {
                     throw FjsError.typeError('Wrapping a primitive with Object is not supported');
@@ -751,15 +751,15 @@ public with sharing class FjsBuiltins {
             when 81, 82, 83 {
                 Object v = arg(args, 0);
                 List<Object> out = new List<Object>();
-                if (v instanceof Map<String, Object>) {
-                    Map<String, Object> m = (Map<String, Object>) v;
+                if (v instanceof FjsObject) {
+                    Map<String, Object> m = ((FjsObject) v).props;
                     for (String k : m.keySet()) {
-                        out.add(id == 81 ? (Object) k : (id == 82 ? m.get(k) : (Object) new List<Object>{ k, m.get(k) }));
+                        out.add(id == 81 ? (Object) k : (id == 82 ? m.get(k) : (Object) pair(k, m.get(k))));
                     }
-                } else if (v instanceof List<Object>) {
-                    List<Object> l = (List<Object>) v;
+                } else if (v instanceof FjsArray) {
+                    List<Object> l = ((FjsArray) v).items;
                     for (Integer i = 0; i < l.size(); i++) {
-                        out.add(id == 81 ? (Object) String.valueOf(i) : (id == 82 ? l[i] : (Object) new List<Object>{ String.valueOf(i), l[i] }));
+                        out.add(id == 81 ? (Object) String.valueOf(i) : (id == 82 ? l[i] : (Object) pair(String.valueOf(i), l[i])));
                     }
                 } else if (FjsValues.isNullish(v)) {
                     throw FjsError.typeError('Cannot convert null or undefined to an object');
@@ -768,30 +768,33 @@ public with sharing class FjsBuiltins {
                     if (ad != null) {
                         for (String k : ad.keys(v)) {
                             Object fv = ad.get(v, k);
-                            out.add(id == 81 ? (Object) k : (id == 82 ? fv : (Object) new List<Object>{ k, fv }));
+                            out.add(id == 81 ? (Object) k : (id == 82 ? fv : (Object) pair(k, fv)));
                         }
                     }
                 }
-                return out;
+                return new FjsArray(out);
             }
             when 84 {
                 Object v = arg(args, 0);
-                if (v instanceof List<SObject> || FjsValues.adapterFor(v) != null) {
+                if (v instanceof FjsArray) {
+                    return ((FjsArray) v).readOnly;
+                }
+                if (FjsValues.adapterFor(v) != null) {
                     return true;
                 }
-                return !(v instanceof Map<String, Object> || v instanceof List<Object> || v instanceof FjsError);
+                return !(v instanceof FjsObject || v instanceof FjsError);
             }
             when 90 {
                 throw FjsError.typeError('Array(...) is not supported (use an array literal)');
             }
             when 91 {
-                return arg(args, 0) instanceof List<Object>;
+                return arg(args, 0) instanceof FjsArray;
             }
             when 92 {
                 List<Object> items = iterate(arg(args, 0), 'Array.from');
                 Object mapFn = arg(args, 1);
                 if (FjsValues.isUndefined(mapFn)) {
-                    return new List<Object>(items);
+                    return new FjsArray(new List<Object>(items));
                 }
                 requireCallable(mapFn, 'Array.from');
                 Object thisArg = arg(args, 2);
@@ -799,10 +802,10 @@ public with sharing class FjsBuiltins {
                 for (Integer i = 0; i < items.size(); i++) {
                     out.add(vm.callFunction(mapFn, thisArg, new List<Object>{ items[i], i }));
                 }
-                return out;
+                return new FjsArray(out);
             }
             when 93 {
-                return new List<Object>(args);
+                return new FjsArray(new List<Object>(args));
             }
             when 122 {
                 return makeRegExp(args);
@@ -844,24 +847,24 @@ public with sharing class FjsBuiltins {
             when 85 {
                 Map<String, Object> out = new Map<String, Object>();
                 for (Object item : iterate(arg(args, 0), 'Object.fromEntries')) {
-                    if (!(item instanceof List<Object>)) {
+                    if (!(item instanceof FjsArray)) {
                         throw FjsError.typeError('Elements of Object.fromEntries must be [key, value] arrays');
                     }
-                    List<Object> pair = (List<Object>) item;
+                    List<Object> pair = ((FjsArray) item).items;
                     out.put(FjsValues.toKey(pair.size() > 0 ? pair[0] : FjsValues.UNDEFINED), pair.size() > 1 ? pair[1] : FjsValues.UNDEFINED);
                 }
-                return out;
+                return new FjsObject(out);
             }
             when 86 {
                 Object target = arg(args, 0);
                 if (FjsValues.isNullish(target)) {
                     throw FjsError.typeError('Cannot convert null or undefined to an object');
                 }
-                if (!(target instanceof Map<String, Object>)) {
+                if (!(target instanceof FjsObject)) {
                     throw FjsError.typeError('The target of Object.assign must be a plain object (records and other host objects cannot be modified)');
                 }
                 for (Integer i = 1; i < args.size(); i++) {
-                    FjsVm.spreadInto((Map<String, Object>) target, args[i]);
+                    FjsVm.spreadInto(((FjsObject) target).props, args[i]);
                 }
                 return target;
             }
@@ -876,17 +879,17 @@ public with sharing class FjsBuiltins {
                     if (id == 87) {
                         String key = FjsValues.toKey(k);
                         if (!groups.containsKey(key)) {
-                            groups.put(key, new List<Object>());
+                            groups.put(key, new FjsArray());
                         }
-                        ((List<Object>) groups.get(key)).add(items[i]);
+                        ((FjsArray) groups.get(key)).items.add(items[i]);
                     } else {
                         if (!mapGroups.has(k)) {
-                            mapGroups.put(k, new List<Object>());
+                            mapGroups.put(k, new FjsArray());
                         }
-                        ((List<Object>) mapGroups.getValue(k)).add(items[i]);
+                        ((FjsArray) mapGroups.getValue(k)).items.add(items[i]);
                     }
                 }
-                return id == 87 ? (Object) groups : (Object) mapGroups;
+                return id == 87 ? (Object) new FjsObject(groups) : (Object) mapGroups;
             }
             when 94 {
                 List<Integer> codes = new List<Integer>();
@@ -919,10 +922,14 @@ public with sharing class FjsBuiltins {
         throw FjsError.typeError('The function "' + f.name + '" cannot be called');
     }
 
+    private static FjsArray pair(Object key, Object value) {
+        return new FjsArray(new List<Object>{ key, value });
+    }
+
     /** The values iterated by for...of, spread and Array.from (arrays and strings). */
     public static List<Object> iterate(Object v, String what) {
-        if (v instanceof List<Object>) {
-            return (List<Object>) v;
+        if (v instanceof FjsArray) {
+            return ((FjsArray) v).items;
         }
         if (v instanceof FjsCollections.Base) {
             return FjsCollections.iterationValues((FjsCollections.Base) v);
@@ -942,15 +949,16 @@ public with sharing class FjsBuiltins {
         throw FjsError.typeError(FjsValues.typeOf(v) + ' is not iterable (' + what + ')');
     }
 
-    private static Object invokeArray(FjsVm vm, Fn f, List<Object> a, List<Object> args) {
+    private static Object invokeArray(FjsVm vm, Fn f, FjsArray arr, List<Object> args) {
         Integer id = f.id;
+        List<Object> a = arr.items;
         Integer len = a.size();
         if ((id == A_PUSH || id == A_POP || id == A_SORT || id == A_REVERSE || id == A_SHIFT || id == A_UNSHIFT ||
-            id == A_SPLICE || id == A_FILL) && a instanceof List<SObject>) {
+            id == A_SPLICE || id == A_FILL) && arr.readOnly) {
             throw FjsError.typeError('Arrays of child relationships cannot be modified (' + f.name + ')');
         }
         if (id >= A_AT) {
-            return invokeArrayMore(vm, f, a, args);
+            return invokeArrayMore(vm, f, arr, args);
         }
         if (id == A_PUSH) {
             a.addAll(args);
@@ -966,18 +974,18 @@ public with sharing class FjsBuiltins {
             for (Integer i = s; i < e; i++) {
                 out.add(a[i]);
             }
-            return out;
+            return new FjsArray(out);
         }
         if (id == A_CONCAT) {
             List<Object> out = new List<Object>(a);
             for (Object x : args) {
-                if (x instanceof List<Object>) {
-                    out.addAll((List<Object>) x);
+                if (x instanceof FjsArray) {
+                    out.addAll(((FjsArray) x).items);
                 } else {
                     out.add(x);
                 }
             }
-            return out;
+            return new FjsArray(out);
         }
         if (id == A_JOIN) {
             Object sepArg = arg(args, 0);
@@ -1000,7 +1008,8 @@ public with sharing class FjsBuiltins {
             return id == A_INCLUDES ? (Object) false : (Object) (-1);
         }
         if (id == A_SORT) {
-            return sortArray(vm, a, arg(args, 0));
+            sortItems(vm, a, arg(args, 0));
+            return arr;
         }
         Object cb = requireCallable(arg(args, 0), f.name);
         if (id == A_REDUCE) {
@@ -1016,7 +1025,7 @@ public with sharing class FjsBuiltins {
                 i = 1;
             }
             for (; i < len && i < a.size(); i++) {
-                acc = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ acc, a[i], i, a });
+                acc = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ acc, a[i], i, arr });
             }
             return acc;
         }
@@ -1026,7 +1035,7 @@ public with sharing class FjsBuiltins {
             FjsQuota.step(1);
             if (i >= a.size()) {
                 if (id == A_FIND || id == A_FINDINDEX) {
-                    Object r0 = vm.callFunction(cb, thisArg, new List<Object>{ FjsValues.UNDEFINED, i, a });
+                    Object r0 = vm.callFunction(cb, thisArg, new List<Object>{ FjsValues.UNDEFINED, i, arr });
                     if (FjsValues.toBoolean(r0)) {
                         return id == A_FIND ? FjsValues.UNDEFINED : (Object) i;
                     }
@@ -1038,7 +1047,7 @@ public with sharing class FjsBuiltins {
                 continue;
             }
             Object v = a[i];
-            Object r = vm.callFunction(cb, thisArg, new List<Object>{ v, i, a });
+            Object r = vm.callFunction(cb, thisArg, new List<Object>{ v, i, arr });
             if (id == A_MAP) {
                 out.add(r);
             } else if (id == A_FILTER) {
@@ -1062,8 +1071,8 @@ public with sharing class FjsBuiltins {
                     return false;
                 }
             } else if (id == A_FLATMAP) {
-                if (r instanceof List<Object>) {
-                    out.addAll((List<Object>) r);
+                if (r instanceof FjsArray) {
+                    out.addAll(((FjsArray) r).items);
                 } else {
                     out.add(r);
                 }
@@ -1084,12 +1093,13 @@ public with sharing class FjsBuiltins {
         if (id == A_EVERY) {
             return true;
         }
-        return out;
+        return new FjsArray(out);
     }
 
     /** at, reverse, toSorted, toReversed, flat, lastIndexOf, findLast, findLastIndex, reduceRight, shift, unshift, splice, fill, keys, values, entries. */
-    private static Object invokeArrayMore(FjsVm vm, Fn f, List<Object> a, List<Object> args) {
+    private static Object invokeArrayMore(FjsVm vm, Fn f, FjsArray arr, List<Object> args) {
         Integer id = f.id;
+        List<Object> a = arr.items;
         Integer len = a.size();
         if (id == A_AT) {
             Decimal d = toInteger(arg(args, 0));
@@ -1103,22 +1113,24 @@ public with sharing class FjsBuiltins {
             }
             FjsQuota.step(len);
             if (id == A_TOREVERSED) {
-                return out;
+                return new FjsArray(out);
             }
             for (Integer i = 0; i < len; i++) {
                 a[i] = out[i];
             }
-            return a;
+            return arr;
         }
         if (id == A_TOSORTED) {
-            return sortArray(vm, new List<Object>(a), arg(args, 0));
+            List<Object> copy = new List<Object>(a);
+            sortItems(vm, copy, arg(args, 0));
+            return new FjsArray(copy);
         }
         if (id == A_FLAT) {
             Object depthArg = arg(args, 0);
             Decimal depth = FjsValues.isUndefined(depthArg) ? 1 : toInteger(depthArg);
             List<Object> out = new List<Object>();
             flatInto(out, a, depth);
-            return out;
+            return new FjsArray(out);
         }
         if (id == A_LASTINDEXOF) {
             Object target = arg(args, 0);
@@ -1173,7 +1185,7 @@ public with sharing class FjsBuiltins {
             FjsQuota.step(len);
             a.clear();
             a.addAll(merged);
-            return removed;
+            return new FjsArray(removed);
         }
         if (id == A_FILL) {
             Object value = arg(args, 0);
@@ -1182,15 +1194,15 @@ public with sharing class FjsBuiltins {
             for (Integer i = s; i < e; i++) {
                 a[i] = value;
             }
-            return a;
+            return arr;
         }
         if (id == A_KEYS || id == A_VALUES || id == A_ENTRIES) {
             // A snapshot array instead of an iterator; for...of, spread and Array.from treat both the same way
             List<Object> out = new List<Object>();
             for (Integer i = 0; i < len; i++) {
-                out.add(id == A_KEYS ? (Object) i : (id == A_VALUES ? a[i] : (Object) new List<Object>{ i, a[i] }));
+                out.add(id == A_KEYS ? (Object) i : (id == A_VALUES ? a[i] : (Object) pair(i, a[i])));
             }
-            return out;
+            return new FjsArray(out);
         }
         Object cb = requireCallable(arg(args, 0), f.name);
         if (id == A_REDUCERIGHT) {
@@ -1207,7 +1219,7 @@ public with sharing class FjsBuiltins {
             }
             for (; i >= 0; i--) {
                 if (i < a.size()) {
-                    acc = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ acc, a[i], i, a });
+                    acc = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ acc, a[i], i, arr });
                 }
             }
             return acc;
@@ -1217,7 +1229,7 @@ public with sharing class FjsBuiltins {
         for (Integer i = len - 1; i >= 0; i--) {
             FjsQuota.step(1);
             Object v = i < a.size() ? a[i] : FjsValues.UNDEFINED;
-            if (FjsValues.toBoolean(vm.callFunction(cb, thisArg, new List<Object>{ v, i, a }))) {
+            if (FjsValues.toBoolean(vm.callFunction(cb, thisArg, new List<Object>{ v, i, arr }))) {
                 return id == A_FINDLAST ? v : (Object) i;
             }
         }
@@ -1227,8 +1239,8 @@ public with sharing class FjsBuiltins {
     private static void flatInto(List<Object> out, List<Object> items, Decimal depth) {
         for (Object x : items) {
             FjsQuota.step(1);
-            if (depth >= 1 && x instanceof List<Object>) {
-                flatInto(out, (List<Object>) x, depth - 1);
+            if (depth >= 1 && x instanceof FjsArray) {
+                flatInto(out, ((FjsArray) x).items, depth - 1);
             } else {
                 out.add(x);
             }
@@ -1258,7 +1270,8 @@ public with sharing class FjsBuiltins {
         }
     }
 
-    private static Object sortArray(FjsVm vm, List<Object> a, Object cmp) {
+    /** Sorts the elements in place. */
+    private static void sortItems(FjsVm vm, List<Object> a, Object cmp) {
         if (!FjsValues.isUndefined(cmp)) {
             requireCallable(cmp, 'sort');
         }
@@ -1278,7 +1291,6 @@ public with sharing class FjsBuiltins {
         for (Integer i = 0; i < values.size() && i < a.size(); i++) {
             a[i] = values[i];
         }
-        return a;
     }
 
     private static Object invokeString(FjsVm vm, Fn f, String s, List<Object> args) {
@@ -1393,17 +1405,17 @@ public with sharing class FjsBuiltins {
             Integer lim = FjsValues.isUndefined(limArg) ? 2147483647 : Math.max(0, Math.min(toInteger(limArg), 2147483647).intValue());
             List<Object> out = new List<Object>();
             if (lim == 0) {
-                return out;
+                return new FjsArray(out);
             }
             if (FjsValues.isUndefined(sepArg)) {
-                return new List<Object>{ s };
+                return new FjsArray(new List<Object>{ s });
             }
             String sep = FjsValues.toStr(sepArg);
             if (sep.length() == 0) {
                 for (Integer i = 0; i < len && out.size() < lim; i++) {
                     out.add(s.substring(i, i + 1));
                 }
-                return out;
+                return new FjsArray(out);
             }
             Integer start = 0;
             while (out.size() < lim) {
@@ -1415,7 +1427,7 @@ public with sharing class FjsBuiltins {
                 out.add(s.substring(start, at));
                 start = at + sep.length();
             }
-            return out;
+            return new FjsArray(out);
         }
         if (id == S_REPLACE || id == S_REPLACEALL) {
             String pattern = FjsValues.toStr(arg(args, 0));

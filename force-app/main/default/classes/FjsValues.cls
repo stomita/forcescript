@@ -34,12 +34,9 @@ public with sharing class FjsValues {
 
     // ---- Kinds ----
 
-    /**
-     * Whether the value is a single record (one SObject). In Apex, a list of SObjects such as List<Contact> is also
-     * instanceof SObject, so lists are excluded.
-     */
+    /** Whether the value is a single record (one SObject). Script values never hold a bare list (see FjsArray). */
     public static Boolean isRecord(Object v) {
-        return v instanceof SObject && !(v instanceof List<Object>);
+        return v instanceof SObject;
     }
 
     /** The host object adapter that handles this value, or null. */
@@ -52,7 +49,7 @@ public with sharing class FjsValues {
         return null;
     }
 
-    /** Turns a host object into a plain object of names and values (used by spread and JSON.stringify). */
+    /** Turns a host object into the properties of a plain object (used by spread and JSON.stringify). */
     public static Map<String, Object> hostEntries(FjsHostAdapter a, Object v) {
         Map<String, Object> out = new Map<String, Object>();
         for (String k : a.keys(v)) {
@@ -394,12 +391,12 @@ public with sharing class FjsValues {
         if (FjsDates.isDateValue(v)) {
             return FjsDates.toStr(v);
         }
-        if (v instanceof List<Object>) {
+        if (v instanceof FjsArray) {
             if (level > 100) {
                 throw FjsError.rangeError('The array is nested too deeply to convert to a string');
             }
             List<String> parts = new List<String>();
-            for (Object item : (List<Object>) v) {
+            for (Object item : ((FjsArray) v).items) {
                 FjsQuota.step(1);
                 parts.add(isNullish(item) ? '' : toStr(item, level + 1));
             }
@@ -431,8 +428,8 @@ public with sharing class FjsValues {
     // ---- Properties ----
 
     public static Object getProp(Object obj, Object key) {
-        if (obj instanceof Map<String, Object>) {
-            Map<String, Object> m = (Map<String, Object>) obj;
+        if (obj instanceof FjsObject) {
+            Map<String, Object> m = ((FjsObject) obj).props;
             String k = toKey(key);
             Object v = m.get(k);
             if (v == null && !m.containsKey(k)) {
@@ -440,8 +437,8 @@ public with sharing class FjsValues {
             }
             return v;
         }
-        if (obj instanceof List<Object>) {
-            List<Object> items = (List<Object>) obj;
+        if (obj instanceof FjsArray) {
+            List<Object> items = ((FjsArray) obj).items;
             Integer idx = toIndex(key);
             if (idx != null) {
                 return idx < items.size() ? items[idx] : UNDEFINED;
@@ -505,15 +502,12 @@ public with sharing class FjsValues {
      * objects and the other values cannot be changed, so deleting from them is a TypeError.
      */
     public static void deleteProp(Object obj, Object key) {
-        if (obj instanceof List<SObject>) {
-            throw FjsError.typeError('Arrays of child relationships cannot be modified');
-        }
-        if (obj instanceof Map<String, Object>) {
-            ((Map<String, Object>) obj).remove(toKey(key));
+        if (obj instanceof FjsObject) {
+            ((FjsObject) obj).props.remove(toKey(key));
             return;
         }
-        if (obj instanceof List<Object>) {
-            List<Object> items = (List<Object>) obj;
+        if (obj instanceof FjsArray) {
+            List<Object> items = writableItems((FjsArray) obj);
             Integer idx = toIndex(key);
             if (idx != null) {
                 if (idx < items.size()) {
@@ -530,15 +524,12 @@ public with sharing class FjsValues {
     }
 
     public static Object setProp(Object obj, Object key, Object value) {
-        if (obj instanceof List<SObject>) {
-            throw FjsError.typeError('Arrays of child relationships cannot be modified');
-        }
-        if (obj instanceof Map<String, Object>) {
-            ((Map<String, Object>) obj).put(toKey(key), value);
+        if (obj instanceof FjsObject) {
+            ((FjsObject) obj).props.put(toKey(key), value);
             return value;
         }
-        if (obj instanceof List<Object>) {
-            List<Object> items = (List<Object>) obj;
+        if (obj instanceof FjsArray) {
+            List<Object> items = writableItems((FjsArray) obj);
             Integer idx = toIndex(key);
             if (idx != null) {
                 while (items.size() <= idx) {
@@ -577,6 +568,14 @@ public with sharing class FjsValues {
         throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + typeOf(obj));
     }
 
+    /** The elements of an array that the script is about to modify. */
+    public static List<Object> writableItems(FjsArray a) {
+        if (a.readOnly) {
+            throw FjsError.typeError('Arrays of child relationships cannot be modified');
+        }
+        return a.items;
+    }
+
     /** The integer if the value can be read as an array index, otherwise null. */
     public static Integer toIndex(Object key) {
         if (key instanceof Integer) {
@@ -601,13 +600,13 @@ public with sharing class FjsValues {
     }
 
     public static Boolean hasProperty(Object obj, Object key) {
-        if (obj instanceof Map<String, Object>) {
-            return ((Map<String, Object>) obj).containsKey(toKey(key));
+        if (obj instanceof FjsObject) {
+            return ((FjsObject) obj).props.containsKey(toKey(key));
         }
-        if (obj instanceof List<Object>) {
+        if (obj instanceof FjsArray) {
             Integer idx = toIndex(key);
             if (idx != null) {
-                return idx < ((List<Object>) obj).size();
+                return idx < ((FjsArray) obj).items.size();
             }
             return toKey(key).equals('length');
         }
@@ -641,7 +640,10 @@ public with sharing class FjsValues {
         return FjsBuiltins.isInstance(v, (FjsBuiltins.Fn) ctor);
     }
 
-    /** The value returned to the outside: undefined becomes null (including inside containers). */
+    /**
+     * The value returned to the outside: arrays become List<Object> and plain objects Map<String, Object>, and
+     * undefined becomes null (including inside containers).
+     */
     public static Object toHost(Object v) {
         return toHost(v, 0);
     }
@@ -656,15 +658,15 @@ public with sharing class FjsValues {
         if (v instanceof Undefined) {
             return null;
         }
-        if (v instanceof List<Object>) {
+        if (v instanceof FjsArray) {
             List<Object> out = new List<Object>();
-            for (Object item : (List<Object>) v) {
+            for (Object item : ((FjsArray) v).items) {
                 out.add(toHost(item, level + 1));
             }
             return out;
         }
-        if (v instanceof Map<String, Object>) {
-            Map<String, Object> m = (Map<String, Object>) v;
+        if (v instanceof FjsObject) {
+            Map<String, Object> m = ((FjsObject) v).props;
             Map<String, Object> out = new Map<String, Object>();
             for (String k : m.keySet()) {
                 out.put(k, toHost(m.get(k), level + 1));

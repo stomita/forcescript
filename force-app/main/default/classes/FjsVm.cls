@@ -35,6 +35,8 @@ public with sharing class FjsVm {
     // Iteration state for map, filter and the like. Held by the dedicated iteration frame
     private class IterState {
         Integer kind;
+        // The array the method was called on (passed to the callback), and its elements
+        FjsArray arr;
         List<Object> items;
         Integer len;
         Integer i = 0;
@@ -191,7 +193,7 @@ public with sharing class FjsVm {
             for (Integer i = pc; i < args.size(); i++) {
                 rest.add(args[i]);
             }
-            fr.locals[c.fn.restSlot] = rest;
+            fr.locals[c.fn.restSlot] = new FjsArray(rest);
         }
         fr.env = c.env;
         fr.base = sp;
@@ -222,20 +224,22 @@ public with sharing class FjsVm {
 
     /** Whether the array method can start in a dedicated iteration frame. If so, starts it and returns the next frame to run; otherwise null. */
     private Frame tryStartIteration(FjsBuiltins.Fn fnValue, Object receiver, List<Object> args) {
-        if (!FjsBuiltins.isIterationMethod(fnValue.id) || !(receiver instanceof List<Object>) || args.isEmpty() || !(args[0] instanceof Closure)) {
+        if (!FjsBuiltins.isIterationMethod(fnValue.id) || !(receiver instanceof FjsArray) || args.isEmpty() || !(args[0] instanceof Closure)) {
             return null;
         }
         // A callback with a rest parameter takes the general path, which passes the arguments as a list
         if (((Closure) args[0]).fn.restSlot >= 0) {
             return null;
         }
+        FjsArray arr = (FjsArray) receiver;
         if (fnValue.id == FjsBuiltins.A_SORT) {
-            return startSort((List<Object>) receiver, (Closure) args[0]);
+            return startSort(arr, (Closure) args[0]);
         }
-        List<Object> items = (List<Object>) receiver;
+        List<Object> items = arr.items;
         IterState s = new IterState();
         s.kind = fnValue.id;
         s.name = fnValue.name;
+        s.arr = arr;
         s.items = items;
         s.len = items.size();
         s.cb = (Closure) args[0];
@@ -261,15 +265,17 @@ public with sharing class FjsVm {
 
     // ---- sort with a comparator (a stable merge sort; each comparison enters the comparator frame and continues when it returns) ----
 
-    private Frame startSort(List<Object> target, Closure cb) {
-        if (target instanceof List<SObject>) {
+    private Frame startSort(FjsArray arr, Closure cb) {
+        if (arr.readOnly) {
             // An immutable array. The builtins raise the error
             return null;
         }
+        List<Object> target = arr.items;
         IterState s = new IterState();
         s.kind = FjsBuiltins.A_SORT;
         s.name = 'sort';
         s.cb = cb;
+        s.arr = arr;
         s.target = target;
         s.items = new List<Object>();
         s.undefCount = 0;
@@ -349,7 +355,7 @@ public with sharing class FjsVm {
         for (Integer x = s.len; x < s.len + s.undefCount && x < target.size(); x++) {
             target[x] = FjsValues.UNDEFINED;
         }
-        return finishIteration(itf, target);
+        return finishIteration(itf, s.arr);
     }
 
     /** Enters the comparator frame (two arguments; the frame is reused). */
@@ -408,8 +414,8 @@ public with sharing class FjsVm {
                     return finishIteration(itf, false);
                 }
             } else if (k == FjsBuiltins.A_FLATMAP) {
-                if (result instanceof List<Object>) {
-                    s.out.addAll((List<Object>) result);
+                if (result instanceof FjsArray) {
+                    s.out.addAll(((FjsArray) result).items);
                 } else {
                     s.out.add(result);
                 }
@@ -435,9 +441,9 @@ public with sharing class FjsVm {
             Frame fr = s.cbFrame;
             if (fr == null) {
                 if (k == FjsBuiltins.A_REDUCE) {
-                    fr = pushCallbackFrame(s.cb, s.acc, s.cur, idx, s.items, 4);
+                    fr = pushCallbackFrame(s.cb, s.acc, s.cur, idx, s.arr, 4);
                 } else {
-                    fr = pushCallbackFrame(s.cb, s.cur, idx, s.items, null, 3);
+                    fr = pushCallbackFrame(s.cb, s.cur, idx, s.arr, null, 3);
                 }
                 s.cbFrame = fr;
                 return fr;
@@ -452,7 +458,7 @@ public with sharing class FjsVm {
         }
         Object done;
         if (k == FjsBuiltins.A_MAP || k == FjsBuiltins.A_FILTER || k == FjsBuiltins.A_FLATMAP) {
-            done = s.out;
+            done = new FjsArray(s.out);
         } else if (k == FjsBuiltins.A_REDUCE) {
             done = s.acc;
         } else if (k == FjsBuiltins.A_FINDINDEX) {
@@ -475,12 +481,12 @@ public with sharing class FjsVm {
             if (pcount > 0) { lv[0] = s.acc; }
             if (pcount > 1) { lv[1] = s.cur; }
             if (pcount > 2) { lv[2] = idx; }
-            if (pcount > 3) { lv[3] = s.items; }
+            if (pcount > 3) { lv[3] = s.arr; }
             argc = 4;
         } else {
             if (pcount > 0) { lv[0] = s.cur; }
             if (pcount > 1) { lv[1] = idx; }
-            if (pcount > 2) { lv[2] = s.items; }
+            if (pcount > 2) { lv[2] = s.arr; }
             argc = 3;
         }
         for (Integer pi = argc; pi < pcount; pi++) {
@@ -589,8 +595,8 @@ public with sharing class FjsVm {
                         when 57 {
                             String key = (String) consts[code[pc++]];
                             Object o = stack[sp - 1];
-                            if (o instanceof Map<String, Object>) {
-                                Map<String, Object> m = (Map<String, Object>) o;
+                            if (o instanceof FjsObject) {
+                                Map<String, Object> m = ((FjsObject) o).props;
                                 Object v = m.get(key);
                                 if (v == null && !m.containsKey(key)) {
                                     v = FjsValues.UNDEFINED;
@@ -601,7 +607,7 @@ public with sharing class FjsVm {
                                 stack[sp - 1] = key.equals('length') ? (Object) ((String) o).length() : FjsBuiltins.stringMethod(key);
                             } else if (o instanceof FjsCollections.Base) {
                                 stack[sp - 1] = key.equals('size') ? (Object) ((FjsCollections.Base) o).size : FjsCollections.method((FjsCollections.Base) o, key);
-                            } else if (recordAdapter != null && o instanceof SObject && !(o instanceof List<Object>)) {
+                            } else if (recordAdapter != null && o instanceof SObject) {
                                 // Records match none of the builtin values and are handled by the first registered adapter, so the result is the same as the generic path
                                 stack[sp - 1] = FjsRecords.get((SObject) o, key, recordAdapter.strictRead);
                             } else if (o instanceof Date) {
@@ -740,7 +746,7 @@ public with sharing class FjsVm {
                             if (op == 61 || op == 62) {
                                 args = popArgs(code[pc++]);
                             } else {
-                                args = (List<Object>) pop();
+                                args = ((FjsArray) pop()).items;
                             }
                             Object callee = pop();
                             Object receiver = (op == 62 || op == 64) ? pop() : FjsValues.UNDEFINED;
@@ -949,7 +955,7 @@ public with sharing class FjsVm {
                                 }
                                 if (it.i < c.keys.size()) {
                                     Object k = c.keys[it.i];
-                                    push(c.isMap ? (Object) new List<Object>{ k, c.vals[it.i] } : k);
+                                    push(c.isMap ? (Object) new FjsArray(new List<Object>{ k, c.vals[it.i] }) : k);
                                     it.i++;
                                 } else {
                                     sp--;
@@ -965,12 +971,12 @@ public with sharing class FjsVm {
                         }
                         when 52 {
                             Object v = pop();
-                            ((List<Object>) stack[sp - 1]).add(v);
+                            ((FjsArray) stack[sp - 1]).items.add(v);
                         }
                         when 55 {
                             Object v = pop();
                             Object key = pop();
-                            ((Map<String, Object>) stack[sp - 1]).put(FjsValues.toKey(key), v);
+                            ((FjsObject) stack[sp - 1]).props.put(FjsValues.toKey(key), v);
                         }
                         when 2 {
                             push(FjsValues.UNDEFINED);
@@ -1054,10 +1060,10 @@ public with sharing class FjsVm {
                             push(String.join(parts, ''));
                         }
                         when 51 {
-                            push(new List<Object>());
+                            push(new FjsArray());
                         }
                         when 54 {
-                            push(new Map<String, Object>());
+                            push(new FjsObject());
                         }
                         when 67 {
                             push(new Closure(program.fns[code[pc++]], f.env));
@@ -1145,14 +1151,14 @@ public with sharing class FjsVm {
                             Object v = pop();
                             List<Object> items = FjsBuiltins.iterate(v, 'spread');
                             FjsQuota.step(items.size());
-                            ((List<Object>) stack[sp - 1]).addAll(items);
+                            ((FjsArray) stack[sp - 1]).items.addAll(items);
                         }
                         when 56 {
                             Object src = pop();
-                            spreadInto((Map<String, Object>) stack[sp - 1], src);
+                            spreadInto(((FjsObject) stack[sp - 1]).props, src);
                         }
                         when 65, 66 {
-                            List<Object> args = op == 65 ? popArgs(code[pc++]) : (List<Object>) pop();
+                            List<Object> args = op == 65 ? popArgs(code[pc++]) : ((FjsArray) pop()).items;
                             Object callee = pop();
                             f.pc = pc;
                             push(FjsBuiltins.construct(callee, args));
@@ -1178,17 +1184,17 @@ public with sharing class FjsVm {
                             if (FjsValues.isNullish(v)) {
                                 throw FjsError.typeError('Cannot destructure ' + (v == null ? 'null' : 'undefined'));
                             }
-                            stack[sp - 1] = FjsBuiltins.iterate(v, 'destructuring');
+                            stack[sp - 1] = v instanceof FjsArray ? v : new FjsArray(FjsBuiltins.iterate(v, 'destructuring'));
                         }
                         when 80 {
                             Integer startIdx = code[pc++];
-                            List<Object> src = (List<Object>) stack[sp - 1];
+                            List<Object> src = ((FjsArray) stack[sp - 1]).items;
                             List<Object> rest = new List<Object>();
                             for (Integer i = startIdx; i < src.size(); i++) {
                                 rest.add(src[i]);
                             }
                             FjsQuota.step(rest.size());
-                            stack[sp - 1] = rest;
+                            stack[sp - 1] = new FjsArray(rest);
                         }
                         when 83 {
                             push(((FjsRegex) consts[code[pc++]]).copy());
@@ -1200,14 +1206,14 @@ public with sharing class FjsVm {
                             push(true);
                         }
                         when 81 {
-                            List<Object> taken = (List<Object>) pop();
+                            List<Object> taken = ((FjsArray) pop()).items;
                             Object src = pop();
                             Map<String, Object> rest = new Map<String, Object>();
                             spreadInto(rest, src);
                             for (Object k : taken) {
                                 rest.remove(FjsValues.toKey(k));
                             }
-                            push(rest);
+                            push(new FjsObject(rest));
                         }
                         when else {
                             throw new FjsException('Internal error: unknown instruction ' + op);
@@ -1253,10 +1259,10 @@ public with sharing class FjsVm {
         if (FjsValues.isNullish(src)) {
             return;
         }
-        if (src instanceof Map<String, Object>) {
-            target.putAll((Map<String, Object>) src);
-        } else if (src instanceof List<Object>) {
-            List<Object> l = (List<Object>) src;
+        if (src instanceof FjsObject) {
+            target.putAll(((FjsObject) src).props);
+        } else if (src instanceof FjsArray) {
+            List<Object> l = ((FjsArray) src).items;
             for (Integer i = 0; i < l.size(); i++) {
                 target.put(String.valueOf(i), l[i]);
             }

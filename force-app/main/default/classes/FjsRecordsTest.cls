@@ -74,7 +74,14 @@ private class FjsRecordsTest {
         System.assertEquals('TypeError', errorKindOf(rt, 'rec.Name = "x"', inputs));
         System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts.push(1)', inputs));
         System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts[0] = 1', inputs));
+        System.assertEquals('TypeError', errorKindOf(rt, 'delete rec.Contacts[0]', inputs));
+        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts.sort((a, b) => 0)', inputs));
         System.assertEquals(true, rt.run('return Object.isFrozen(rec)', inputs));
+        System.assertEquals(
+            new List<Object>{ true, false, 3, 2 },
+            rt.run('const copy = [...rec.Contacts]; copy.push(1); return [Object.isFrozen(rec.Contacts), Object.isFrozen(copy), copy.length, rec.Contacts.length]', inputs),
+            'A copy of the array of a child relationship can be modified'
+        );
     }
 
     @IsTest

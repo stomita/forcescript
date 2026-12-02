@@ -104,10 +104,10 @@ public with sharing class FjsRecords {
                 List<SObject> children = rec.getSObjects(name);
                 if (children == null) {
                     // Queried but empty (the same for newly created records). Returns an immutable empty array
-                    return new List<SObject>();
+                    return FjsArray.ofChildRecords(new List<SObject>());
                 }
                 FjsQuota.step(children.size());
-                return children;
+                return FjsArray.ofChildRecords(children);
             } catch (SObjectException e) {
                 if (strictRead) {
                     throw strictError(ti, name, 'not queried');
@@ -222,8 +222,8 @@ public with sharing class FjsRecords {
             rec = ctor.sobjectType.newSObject();
             overrides = first;
         }
-        if (overrides instanceof Map<String, Object>) {
-            applyValues(rec, (Map<String, Object>) overrides);
+        if (overrides instanceof FjsObject) {
+            applyValues(rec, ((FjsObject) overrides).props);
         } else if (!FjsValues.isNullish(overrides)) {
             throw FjsError.typeError('The argument of the ' + ctor.name + ' constructor must be a plain object or a record');
         }

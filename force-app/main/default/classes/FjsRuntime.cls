@@ -141,7 +141,10 @@ public with sharing class FjsRuntime {
         FjsValues.adapters = adapters;
         try {
             if (hostNames == null) {
-                hostNames = new Map<String, Object>(definitions);
+                hostNames = new Map<String, Object>();
+                for (String name : definitions.keySet()) {
+                    hostNames.put(name, FjsMarshal.toScript(definitions.get(name), 0));
+                }
                 for (String fnName : functions.keySet()) {
                     hostNames.put(fnName, functions.get(fnName));
                 }
