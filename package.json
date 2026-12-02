@@ -1,8 +1,8 @@
 {
-  "name": "salesforce-app",
+  "name": "forcescript",
   "private": true,
   "version": "1.0.0",
-  "description": "Salesforce App",
+  "description": "A scripting language with JavaScript-like syntax that runs on the Salesforce Apex runtime",
   "scripts": {
     "lint": "eslint **/{aura,lwc}/**/*.js",
     "test": "npm run test:unit",
