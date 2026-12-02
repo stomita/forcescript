@@ -1236,11 +1236,26 @@ public with sharing class FjsBuiltins {
         return id == A_FINDLAST ? FjsValues.UNDEFINED : (Object) (-1);
     }
 
+    /** Appends the elements of items to out, opening nested arrays up to depth levels (without recursion). */
     private static void flatInto(List<Object> out, List<Object> items, Decimal depth) {
-        for (Object x : items) {
+        // The arrays being read, outermost first, and the next position in each
+        List<List<Object>> lists = new List<List<Object>>{ items };
+        List<Integer> positions = new List<Integer>{ 0 };
+        while (!lists.isEmpty()) {
+            Integer top = lists.size() - 1;
+            List<Object> cur = lists[top];
+            Integer i = positions[top];
+            if (i >= cur.size()) {
+                lists.remove(top);
+                positions.remove(top);
+                continue;
+            }
+            positions[top] = i + 1;
+            Object x = cur[i];
             FjsQuota.step(1);
-            if (depth >= 1 && x instanceof FjsArray) {
-                flatInto(out, ((FjsArray) x).items, depth - 1);
+            if (x instanceof FjsArray && depth > top) {
+                lists.add(((FjsArray) x).items);
+                positions.add(0);
             } else {
                 out.add(x);
             }

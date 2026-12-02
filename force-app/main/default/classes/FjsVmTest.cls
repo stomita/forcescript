@@ -307,12 +307,12 @@ private class FjsVmTest {
         FjsRuntime rt = FjsRuntime.core();
         String build = 'let o = {}\nfor (let i = 0; i < 3000; i++) o = { next: o }\nlet a = []\nfor (let i = 0; i < 3000; i++) a = [a]\n';
         System.assertEquals(
-            new List<Object>{ 3000, 3000, true, 1, 1, 2, true },
+            new List<Object>{ 3000, 3000, true, 1, 1, 2, 0, true },
             rt.run(
                 build +
                 'let n = 0, x = o\nwhile (x.next) { x = x.next; n++ }\n' +
                 'let m = 0, y = a\nwhile (y.length) { y = y[0]; m++ }\n' +
-                'return [n, m, [o, a].includes(a), Object.keys({ ...o }).length, [...a].length, new Set([o, a, o]).size, Array.isArray(a)]',
+                'return [n, m, [o, a].includes(a), Object.keys({ ...o }).length, [...a].length, new Set([o, a, o]).size, a.flat(Infinity).length, Array.isArray(a)]',
                 null
             )
         );
