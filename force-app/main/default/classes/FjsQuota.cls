@@ -73,7 +73,7 @@ public with sharing class FjsQuota {
         }
     }
 
-    /** Checks that what an external function needs is left (see FjsSignature.uses). */
+    /** Checks that what an external function needs is left (see FjsUsage). */
     public static void checkResources(String functionName, Map<String, Integer> needs) {
         if (current != null && current.policy != null && !needs.isEmpty()) {
             current.policy.checkResources(functionName, needs);

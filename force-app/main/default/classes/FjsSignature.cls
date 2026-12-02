@@ -1,17 +1,12 @@
 /**
- * The signature of an external function: the type of each parameter, whether it can be omitted, whether it accepts
- * null, the type of the return value, and what the function uses of the limits when called.
+ * The types of a list of values: the type of each parameter, whether it can be omitted, whether it accepts null, the
+ * type of the return value, and whether the return value can be null. Used for the arguments and the return value of an
+ * external function, and for the inputs and the result of a script.
  *
  *   new FjsSignature()
  *       .param('ids', FjsType.ID_SET)
  *       .param('limit', FjsType.DECIMAL_VALUE).optional()
- *       .returns(FjsType.SOBJECT_LIST, 'Account')
- *       .uses(FjsLimitsQuota.QUERIES, 1);
- *
- * Before each call, the quota policy checks that what the function declares to use is left. If not, the run stops
- * as when it runs out of quota, before the function is called. The names of the resources are the quota policy's
- * (FjsLimitsQuota for the default one). What depends on the arguments is computed by an FjsUsage given to
- * uses(FjsUsage); it is added to the fixed amounts.
+ *       .returns(FjsType.SOBJECT_LIST, 'Account');
  */
 public with sharing class FjsSignature {
     public class Param {
@@ -23,10 +18,6 @@ public with sharing class FjsSignature {
     }
 
     public List<Param> params = new List<Param>();
-    // What one call uses of each resource, whatever the arguments
-    public Map<String, Integer> fixedUses = new Map<String, Integer>();
-    // Computes what one call uses from its arguments, or null
-    public FjsUsage usage;
     public FjsType returnType = FjsType.NONE;
     public String returnSObjectType;
     public Boolean returnNullable = false;
@@ -76,20 +67,6 @@ public with sharing class FjsSignature {
         return this;
     }
 
-    /** Declares that one call uses this amount of a resource, whatever the arguments. */
-    public FjsSignature uses(String resource, Integer amount) {
-        if (amount == null || amount < 0) {
-            throw new FjsException('The amount of ' + resource + ' must be zero or more');
-        }
-        fixedUses.put(resource, amount);
-        return this;
-    }
-
-    /** Declares that what one call uses is computed from its arguments by usage (added to the fixed amounts). */
-    public FjsSignature uses(FjsUsage usage) {
-        this.usage = usage;
-        return this;
-    }
 
     private Param lastParam() {
         if (params.isEmpty()) {

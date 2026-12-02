@@ -1,11 +1,15 @@
 /**
- * Computes what one call of an external function uses of the limits, from the arguments of that call, for functions
- * whose use depends on them (for example, the DML rows of saving the records passed). Given to FjsSignature.uses.
+ * Implemented, along with FjsFunction, by an external function that uses governor limits (queries, DML rows, callouts
+ * and so on). Before each call, the quota policy checks that what estimate returns is left; if not, the run stops as
+ * when it runs out of quota, before the function is called. A function that always uses the same amounts returns the
+ * same map every time; one whose use depends on the arguments (for example, the DML rows of saving the records passed)
+ * computes it from them.
  */
 public interface FjsUsage {
     /**
      * args are the arguments as the external function receives them (after they are checked and converted).
-     * Returns each resource name and the amount the call needs. The names are the quota policy's.
+     * Returns each resource name and the amount the call needs, or null if it needs nothing. The names are the quota
+     * policy's (the constants of FjsLimitsQuota for the default one).
      */
     Map<String, Integer> estimate(List<Object> args);
 }

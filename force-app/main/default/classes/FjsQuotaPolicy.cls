@@ -10,7 +10,7 @@ public interface FjsQuotaPolicy {
     /** Checks the quota. */
     void check();
     /**
-     * Called before an external function that declares what it uses (FjsSignature.uses). needs maps each resource
+     * Called before an external function that implements FjsUsage. needs maps each resource
      * name to the amount the call needs. Throws the exception returned by FjsQuota.exceeded(...) if any is not left.
      */
     void checkResources(String functionName, Map<String, Integer> needs);

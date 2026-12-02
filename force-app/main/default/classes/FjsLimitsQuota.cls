@@ -4,7 +4,7 @@
  * limits named by the constants below have that much left.
  */
 public with sharing class FjsLimitsQuota implements FjsQuotaPolicy {
-    // Resource names for FjsSignature.uses
+    // Resource names that FjsUsage.estimate returns
     public static final String QUERIES = 'queries';
     public static final String QUERY_ROWS = 'queryRows';
     public static final String DML_STATEMENTS = 'dmlStatements';

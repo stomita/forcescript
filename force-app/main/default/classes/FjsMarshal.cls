@@ -11,10 +11,13 @@ public with sharing class FjsMarshal {
         public String name;
         public FjsFunction impl;
         public FjsSignature sig;
+        // The function itself, if it declares what it uses of the limits
+        public FjsUsage usage;
         public HostFn(String name, FjsFunction impl, FjsSignature sig) {
             this.name = name;
             this.impl = impl;
             this.sig = sig;
+            this.usage = impl instanceof FjsUsage ? (FjsUsage) impl : null;
         }
     }
 
@@ -128,8 +131,11 @@ public with sharing class FjsMarshal {
             }
             converted.add(toHostArg(prm.type, prm.sobjectType, v, where0));
         }
-        if (!fn.sig.fixedUses.isEmpty() || fn.sig.usage != null) {
-            FjsQuota.checkResources(fn.name, needs(fn, converted));
+        if (fn.usage != null) {
+            Map<String, Integer> needs = needs(fn, converted);
+            if (needs != null) {
+                FjsQuota.checkResources(fn.name, needs);
+            }
         }
         FjsQuota.externalCalled = true;
         FjsQuota.currentExternal = fn.name;
@@ -154,23 +160,17 @@ public with sharing class FjsMarshal {
     }
 
     private static Map<String, Integer> needs(HostFn fn, List<Object> converted) {
-        Map<String, Integer> out = new Map<String, Integer>(fn.sig.fixedUses);
-        if (fn.sig.usage == null) {
-            return out;
+        Map<String, Integer> needs = fn.usage.estimate(converted);
+        if (needs == null) {
+            return null;
         }
-        Map<String, Integer> estimated = fn.sig.usage.estimate(converted);
-        if (estimated == null) {
-            return out;
-        }
-        for (String resource : estimated.keySet()) {
-            Integer amount = estimated.get(resource);
+        for (String resource : needs.keySet()) {
+            Integer amount = needs.get(resource);
             if (amount == null || amount < 0) {
-                throw contractViolation('The usage of ' + fn.name + ' gives ' + amount + ' for ' + resource + ' (it must be zero or more)');
+                throw contractViolation(fn.name + ' says it uses ' + amount + ' of ' + resource + ' (it must be zero or more)');
             }
-            Integer fixed = out.get(resource);
-            out.put(resource, fixed == null ? amount : fixed + amount);
         }
-        return out;
+        return needs;
     }
 
     private static Integer dateKind(FjsType type) {

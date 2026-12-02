@@ -246,20 +246,13 @@ private class FjsRecordsTest {
 
     // ---- What external functions declare to use ----
 
-    // One query for each name
-    private class QueryEachUsage implements FjsUsage {
-        public Map<String, Integer> estimate(List<Object> args) {
-            return new Map<String, Integer>{ FjsLimitsQuota.QUERIES => ((List<String>) args[0]).size() };
-        }
-    }
-
-    private class QueryEach implements FjsFunction {
+    // One query for each name, and up to 10 rows in all
+    private class QueryEach implements FjsFunction, FjsUsage {
         public FjsSignature signature() {
-            return new FjsSignature()
-                .param('names', FjsType.STRING_LIST)
-                .returns(FjsType.DECIMAL_VALUE)
-                .uses(new QueryEachUsage())
-                .uses(FjsLimitsQuota.QUERY_ROWS, 10);
+            return new FjsSignature().param('names', FjsType.STRING_LIST).returns(FjsType.DECIMAL_VALUE);
+        }
+        public Map<String, Integer> estimate(List<Object> args) {
+            return new Map<String, Integer>{ FjsLimitsQuota.QUERIES => ((List<String>) args[0]).size(), FjsLimitsQuota.QUERY_ROWS => 10 };
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             Integer n = 0;
@@ -270,9 +263,12 @@ private class FjsRecordsTest {
         }
     }
 
-    private class UnknownResource implements FjsFunction {
+    private class UnknownResource implements FjsFunction, FjsUsage {
         public FjsSignature signature() {
-            return new FjsSignature().uses('typo', 1);
+            return new FjsSignature();
+        }
+        public Map<String, Integer> estimate(List<Object> args) {
+            return new Map<String, Integer>{ 'typo' => 1 };
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return null;
@@ -327,30 +323,16 @@ private class FjsRecordsTest {
         }
     }
 
-    @IsTest
-    static void rejectsNegativeAmounts() {
-        try {
-            new FjsSignature().uses(FjsLimitsQuota.QUERIES, -1);
-            System.assert(false, 'Expected an error');
-        } catch (FjsException e) {
-            System.assert(e.getMessage().contains('zero or more'), e.getMessage());
-        }
-    }
-
     // Returns what the test sets, for each call
-    private class FixedUsage implements FjsUsage {
+    private class Noop implements FjsFunction, FjsUsage {
         public Map<String, Integer> result;
         public List<Object> seen;
+        public FjsSignature signature() {
+            return new FjsSignature().param('records', FjsType.SOBJECT_LIST, 'Account');
+        }
         public Map<String, Integer> estimate(List<Object> args) {
             seen = args;
             return result;
-        }
-    }
-
-    private class Noop implements FjsFunction {
-        public FjsUsage usage;
-        public FjsSignature signature() {
-            return new FjsSignature().param('records', FjsType.SOBJECT_LIST, 'Account').uses('dmlStatements', 1).uses(usage);
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return null;
@@ -369,26 +351,25 @@ private class FjsRecordsTest {
     }
 
     @IsTest
-    static void addsWhatTheUsageComputesToTheFixedAmounts() {
+    static void asksTheFunctionWhatItUsesBeforeEachCall() {
         RecordingQuota policy = new RecordingQuota();
-        FixedUsage usage = new FixedUsage();
         Noop fn = new Noop();
-        fn.usage = usage;
         FjsRuntime rt = new FjsRuntime().quota(policy).register('noop', fn);
-        usage.result = new Map<String, Integer>{ 'dmlRows' => 2, 'dmlStatements' => 1 };
+        fn.result = new Map<String, Integer>{ 'dmlRows' => 2, 'dmlStatements' => 1 };
         rt.run('noop([new SObject.Account({ Name: "a" }), new SObject.Account({ Name: "b" })])', null);
-        System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 2, 'dmlRows' => 2 }, policy.needs);
-        System.assert(usage.seen[0] instanceof List<Account>, 'The usage sees the arguments as the function receives them');
-        usage.result = null;
+        System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 1, 'dmlRows' => 2 }, policy.needs);
+        System.assert(fn.seen[0] instanceof List<Account>, 'The function sees the arguments as call receives them');
+        policy.needs = null;
+        fn.result = null;
         rt.run('noop([])', null);
-        System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 1 }, policy.needs);
-        usage.result = new Map<String, Integer>{ 'dmlRows' => -1 };
+        System.assertEquals(null, policy.needs, 'Nothing is checked when the function needs nothing');
+        fn.result = new Map<String, Integer>{ 'dmlRows' => -1 };
         try {
             rt.run('noop([])', null);
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
             System.assertEquals('HostContractViolation', e.errorKind);
-            System.assert(e.getMessage().contains('gives -1 for dmlRows'), e.getMessage());
+            System.assert(e.getMessage().contains('noop says it uses -1 of dmlRows'), e.getMessage());
         }
     }
 
