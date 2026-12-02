@@ -102,8 +102,8 @@ public with sharing class FjsMarshal {
         if (v instanceof Date || v instanceof Datetime || v instanceof Time) {
             return v;
         }
-        if (FjsValues.adapterFor(v) != null) {
-            // Values handled by a registered host object adapter are passed as they are
+        if (FjsValues.adapterFor(v) != null || v instanceof FjsHostConstructor) {
+            // Values handled by a registered host object adapter, and host constructors, are passed as they are
             return v;
         }
         throw new FjsException('A value of a type ForceScript cannot handle was passed (' + describe(v) + ')');

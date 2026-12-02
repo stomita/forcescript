@@ -366,6 +366,29 @@ private class FjsVmTest {
         }
     }
 
+    private class PointConstructor implements FjsHostConstructor {
+        public String constructorName() {
+            return 'Point';
+        }
+        public Object construct(List<Object> args) {
+            return new Map<String, Object>{ 'x' => args[0], 'y' => args[1] };
+        }
+        public Boolean isInstance(Object value) {
+            return false;
+        }
+    }
+
+    @IsTest
+    static void definesValuesAndConstructors() {
+        List<Object> hostList = new List<Object>{ 1, 2 };
+        FjsRuntime rt = FjsRuntime.core().define('base', hostList).define('Point', new PointConstructor());
+        System.assertEquals(
+            new List<Object>{ 3, true, 3 },
+            rt.run('base.push(3); const p = new Point(1, 2); return [base.length, Array.isArray(base), p.x + p.y]', null)
+        );
+        System.assertEquals(2, hostList.size(), 'A defined list is copied, so the script does not change the host list');
+    }
+
     @IsTest
     static void reusesTheMachineAcrossRuns() {
         FjsRuntime rt = new FjsRuntime();
