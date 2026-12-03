@@ -200,7 +200,7 @@ public with sharing class FjsRuntime {
             machine.busy = true;
             try {
                 Object result = machine.runMain();
-                Object out = io == null ? FjsValues.toHost(result) : FjsMarshal.resultToHost(io, result);
+                Object out = FjsMarshal.resultToHost(io, result);
                 machine.checkQuotaNow();
                 return out;
             } finally {

@@ -454,10 +454,19 @@ public with sharing class FjsMarshal {
     }
 
     /**
-     * The result of a script whose result the host declares: checked and converted as an argument of an external
-     * function is. A value that does not match is an error of the script that nobody can catch (the script has ended).
+     * The result of a script. With a declaration (sig), it is checked and converted as an argument of an external
+     * function is; without one (sig is null), it is converted as an ANY_VALUE argument is. A value that cannot be
+     * passed is an error of the script that nobody can catch (the script has ended).
      */
     public static Object resultToHost(FjsSignature sig, Object v) {
+        if (sig == null) {
+            // No declaration: converted by the kind of each value, as an ANY_VALUE argument is
+            try {
+                return toHostDeep(v, 'the result', 0);
+            } catch (FjsError.ThrowException e) {
+                throw resultError(FjsValues.toStr(((FjsError) e.value).message).capitalize());
+            }
+        }
         if (sig.returnType == FjsType.NONE) {
             return null;
         }

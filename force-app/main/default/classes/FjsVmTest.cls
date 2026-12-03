@@ -512,6 +512,25 @@ private class FjsVmTest {
     }
 
     @IsTest
+    static void rejectsUndeclaredResultsTheHostCannotTake() {
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
+        Map<String, String> cases = new Map<String, String>{
+            'return () => 1' => 'Cannot pass a function value (a function, an error value, a builtin object and so on) to the result',
+            'return [1, Infinity]' => 'Cannot pass Infinity or NaN to the result',
+            'return { e: new Error("x") }' => 'Cannot pass a object value (a function, an error value, a builtin object and so on) to the result'
+        };
+        for (String src : cases.keySet()) {
+            try {
+                rt.run(src, null);
+                System.assert(false, src);
+            } catch (FjsException e) {
+                System.assertEquals('ResultError', e.errorKind, src);
+                System.assertEquals(cases.get(src), e.getMessage(), src);
+            }
+        }
+    }
+
+    @IsTest
     static void definedValuesAreReadOnlyInEveryRun() {
         FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).define('conf', new Map<String, Object>{
             'limits' => new Map<String, Object>{ 'max' => 10 },
