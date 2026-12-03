@@ -44,7 +44,10 @@ public with sharing class FjsRuntime {
         return this;
     }
 
-    /** Defines a value that scripts see by name (a host name whose value is not a function). */
+    /**
+     * Defines a value that scripts see by name (a host name whose value is not a function). The value is converted
+     * once and shared by every run of this runtime, so the arrays, plain objects and Sets in it are read-only.
+     */
     public FjsRuntime define(String name, Object value) {
         checkName(name);
         definitions.put(name, value);
@@ -143,7 +146,7 @@ public with sharing class FjsRuntime {
             if (hostNames == null) {
                 hostNames = new Map<String, Object>();
                 for (String name : definitions.keySet()) {
-                    hostNames.put(name, FjsMarshal.toScript(definitions.get(name), 0));
+                    hostNames.put(name, FjsMarshal.toScriptReadOnly(definitions.get(name)));
                 }
                 for (String fnName : functions.keySet()) {
                     hostNames.put(fnName, functions.get(fnName));

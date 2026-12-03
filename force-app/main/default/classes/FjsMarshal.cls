@@ -32,6 +32,35 @@ public with sharing class FjsMarshal {
     }
 
     /**
+     * Converts a value the host defines for every run of a runtime (FjsRuntime.define): as toScript, but every array,
+     * plain object and Set in it is read-only, so that no run can change what a later run sees.
+     */
+    public static Object toScriptReadOnly(Object v) {
+        Object out = toScript(v, 0);
+        markReadOnly(out);
+        return out;
+    }
+
+    // The value was just made by toScript, so it is a tree no deeper than MAX_DEPTH
+    private static void markReadOnly(Object v) {
+        if (v instanceof FjsArray) {
+            FjsArray a = (FjsArray) v;
+            a.readOnly = true;
+            for (Object item : a.items) {
+                markReadOnly(item);
+            }
+        } else if (v instanceof FjsObject) {
+            FjsObject o = (FjsObject) v;
+            o.readOnly = true;
+            for (Object item : o.props.values()) {
+                markReadOnly(item);
+            }
+        } else if (v instanceof FjsCollections.Base) {
+            ((FjsCollections.Base) v).readOnly = true;
+        }
+    }
+
+    /**
      * Converts a host value into a script value: List<Object> becomes an array and Map<String, Object> a plain object
      * (new containers), Apex sets become Sets, and records and primitives are kept as they are.
      */

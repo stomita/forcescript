@@ -503,7 +503,7 @@ public with sharing class FjsValues {
      */
     public static void deleteProp(Object obj, Object key) {
         if (obj instanceof FjsObject) {
-            ((FjsObject) obj).props.remove(toKey(key));
+            writableProps((FjsObject) obj).remove(toKey(key));
             return;
         }
         if (obj instanceof FjsArray) {
@@ -525,7 +525,7 @@ public with sharing class FjsValues {
 
     public static Object setProp(Object obj, Object key, Object value) {
         if (obj instanceof FjsObject) {
-            ((FjsObject) obj).props.put(toKey(key), value);
+            writableProps((FjsObject) obj).put(toKey(key), value);
             return value;
         }
         if (obj instanceof FjsArray) {
@@ -568,10 +568,18 @@ public with sharing class FjsValues {
         throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + typeOf(obj));
     }
 
+    /** The properties of a plain object that the script is about to modify. */
+    public static Map<String, Object> writableProps(FjsObject o) {
+        if (o.readOnly) {
+            throw FjsError.typeError('Cannot modify a read-only object');
+        }
+        return o.props;
+    }
+
     /** The elements of an array that the script is about to modify. */
     public static List<Object> writableItems(FjsArray a) {
         if (a.readOnly) {
-            throw FjsError.typeError('Arrays of child relationships cannot be modified');
+            throw FjsError.typeError('Cannot modify a read-only array');
         }
         return a.items;
     }

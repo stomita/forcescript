@@ -780,6 +780,9 @@ public with sharing class FjsBuiltins {
                 if (v instanceof FjsArray) {
                     return ((FjsArray) v).readOnly;
                 }
+                if (v instanceof FjsObject) {
+                    return ((FjsObject) v).readOnly;
+                }
                 if (FjsValues.adapterFor(v) != null) {
                     return true;
                 }
@@ -864,8 +867,9 @@ public with sharing class FjsBuiltins {
                 if (!(target instanceof FjsObject)) {
                     throw FjsError.typeError('The target of Object.assign must be a plain object (records and other host objects cannot be modified)');
                 }
+                Map<String, Object> props = FjsValues.writableProps((FjsObject) target);
                 for (Integer i = 1; i < args.size(); i++) {
-                    FjsVm.spreadInto(((FjsObject) target).props, args[i]);
+                    FjsVm.spreadInto(props, args[i]);
                 }
                 return target;
             }
@@ -956,7 +960,7 @@ public with sharing class FjsBuiltins {
         Integer len = a.size();
         if ((id == A_PUSH || id == A_POP || id == A_SORT || id == A_REVERSE || id == A_SHIFT || id == A_UNSHIFT ||
             id == A_SPLICE || id == A_FILL) && arr.readOnly) {
-            throw FjsError.typeError('Arrays of child relationships cannot be modified (' + f.name + ')');
+            throw FjsError.typeError('Cannot modify a read-only array (' + f.name + ')');
         }
         if (id >= A_AT) {
             return invokeArrayMore(vm, f, arr, args);

@@ -17,6 +17,8 @@ public with sharing class FjsCollections {
         public Integer size = 0;
         private Map<String, Integer> primIndex = new Map<String, Integer>();
         public Boolean isMap = true;
+        // A read-only Map or Set (in a value the host defined): set, add, delete and clear are TypeErrors
+        public Boolean readOnly = false;
 
         public Integer find(Object key) {
             String pk = primitiveKey(key);
@@ -216,6 +218,9 @@ public with sharing class FjsCollections {
         Base c = (Base) receiver;
         Object a0 = args.isEmpty() ? FjsValues.UNDEFINED : args[0];
         Integer id = f.id;
+        if (c.readOnly && (id == C_SET || id == C_ADD || id == C_DELETE || id == C_CLEAR)) {
+            throw FjsError.typeError('Cannot modify a read-only ' + (c.isMap ? 'Map' : 'Set') + ' (' + f.name + ')');
+        }
         if (id == C_GET) {
             return c.getValue(a0);
         }

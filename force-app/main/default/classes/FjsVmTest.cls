@@ -383,10 +383,43 @@ private class FjsVmTest {
         List<Object> hostList = new List<Object>{ 1, 2 };
         FjsRuntime rt = FjsRuntime.core().define('base', hostList).define('Point', new PointConstructor());
         System.assertEquals(
-            new List<Object>{ 3, true, 3 },
-            rt.run('base.push(3); const p = new Point(1, 2); return [base.length, Array.isArray(base), p.x + p.y]', null)
+            new List<Object>{ 2, true, 3 },
+            rt.run('const p = new Point(1, 2); return [base.length, Array.isArray(base), p.x + p.y]', null)
         );
-        System.assertEquals(2, hostList.size(), 'A defined list is copied, so the script does not change the host list');
+    }
+
+    @IsTest
+    static void definedValuesAreReadOnlyInEveryRun() {
+        FjsRuntime rt = FjsRuntime.core().define('conf', new Map<String, Object>{
+            'limits' => new Map<String, Object>{ 'max' => 10 },
+            'tags' => new List<Object>{ 'a', new Map<String, Object>{ 'b' => 1 } },
+            'ids' => new Set<String>{ 'x' }
+        });
+        Map<String, String> attempts = new Map<String, String>{
+            'conf.limits.max = 99' => 'Cannot modify a read-only object',
+            'delete conf.limits' => 'Cannot modify a read-only object',
+            'Object.assign(conf.limits, { max: 1 })' => 'Cannot modify a read-only object',
+            'conf.tags.push("c")' => 'Cannot modify a read-only array (push)',
+            'conf.tags[0] = "z"' => 'Cannot modify a read-only array',
+            'conf.tags.sort()' => 'Cannot modify a read-only array (sort)',
+            'conf.tags[1].b = 2' => 'Cannot modify a read-only object',
+            'conf.ids.add("y")' => 'Cannot modify a read-only Set (add)',
+            'conf.ids.clear()' => 'Cannot modify a read-only Set (clear)'
+        };
+        for (String src : attempts.keySet()) {
+            try {
+                rt.run(src, null);
+                System.assert(false, src);
+            } catch (FjsException e) {
+                System.assertEquals('TypeError', e.errorKind, src);
+                System.assert(e.getMessage().contains(attempts.get(src)), src + ': ' + e.getMessage());
+            }
+        }
+        System.assertEquals(
+            new List<Object>{ 10, 'a', 1, true, true, true, 11 },
+            rt.run('const copy = { ...conf.limits }; copy.max += 1; return [conf.limits.max, conf.tags[0], conf.ids.size, Object.isFrozen(conf), Object.isFrozen(conf.tags), conf.ids.has("x"), copy.max]', null),
+            'Nothing a run tried changed the defined value, and copies of it can be changed'
+        );
     }
 
     @IsTest

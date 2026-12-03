@@ -4,6 +4,8 @@
  */
 public with sharing class FjsObject {
     public Map<String, Object> props;
+    // A read-only object (a value the host defined): assignment and delete are TypeErrors
+    public Boolean readOnly = false;
 
     public FjsObject() {
         props = new Map<String, Object>();
