@@ -469,7 +469,7 @@ private class FjsVmTest {
         Map<String, Object> first = (Map<String, Object>) ctor.received[0];
         System.assertEquals(new Set<String>{ 'a', 'c', 'd' }, first.keySet(), 'A property whose value is undefined is left out');
         System.assertEquals(new List<Object>{ 2, null }, first.get('c'));
-        System.assertEquals(new Map<String, Object>{ 'e' => null }, first.get('d'), 'Only the properties of the argument itself are left out');
+        System.assertEquals(new Map<String, Object>(), first.get('d'), 'At any depth');
         System.assertEquals(new List<Object>{ 3 }, ctor.received[1]);
         System.assertEquals(null, ctor.received[2]);
         try {
@@ -479,6 +479,36 @@ private class FjsVmTest {
             System.assertEquals('TypeError', e.errorKind);
             System.assert(e.getMessage().contains('argument 1 of new Rec'), e.getMessage());
         }
+    }
+
+    // Keeps the argument it was given
+    private class Capture implements FjsFunction {
+        public Object received;
+        public FjsSignature signature() {
+            return new FjsSignature().param('v', FjsType.ANY_VALUE);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            received = args[0];
+            return null;
+        }
+    }
+
+    @IsTest
+    static void leavesOutKeysWhoseValueIsUndefinedWhenPassingToTheHost() {
+        Capture cap = new Capture();
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).register('capture', cap);
+        String value = '{ a: 1, b: undefined, c: [undefined], d: { e: undefined }, m: new Map([["k", undefined], ["j", 2]]) }';
+        Map<String, Object> expected = new Map<String, Object>{
+            'a' => 1, 'c' => new List<Object>{ null }, 'd' => new Map<String, Object>(), 'm' => new Map<String, Object>{ 'j' => 2 }
+        };
+        rt.run('capture(' + value + ')', null);
+        System.assertEquals(expected, cap.received, 'An argument of an external function');
+        System.assertEquals(expected, rt.run('return ' + value, null), 'The result');
+        System.assertEquals(
+            expected,
+            rt.run('return ' + value, null, new FjsSignature().returns(FjsType.OBJECT_MAP)),
+            'A declared result'
+        );
     }
 
     @IsTest

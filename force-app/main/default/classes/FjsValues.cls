@@ -670,6 +670,18 @@ public with sharing class FjsValues {
         return toHost(v, 0);
     }
 
+    // A key whose value is undefined is left out (as JSON.stringify does)
+    private static Map<String, Object> toHostEntries(Map<String, Object> m, Integer level) {
+        Map<String, Object> out = new Map<String, Object>();
+        for (String k : m.keySet()) {
+            Object item = m.get(k);
+            if (!(item instanceof Undefined)) {
+                out.put(k, toHost(item, level + 1));
+            }
+        }
+        return out;
+    }
+
     private static Object toHost(Object v, Integer level) {
         if (level > 100) {
             FjsException e = new FjsException('The result is nested too deeply (possibly a circular reference)');
@@ -688,20 +700,10 @@ public with sharing class FjsValues {
             return out;
         }
         if (v instanceof FjsObject) {
-            Map<String, Object> m = ((FjsObject) v).props;
-            Map<String, Object> out = new Map<String, Object>();
-            for (String k : m.keySet()) {
-                out.put(k, toHost(m.get(k), level + 1));
-            }
-            return out;
+            return toHostEntries(((FjsObject) v).props, level);
         }
         if (v instanceof FjsCollections.ScriptMap) {
-            Map<String, Object> m = FjsCollections.toStringKeyedMap((FjsCollections.ScriptMap) v, 'the result');
-            Map<String, Object> out = new Map<String, Object>();
-            for (String k : m.keySet()) {
-                out.put(k, toHost(m.get(k), level + 1));
-            }
-            return out;
+            return toHostEntries(FjsCollections.toStringKeyedMap((FjsCollections.ScriptMap) v, 'the result'), level);
         }
         if (v instanceof FjsCollections.ScriptSet) {
             List<Object> out = new List<Object>();
