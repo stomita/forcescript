@@ -393,6 +393,82 @@ private class FjsVmTest {
         }
     }
 
+    // An external function used as a sort comparator
+    private class ByNumber implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().param('a', FjsType.DECIMAL_VALUE).param('b', FjsType.DECIMAL_VALUE).returns(FjsType.DECIMAL_VALUE);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            return (Decimal) args[0] - (Decimal) args[1];
+        }
+    }
+
+    @IsTest
+    static void sortsWithAndWithoutAComparator() {
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>())
+            .register('byNumber', new ByNumber())
+            .define('frozen', new List<Object>{ 3, 1, 2 });
+        String mixed = 'const xs = [10, "9", undefined, "10", 1, "b", "B", 2]\n';
+        List<Object> mixedSorted = new List<Object>{ 1, 10, '10', 2, '9', 'B', 'b', null };
+        System.assertEquals(mixedSorted, rt.run(mixed + 'xs.sort(); return xs', null), 'String order, undefined last, and 10 stays before "10"');
+        System.assertEquals(
+            new List<Object>{ mixedSorted, 10 },
+            rt.run(mixed + 'const ys = xs.toSorted(); return [ys, xs[0]]', null),
+            'toSorted leaves the array as it was'
+        );
+        String recs = 'const rs = [{ k: 1, v: "a" }, { k: 0, v: "b" }, { k: 1, v: "c" }, { k: 0, v: "d" }]\n';
+        Map<String, String> comparators = new Map<String, String>{
+            'a lambda' => '(x, y) => x.k - y.k',
+            'a lambda with a rest parameter' => '(...p) => p[0].k - p[1].k',
+            'a function declaration' => 'byKey'
+        };
+        for (String what : comparators.keySet()) {
+            String src = recs + 'function byKey(x, y) { return x.k - y.k }\n' +
+                'const t = rs.toSorted(' + comparators.get(what) + ').map(o => o.v).join("")\n' +
+                'const before = rs.map(o => o.v).join("")\n' +
+                'rs.sort(' + comparators.get(what) + ')\n' +
+                'return [t, before, rs.map(o => o.v).join("")]';
+            System.assertEquals(new List<Object>{ 'bdac', 'abcd', 'bdac' }, rt.run(src, null), 'Stable, with ' + what);
+        }
+        System.assertEquals(
+            new List<Object>{ new List<Object>{ 1, 3, 5, 8 }, new List<Object>{ 1, 3, 5, 8 } },
+            rt.run('const xs = [5, 3, 8, 1]; const t = xs.toSorted(byNumber); xs.sort(byNumber); return [t, xs]', null),
+            'An external function as the comparator'
+        );
+        System.assertEquals(
+            new List<Object>{ new List<Object>{ 1, 2, 3 }, new List<Object>{ 3, 2, 1 }, new List<Object>{ 3, 2, 1 }, new List<Object>{ 1, 2, 3 }, new List<Object>{ 3, 1, 2 } },
+            rt.run('return [frozen.toSorted(), frozen.toSorted((a, b) => b - a), frozen.toSorted((...p) => p[1] - p[0]), frozen.toSorted(byNumber), frozen]', null),
+            'toSorted works on a read-only array'
+        );
+        for (String src : new List<String>{ 'frozen.sort()', 'frozen.sort((a, b) => a - b)', 'frozen.sort((...p) => p[0] - p[1])', 'frozen.sort(byNumber)' }) {
+            try {
+                rt.run(src, null);
+                System.assert(false, src);
+            } catch (FjsException e) {
+                System.assertEquals('TypeError', e.errorKind, src);
+            }
+        }
+        System.assertEquals(
+            'k0k9999',
+            rt.run('const a = []; for (let i = 0; i < 20000; i++) a.push("k" + ((i * 7919) % 20000)); a.sort(); return a[0] + a[19999]', null)
+        );
+    }
+
+    @IsTest
+    static void countsSortWorkInTheQuota() {
+        List<Object> items = new List<Object>();
+        for (Integer i = 0; i < 20000; i++) {
+            items.add('k' + Math.mod(i * 7919, 20000));
+        }
+        Map<String, Object> inputs = new Map<String, Object>{ 'a' => items };
+        StepOnlyQuota policy = new StepOnlyQuota(1000000);
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
+        rt.run('return a.length', inputs);
+        Integer base = policy.checks;
+        rt.run('a.sort(); return a.length', inputs);
+        System.assert(policy.checks - base >= 15, 'Sorting 20,000 elements without a comparator checks the quota as it goes (' + (policy.checks - base) + ' more checks)');
+    }
+
     @IsTest
     static void readsHostObjects() {
         FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());

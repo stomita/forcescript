@@ -1271,32 +1271,15 @@ public with sharing class FjsBuiltins {
         }
     }
 
-    private class ScriptComparator implements Comparator<Object> {
-        private FjsVm vm;
-        private Object fnValue;
-        ScriptComparator(FjsVm vm, Object fnValue) {
-            this.vm = vm;
-            this.fnValue = fnValue;
-        }
-        public Integer compare(Object a, Object b) {
-            if (fnValue == null) {
-                Integer c = FjsValues.toStr(a).compareTo(FjsValues.toStr(b));
-                return c < 0 ? -1 : (c > 0 ? 1 : 0);
-            }
-            Object r = vm.callFunction(fnValue, FjsValues.UNDEFINED, new List<Object>{ a, b });
-            Object n = toNumber(r);
-            if (n instanceof FjsValues.NonFinite) {
-                Integer s = ((FjsValues.NonFinite) n).sign;
-                return s;
-            }
-            Decimal d = (Decimal) n;
-            return d < 0 ? -1 : (d > 0 ? 1 : 0);
-        }
-    }
-
-    /** Sorts the elements in place. */
+    /**
+     * Sorts the elements in place. undefined is not compared and goes to the end. Without a comparator, the elements
+     * are ordered by their string forms (UTF-16 code unit order, as in ECMAScript) with a native sort of the distinct
+     * strings; with one, by a stable bottom-up merge sort that merges in the same order as the VM's sort of a script
+     * function comparator (FjsVm).
+     */
     private static void sortItems(FjsVm vm, List<Object> a, Object cmp) {
-        if (!FjsValues.isUndefined(cmp)) {
+        Boolean byString = FjsValues.isUndefined(cmp);
+        if (!byString) {
             requireCallable(cmp, 'sort');
         }
         List<Object> values = new List<Object>();
@@ -1308,13 +1291,81 @@ public with sharing class FjsBuiltins {
                 values.add(v);
             }
         }
-        values.sort(new ScriptComparator(vm, FjsValues.isUndefined(cmp) ? null : cmp));
+        values = byString ? sortByString(values) : mergeSort(vm, values, cmp);
         for (Integer i = 0; i < undefCount; i++) {
             values.add(FjsValues.UNDEFINED);
         }
         for (Integer i = 0; i < values.size() && i < a.size(); i++) {
             a[i] = values[i];
         }
+    }
+
+    // Groups the values by their string forms in order of appearance and sorts the distinct strings natively, so the
+    // sort is stable and no Apex code runs per comparison
+    private static List<Object> sortByString(List<Object> values) {
+        Map<String, List<Object>> groups = new Map<String, List<Object>>();
+        List<String> keys = new List<String>();
+        for (Object v : values) {
+            FjsQuota.step(1);
+            String k = FjsValues.toStr(v);
+            List<Object> g = groups.get(k);
+            if (g == null) {
+                g = new List<Object>();
+                groups.put(k, g);
+                keys.add(k);
+            }
+            g.add(v);
+        }
+        keys.sort();
+        List<Object> out = new List<Object>();
+        for (String k : keys) {
+            out.addAll(groups.get(k));
+        }
+        return out;
+    }
+
+    // A stable bottom-up merge sort calling the comparator for each comparison (runs of width 1, 2, 4, ..., merged
+    // left to right; the right element is taken only when the comparator returns more than 0)
+    private static List<Object> mergeSort(FjsVm vm, List<Object> values, Object cmp) {
+        Integer len = values.size();
+        List<Object> items = values;
+        List<Object> buf = new List<Object>(values);
+        for (Integer width = 1; width < len; width *= 2) {
+            for (Integer lo = 0; lo < len; lo += 2 * width) {
+                Integer mid = Math.min(lo + width, len);
+                Integer hi = Math.min(lo + 2 * width, len);
+                Integer i = lo;
+                Integer j = mid;
+                Integer k = lo;
+                while (i < mid && j < hi) {
+                    FjsQuota.step(1);
+                    if (comparesGreater(vm.callFunction(cmp, FjsValues.UNDEFINED, new List<Object>{ items[i], items[j] }))) {
+                        buf[k++] = items[j++];
+                    } else {
+                        buf[k++] = items[i++];
+                    }
+                }
+                while (i < mid) {
+                    buf[k++] = items[i++];
+                }
+                while (j < hi) {
+                    buf[k++] = items[j++];
+                }
+            }
+            List<Object> t = items;
+            items = buf;
+            buf = t;
+        }
+        return items;
+    }
+
+    // Whether a comparator result means the left element comes after the right one (NaN counts as 0)
+    private static Boolean comparesGreater(Object r) {
+        if (r instanceof Integer) {
+            return (Integer) r > 0;
+        }
+        Object n = toNumber(r);
+        return n instanceof FjsValues.NonFinite ? ((FjsValues.NonFinite) n).sign > 0 : (Decimal) n > 0;
     }
 
     private static Object invokeString(FjsVm vm, Fn f, String s, List<Object> args) {

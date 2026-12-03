@@ -211,6 +211,9 @@ public with sharing class FjsVm {
             Object v = i >= argc ? FjsValues.UNDEFINED : (i == 0 ? a0 : (i == 1 ? a1 : (i == 2 ? a2 : a3)));
             locals[i] = v;
         }
+        if (c.fn.restSlot >= 0) {
+            locals[c.fn.restSlot] = restArgs(pcount, a0, a1, a2, a3, argc);
+        }
         fr.locals = locals;
         fr.env = c.env;
         fr.base = sp;
@@ -219,18 +222,32 @@ public with sharing class FjsVm {
         return fr;
     }
 
+    // The arguments beyond the parameters, for a callback with a rest parameter
+    private static FjsArray restArgs(Integer pcount, Object a0, Object a1, Object a2, Object a3, Integer argc) {
+        List<Object> rest = new List<Object>();
+        for (Integer i = pcount; i < argc; i++) {
+            rest.add(i == 0 ? a0 : (i == 1 ? a1 : (i == 2 ? a2 : a3)));
+        }
+        return new FjsArray(rest);
+    }
+
     /** Whether the array method can start in a dedicated iteration frame. If so, starts it and returns the next frame to run; otherwise null. */
     private Frame tryStartIteration(FjsBuiltins.Fn fnValue, Object receiver, List<Object> args) {
-        if (!FjsBuiltins.isIterationMethod(fnValue.id) || !(receiver instanceof FjsArray) || args.isEmpty() || !(args[0] instanceof Closure)) {
-            return null;
-        }
-        // A callback with a rest parameter takes the general path, which passes the arguments as a list
-        if (((Closure) args[0]).fn.restSlot >= 0) {
+        Boolean sorting = fnValue.id == FjsBuiltins.A_SORT || fnValue.id == FjsBuiltins.A_TOSORTED;
+        if (!(sorting || FjsBuiltins.isIterationMethod(fnValue.id)) || !(receiver instanceof FjsArray) || args.isEmpty() || !(args[0] instanceof Closure)) {
             return null;
         }
         FjsArray arr = (FjsArray) receiver;
         if (fnValue.id == FjsBuiltins.A_SORT) {
             return startSort(arr, (Closure) args[0]);
+        }
+        if (fnValue.id == FjsBuiltins.A_TOSORTED) {
+            // Sorts a copy, so the array itself may be read-only
+            return startSort(new FjsArray(new List<Object>(arr.items)), (Closure) args[0]);
+        }
+        // Other callbacks with a rest parameter take the general path, which passes the arguments as a list
+        if (((Closure) args[0]).fn.restSlot >= 0) {
+            return null;
         }
         List<Object> items = arr.items;
         IterState s = new IterState();
@@ -260,7 +277,8 @@ public with sharing class FjsVm {
         return advanceIteration(itf, null, false);
     }
 
-    // ---- sort with a comparator (a stable merge sort; each comparison enters the comparator frame and continues when it returns) ----
+    // ---- sort and toSorted with a script function as the comparator (a stable bottom-up merge sort; each comparison
+    // enters the comparator frame and continues when it returns). FjsBuiltins.sortItems merges in the same order ----
 
     private Frame startSort(FjsArray arr, Closure cb) {
         if (arr.readOnly) {
@@ -373,6 +391,9 @@ public with sharing class FjsVm {
         if (pcount > 1) { lv[1] = a1; }
         for (Integer pi = 2; pi < pcount; pi++) {
             lv[pi] = FjsValues.UNDEFINED;
+        }
+        if (s.cb.fn.restSlot >= 0) {
+            lv[s.cb.fn.restSlot] = restArgs(pcount, a0, a1, null, null, 2);
         }
         frames.add(fr);
         return fr;
@@ -756,8 +777,8 @@ public with sharing class FjsVm {
                                 pc = 0;
                             } else if (callee instanceof FjsBuiltins.Fn) {
                                 Integer fid = ((FjsBuiltins.Fn) callee).id;
-                                // Only array methods with ids from A_MAP to A_SORT can run in a dedicated iteration frame
-                                Frame next = fid >= FjsBuiltins.A_MAP && fid <= FjsBuiltins.A_SORT ? tryStartIteration((FjsBuiltins.Fn) callee, receiver, args) : null;
+                                // Only array methods with ids from A_MAP to A_SORT, and toSorted, can run in a dedicated iteration frame
+                                Frame next = (fid >= FjsBuiltins.A_MAP && fid <= FjsBuiltins.A_SORT) || fid == FjsBuiltins.A_TOSORTED ? tryStartIteration((FjsBuiltins.Fn) callee, receiver, args) : null;
                                 if (next != null) {
                                     f = next;
                                     code = f.fn.code;
