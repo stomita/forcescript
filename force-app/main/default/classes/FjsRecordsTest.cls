@@ -115,7 +115,7 @@ private class FjsRecordsTest {
             'const a = new SObject.Account({ Name: "New", NumberOfEmployees: 5, Industry: undefined })\n' +
             'const t = "Contact"\n' +
             'const c = new SObject[t]({ LastName: "L", AccountId: rec.Id })\n' +
-            'const copy = new SObject.Account(rec, { Name: "Copy" })\n' +
+            'const copy = new SObject.Account(rec, { Name: "Copy", NumberOfEmployees: undefined })\n' +
             'return [a, isRecord(a), sobjectType(c), a instanceof SObject.Account, c instanceof SObject.Account, "Account" in SObject, SObject.Typo, copy, typeof SObject.Account]',
             new Map<String, Object>{ 'rec' => acc }
         );
@@ -132,6 +132,9 @@ private class FjsRecordsTest {
         Account copy = (Account) r[7];
         System.assertEquals(acc.Id, copy.Id, 'A copy keeps the Id');
         System.assertEquals('Copy', copy.Name);
+        System.assertEquals(acc.NumberOfEmployees, copy.NumberOfEmployees, 'A property whose value is undefined leaves the field as it is');
+        System.assertNotEquals(null, acc.NumberOfEmployees);
+        System.assertEquals(false, a.isSet('Industry'));
         System.assertEquals('Acme', acc.Name, 'The original record is unchanged');
         System.assertEquals('function', r[8]);
         System.assertEquals('TypeError', errorKindOf(new FjsRuntime(), 'new SObject.Account({ Nmae: "x" })', null));

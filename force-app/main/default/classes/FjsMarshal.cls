@@ -408,6 +408,33 @@ public with sharing class FjsMarshal {
         throw FjsError.typeError('Cannot pass a ' + FjsValues.typeOf(v) + ' value (a function, an error value, a builtin object and so on) to ' + where0);
     }
 
+    /**
+     * The arguments of new on a host constructor, converted as an ANY_VALUE argument of an external function is.
+     * A property of a plain object argument whose value is undefined is left out (so new SObject.Account(rec,
+     * { Industry: undefined }) keeps the field of rec instead of setting it to null).
+     */
+    public static List<Object> constructorArgs(FjsHostConstructor ctor, List<Object> args) {
+        List<Object> out = new List<Object>();
+        for (Integer i = 0; i < args.size(); i++) {
+            String where0 = 'argument ' + (i + 1) + ' of new ' + ctor.constructorName();
+            Object a = args[i];
+            if (a instanceof FjsObject) {
+                Map<String, Object> props = ((FjsObject) a).props;
+                Map<String, Object> m = new Map<String, Object>();
+                for (String k : props.keySet()) {
+                    Object v = props.get(k);
+                    if (!FjsValues.isUndefined(v)) {
+                        m.put(k, toHostDeep(v, where0, 1));
+                    }
+                }
+                out.add(m);
+            } else {
+                out.add(toHostDeep(a, where0, 0));
+            }
+        }
+        return out;
+    }
+
     // ---- Return values of external functions ----
 
     private static Object fromHostReturn(HostFn fn, Object ret) {

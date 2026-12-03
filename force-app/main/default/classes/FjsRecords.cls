@@ -213,10 +213,11 @@ public with sharing class FjsRecords {
     // ---- new SObject.Account(...) ----
 
     public static SObject construct(FjsSObjectPlugin.SObjectConstructor ctor, List<Object> args) {
-        Object first = args.isEmpty() ? FjsValues.UNDEFINED : args[0];
+        // The arguments are host values (FjsMarshal.constructorArgs): a plain object is a Map, undefined is null
+        Object first = args.isEmpty() ? null : args[0];
         SObject rec;
-        Object overrides = args.size() > 1 ? args[1] : FjsValues.UNDEFINED;
-        if (FjsValues.isRecord(first)) {
+        Object overrides = args.size() > 1 ? args[1] : null;
+        if (first instanceof SObject) {
             SObject src = (SObject) first;
             if (src.getSObjectType() != ctor.sobjectType) {
                 throw FjsError.typeError('Cannot pass a ' + info(src.getSObjectType()).name + ' record to the ' + ctor.name + ' constructor');
@@ -226,9 +227,9 @@ public with sharing class FjsRecords {
             rec = ctor.sobjectType.newSObject();
             overrides = first;
         }
-        if (overrides instanceof FjsObject) {
-            applyValues(rec, ((FjsObject) overrides).props);
-        } else if (!FjsValues.isNullish(overrides)) {
+        if (overrides instanceof Map<String, Object>) {
+            applyValues(rec, (Map<String, Object>) overrides);
+        } else if (overrides != null) {
             throw FjsError.typeError('The argument of the ' + ctor.name + ' constructor must be a plain object or a record');
         }
         return rec;
@@ -243,9 +244,6 @@ public with sharing class FjsRecords {
             }
             if (!ti.fields.containsKey(k)) {
                 throw FjsError.typeError(ti.name + ' has no field "' + k + '"');
-            }
-            if (FjsValues.isUndefined(v)) {
-                continue;
             }
             Object converted = v == null ? null : convertForField(ti, k, v);
             try {

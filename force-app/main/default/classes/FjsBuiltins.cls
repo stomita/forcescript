@@ -401,7 +401,8 @@ public with sharing class FjsBuiltins {
     public static Object construct(Object callee, List<Object> args) {
         if (callee instanceof FjsHostConstructor) {
             // Converted like any value from the host, so that a List or Map it returns becomes an array or an object
-            return FjsMarshal.toScript(((FjsHostConstructor) callee).construct(args), 0);
+            FjsHostConstructor ctor = (FjsHostConstructor) callee;
+            return FjsMarshal.toScript(ctor.construct(FjsMarshal.constructorArgs(ctor, args)), 0);
         }
         if (callee instanceof Fn && ((Fn) callee).id == F_ERROR) {
             Fn f = (Fn) callee;

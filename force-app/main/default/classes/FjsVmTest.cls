@@ -445,6 +445,42 @@ private class FjsVmTest {
         );
     }
 
+    // Keeps the arguments it was given
+    private class RecordingConstructor implements FjsHostConstructor {
+        public List<Object> received;
+        public String constructorName() {
+            return 'Rec';
+        }
+        public Object construct(List<Object> args) {
+            received = args;
+            return 1;
+        }
+        public Boolean isInstance(Object value) {
+            return false;
+        }
+    }
+
+    @IsTest
+    static void passesHostValuesToHostConstructors() {
+        RecordingConstructor ctor = new RecordingConstructor();
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).define('Rec', ctor);
+        rt.run('new Rec({ a: 1, b: undefined, c: [2, undefined], d: { e: undefined } }, [3], undefined)', null);
+        System.assertEquals(3, ctor.received.size());
+        Map<String, Object> first = (Map<String, Object>) ctor.received[0];
+        System.assertEquals(new Set<String>{ 'a', 'c', 'd' }, first.keySet(), 'A property whose value is undefined is left out');
+        System.assertEquals(new List<Object>{ 2, null }, first.get('c'));
+        System.assertEquals(new Map<String, Object>{ 'e' => null }, first.get('d'), 'Only the properties of the argument itself are left out');
+        System.assertEquals(new List<Object>{ 3 }, ctor.received[1]);
+        System.assertEquals(null, ctor.received[2]);
+        try {
+            rt.run('new Rec({ f: () => 1 })', null);
+            System.assert(false);
+        } catch (FjsException e) {
+            System.assertEquals('TypeError', e.errorKind);
+            System.assert(e.getMessage().contains('argument 1 of new Rec'), e.getMessage());
+        }
+    }
+
     @IsTest
     static void definedValuesAreReadOnlyInEveryRun() {
         FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).define('conf', new Map<String, Object>{
