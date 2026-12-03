@@ -765,11 +765,14 @@ public with sharing class FjsBuiltins {
                 } else if (FjsValues.isNullish(v)) {
                     throw FjsError.typeError('Cannot convert null or undefined to an object');
                 } else {
-                    FjsHostAdapter ad = FjsValues.adapterFor(v);
-                    if (ad != null) {
-                        for (String k : ad.keys(v)) {
-                            Object fv = ad.get(v, k);
-                            out.add(id == 81 ? (Object) k : (id == 82 ? fv : (Object) pair(k, fv)));
+                    if (FjsValues.isHostObject(v)) {
+                        for (String k : FjsValues.hostKeys(v)) {
+                            if (id == 81) {
+                                out.add(k);
+                                continue;
+                            }
+                            Object fv = FjsValues.hostGet(v, k);
+                            out.add(id == 82 ? fv : (Object) pair(k, fv));
                         }
                     }
                 }
@@ -783,7 +786,7 @@ public with sharing class FjsBuiltins {
                 if (v instanceof FjsObject) {
                     return ((FjsObject) v).readOnly;
                 }
-                if (FjsValues.adapterFor(v) != null) {
+                if (FjsValues.isHostObject(v)) {
                     return true;
                 }
                 return !(v instanceof FjsObject || v instanceof FjsError);

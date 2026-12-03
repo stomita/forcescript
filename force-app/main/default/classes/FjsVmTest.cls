@@ -202,35 +202,36 @@ private class FjsVmTest {
     }
 
     /** An example adapter that exposes instances of a host Apex class as read-only objects. */
-    public class Point {
+    // A host class that lets scripts read its instances
+    public class Point implements FjsHostObject {
         public Integer x;
         public Integer y;
         Point(Integer x, Integer y) {
             this.x = x;
             this.y = y;
         }
-    }
-
-    private class PointAdapter implements FjsHostAdapter {
-        public Boolean handles(Object value) {
-            return value instanceof Point;
-        }
-        public Object get(Object value, String name) {
-            Point p = (Point) value;
+        public Object get(String name) {
             if (name.equals('x')) {
-                return p.x;
+                return x;
             }
             if (name.equals('y')) {
-                return p.y;
+                return y;
+            }
+            if (name.equals('both')) {
+                return new List<Object>{ x, y };
             }
             return FjsValues.UNDEFINED;
         }
-        public Boolean has(Object value, String name) {
-            return name.equals('x') || name.equals('y');
+        public Boolean has(String name) {
+            return name.equals('x') || name.equals('y') || name.equals('both');
         }
-        public List<String> keys(Object value) {
+        public List<String> keys() {
             return new List<String>{ 'x', 'y' };
         }
+    }
+
+    // A host class that implements neither FjsHostObject nor FjsHostConstructor
+    public class Opaque {
     }
 
     @IsTest
@@ -346,9 +347,18 @@ private class FjsVmTest {
     }
 
     @IsTest
-    static void usesCustomHostAdapter() {
-        FjsRuntime rt = FjsRuntime.core().hostAdapter(new PointAdapter());
-        Map<String, Object> inputs = new Map<String, Object>{ 'p' => new Point(3, 4) };
+    static void readsHostObjects() {
+        FjsRuntime rt = FjsRuntime.core();
+        Point pt = new Point(3, 4);
+        Map<String, Object> inputs = new Map<String, Object>{ 'p' => pt };
+        System.assertEquals(new List<Object>{ 2, true }, rt.run('p.both.push(9); return [p.both.length, Array.isArray(p.both)]', inputs), 'A List the host object returns becomes a new array');
+        System.assert(rt.run('return p', inputs) === pt, 'The same instance goes back to the host');
+        try {
+            rt.run('return 1', new Map<String, Object>{ 'o' => new Opaque() });
+            System.assert(false);
+        } catch (FjsException e) {
+            System.assert(e.getMessage().startsWith('A value of a type ForceScript cannot handle was passed'), e.getMessage());
+        }
         System.assertEquals(5, rt.run('return Math.sqrt(p.x ** 2 + p.y ** 2)', inputs));
         System.assertEquals(new List<Object>{ true, false, 'x,y' }, rt.run('return ["x" in p, "z" in p, Object.keys(p).join()]', inputs));
         System.assertEquals('{"x":3,"y":4,"z":1}', rt.run('return JSON.stringify({ ...p, z: 1 })', inputs));

@@ -23,9 +23,6 @@ public with sharing class FjsValues {
         }
     }
 
-    // The host object adapters registered in the runtime (FjsRuntime sets them for each run)
-    public static List<FjsHostAdapter> adapters = new List<FjsHostAdapter>();
-
     public static final Undefined UNDEFINED = new Undefined();
     public static final Uninitialized TDZ = new Uninitialized();
     public static final NonFinite INFINITY = new NonFinite(1);
@@ -39,21 +36,40 @@ public with sharing class FjsValues {
         return v instanceof SObject;
     }
 
-    /** The host object adapter that handles this value, or null. */
-    public static FjsHostAdapter adapterFor(Object v) {
-        for (FjsHostAdapter a : adapters) {
-            if (a.handles(v)) {
-                return a;
-            }
+    // ---- Host objects: records, and instances of host classes that implement FjsHostObject ----
+
+    /** Whether the value is a host object that scripts read by name. */
+    public static Boolean isHostObject(Object v) {
+        return v instanceof SObject || v instanceof FjsHostObject;
+    }
+
+    public static Object hostGet(Object v, String name) {
+        if (v instanceof SObject) {
+            return FjsRecords.get((SObject) v, name);
         }
-        return null;
+        Object r = ((FjsHostObject) v).get(name);
+        return r instanceof Undefined ? r : FjsMarshal.toScript(r, 0);
+    }
+
+    public static Boolean hostHas(Object v, String name) {
+        if (v instanceof SObject) {
+            return FjsRecords.has((SObject) v, name);
+        }
+        return ((FjsHostObject) v).has(name);
+    }
+
+    public static List<String> hostKeys(Object v) {
+        if (v instanceof SObject) {
+            return FjsRecords.keys((SObject) v);
+        }
+        return ((FjsHostObject) v).keys();
     }
 
     /** Turns a host object into the properties of a plain object (used by spread and JSON.stringify). */
-    public static Map<String, Object> hostEntries(FjsHostAdapter a, Object v) {
+    public static Map<String, Object> hostEntries(Object v) {
         Map<String, Object> out = new Map<String, Object>();
-        for (String k : a.keys(v)) {
-            out.put(k, a.get(v, k));
+        for (String k : hostKeys(v)) {
+            out.put(k, hostGet(v, k));
         }
         return out;
     }
@@ -489,9 +505,8 @@ public with sharing class FjsValues {
         if (obj instanceof FjsRegex) {
             return FjsBuiltins.regexProp((FjsRegex) obj, toKey(key));
         }
-        FjsHostAdapter a = adapterFor(obj);
-        if (a != null) {
-            return a.get(obj, toKey(key));
+        if (isHostObject(obj)) {
+            return hostGet(obj, toKey(key));
         }
         return UNDEFINED;
     }
@@ -562,7 +577,7 @@ public with sharing class FjsValues {
         if (isNullish(obj)) {
             throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + toStr(obj));
         }
-        if (adapterFor(obj) != null) {
+        if (isHostObject(obj)) {
             throw FjsError.typeError('Cannot assign to a host object such as a record (for a record, copy it with changes, as in new SObject.Account(rec, { ... }))');
         }
         throw FjsError.typeError('Cannot write property "' + toKey(key) + '" of ' + typeOf(obj));
@@ -625,9 +640,8 @@ public with sharing class FjsValues {
         if (obj instanceof FjsBuiltins.Fn || obj instanceof FjsBuiltins.Namespace || obj instanceof FjsVm.Closure || obj instanceof FjsMarshal.HostFn || obj instanceof FjsHostConstructor || obj instanceof FjsCollections.Base || FjsDates.isDateValue(obj)) {
             return !(getProp(obj, key) instanceof Undefined);
         }
-        FjsHostAdapter a = adapterFor(obj);
-        if (a != null) {
-            return a.has(obj, toKey(key));
+        if (isHostObject(obj)) {
+            return hostHas(obj, toKey(key));
         }
         throw FjsError.typeError('The right side of in must be an object');
     }

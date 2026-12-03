@@ -1,20 +1,29 @@
 /**
  * The Salesforce components. Installing them in a runtime makes the following available:
- * - reading records (SObjects) as host objects (FjsSObjectAdapter)
  * - SObject: a constructor for each SObject type in the org (new SObject.Account({...}), new SObject[t]({...}))
  * - isRecord(x), recordType(x)
  * new FjsRuntime() creates a runtime with these installed. FjsRuntime.core() does not install them.
  */
 public with sharing class FjsSalesforce {
     public static void install(FjsRuntime rt) {
-        rt.hostAdapter(new FjsSObjectAdapter());
         rt.define('SObject', new SObjectNamespace());
         rt.register('isRecord', new IsRecordFn());
         rt.register('recordType', new RecordTypeFn());
     }
 
     /** The SObject value in scripts. Reading a property returns the constructor for the type of that name. */
-    public class SObjectNamespace {
+    public class SObjectNamespace implements FjsHostObject {
+        public Object get(String name) {
+            return constructorFor(name);
+        }
+
+        public Boolean has(String name) {
+            return !FjsValues.isUndefined(constructorFor(name));
+        }
+
+        public List<String> keys() {
+            return new List<String>();
+        }
     }
 
     /** Constructors such as SObject.Account. */

@@ -67,9 +67,8 @@ public with sharing class FjsJson {
         } else if (v instanceof FjsError) {
             writeObject(((FjsError) v).props, out, indent, current, level);
         } else {
-            FjsHostAdapter a = FjsValues.adapterFor(v);
-            if (a != null) {
-                writeObject(FjsValues.hostEntries(a, v), out, indent, current, level);
+            if (FjsValues.isHostObject(v)) {
+                writeObject(FjsValues.hostEntries(v), out, indent, current, level);
             } else {
                 out.add('{}');
             }

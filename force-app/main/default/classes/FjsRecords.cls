@@ -14,6 +14,10 @@ public with sharing class FjsRecords {
         public Set<String> childRelationships = new Set<String>();
     }
 
+    // Strict reads (FjsRuntime sets it for each run): reading a field that was not queried, or a name that is neither a
+    // field nor a relationship, is a TypeError instead of undefined
+    public static Boolean strictReads = false;
+
     private static Map<Schema.SObjectType, TypeInfo> infoByType = new Map<Schema.SObjectType, TypeInfo>();
     // The exact field names of every type described so far. Used for the fast read path
     private static Set<String> knownFieldNames = new Set<String>();
@@ -50,7 +54,7 @@ public with sharing class FjsRecords {
         return FjsError.typeError(ti.name + '.' + name + ' is ' + why + ' (strict record reads)');
     }
 
-    public static Object get(SObject rec, String name, Boolean strictRead) {
+    public static Object get(SObject rec, String name) {
         // Fast path: if the name is an exact field name of some type, read it without looking up the type (getSObjectType and isSet each take about 5µs per call).
         // Only when the value is null, isSet tells "queried and empty" from "not queried". A name that is not a field of this type throws, so it goes to the regular path
         if (knownFieldNames.contains(name)) {
@@ -72,17 +76,17 @@ public with sharing class FjsRecords {
                 // Decided by the regular path
             }
         }
-        return getSlow(rec, name, strictRead);
+        return getSlow(rec, name);
     }
 
-    private static Object getSlow(SObject rec, String name, Boolean strictRead) {
+    private static Object getSlow(SObject rec, String name) {
         if (rec instanceof AggregateResult) {
-            return aggregateValue((AggregateResult) rec, name, strictRead);
+            return aggregateValue((AggregateResult) rec, name);
         }
         TypeInfo ti = info(rec.getSObjectType());
         if (ti.fields.containsKey(name)) {
             if (!rec.isSet(name)) {
-                if (strictRead) {
+                if (strictReads) {
                     throw strictError(ti, name, 'not queried');
                 }
                 return FjsValues.UNDEFINED;
@@ -93,7 +97,7 @@ public with sharing class FjsRecords {
             try {
                 return rec.getSObject(name);
             } catch (SObjectException e) {
-                if (strictRead) {
+                if (strictReads) {
                     throw strictError(ti, name, 'not queried');
                 }
                 return FjsValues.UNDEFINED;
@@ -109,13 +113,13 @@ public with sharing class FjsRecords {
                 FjsQuota.step(children.size());
                 return FjsArray.ofChildRecords(children);
             } catch (SObjectException e) {
-                if (strictRead) {
+                if (strictReads) {
                     throw strictError(ti, name, 'not queried');
                 }
                 return FjsValues.UNDEFINED;
             }
         }
-        if (strictRead) {
+        if (strictReads) {
             throw strictError(ti, name, 'neither a field nor a relationship');
         }
         return FjsValues.UNDEFINED;
@@ -141,11 +145,11 @@ public with sharing class FjsRecords {
     // There is no field definition (describe), so column names (aliases, expr0 and the like, grouped fields) are read as they are with Apex get.
     // A name that is not a column throws SObjectException, so it becomes undefined, like a field that was not queried
 
-    private static Object aggregateValue(AggregateResult rec, String name, Boolean strictRead) {
+    private static Object aggregateValue(AggregateResult rec, String name) {
         try {
             return fieldValue(null, name, rec.get(name));
         } catch (SObjectException e) {
-            if (strictRead) {
+            if (strictReads) {
                 throw FjsError.typeError('The aggregate result has no column "' + name + '" (strict record reads)');
             }
             return FjsValues.UNDEFINED;

@@ -10,7 +10,7 @@ public with sharing class FjsRuntime {
     public FjsQuotaPolicy quotaPolicy;
     private Map<String, FjsMarshal.HostFn> functions = new Map<String, FjsMarshal.HostFn>();
     private Map<String, Object> definitions = new Map<String, Object>();
-    private List<FjsHostAdapter> adapters = new List<FjsHostAdapter>();
+    private Boolean strictRecordReads = false;
     // Reused across runs: the table of registered functions and defined values (rebuilt when registrations change), the VM, and the default quota policy
     private Map<String, Object> hostNames;
     private FjsVm vm;
@@ -35,12 +35,6 @@ public with sharing class FjsRuntime {
     /** Replaces the quota policy. */
     public FjsRuntime quota(FjsQuotaPolicy policy) {
         quotaPolicy = policy;
-        return this;
-    }
-
-    /** Registers a host object adapter. Adapters registered earlier take precedence. */
-    public FjsRuntime hostAdapter(FjsHostAdapter adapter) {
-        adapters.add(adapter);
         return this;
     }
 
@@ -78,11 +72,7 @@ public with sharing class FjsRuntime {
 
     /** Strict reads of records. Reading a field that was not queried, or a name that does not exist, is an error. */
     public FjsRuntime strictRecordRead(Boolean value) {
-        for (FjsHostAdapter a : adapters) {
-            if (a instanceof FjsSObjectAdapter) {
-                ((FjsSObjectAdapter) a).strictRead = value;
-            }
-        }
+        strictRecordReads = value;
         return this;
     }
 
@@ -140,8 +130,8 @@ public with sharing class FjsRuntime {
 
     public Object execute(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
         FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy());
-        List<FjsHostAdapter> previousAdapters = FjsValues.adapters;
-        FjsValues.adapters = adapters;
+        Boolean previousStrictReads = FjsRecords.strictReads;
+        FjsRecords.strictReads = strictRecordReads;
         try {
             if (hostNames == null) {
                 hostNames = new Map<String, Object>();
@@ -189,7 +179,7 @@ public with sharing class FjsRuntime {
             throw FjsException.uncaught(ex, program);
         } finally {
             FjsQuota.restore(previousQuota);
-            FjsValues.adapters = previousAdapters;
+            FjsRecords.strictReads = previousStrictReads;
         }
     }
 

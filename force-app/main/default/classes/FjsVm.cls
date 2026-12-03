@@ -93,7 +93,6 @@ public with sharing class FjsVm {
     private List<Handler> handlers = new List<Handler>();
     private Integer steps = 0;
     // If the first registered adapter is the standard record adapter, record reads go straight to it (the precedence by registration order is unchanged)
-    private FjsSObjectAdapter recordAdapter;
     // The number of elements advanced by dedicated iteration frames. Passed to FjsQuota in batches
     private Integer iterWork = 0;
     private static final Integer ITER_WORK_BATCH = 64;
@@ -119,8 +118,6 @@ public with sharing class FjsVm {
         steps = 0;
         nextCheck = CHECK_INTERVAL;
         iterWork = 0;
-        List<FjsHostAdapter> adapters = FjsValues.adapters;
-        recordAdapter = !adapters.isEmpty() && adapters[0] instanceof FjsSObjectAdapter ? (FjsSObjectAdapter) adapters[0] : null;
     }
 
     private void countIterWork() {
@@ -607,9 +604,9 @@ public with sharing class FjsVm {
                                 stack[sp - 1] = key.equals('length') ? (Object) ((String) o).length() : FjsBuiltins.stringMethod(key);
                             } else if (o instanceof FjsCollections.Base) {
                                 stack[sp - 1] = key.equals('size') ? (Object) ((FjsCollections.Base) o).size : FjsCollections.method((FjsCollections.Base) o, key);
-                            } else if (recordAdapter != null && o instanceof SObject) {
-                                // Records match none of the builtin values and are handled by the first registered adapter, so the result is the same as the generic path
-                                stack[sp - 1] = FjsRecords.get((SObject) o, key, recordAdapter.strictRead);
+                            } else if (o instanceof SObject) {
+                                // Records match none of the builtin values, so the result is the same as the generic path
+                                stack[sp - 1] = FjsRecords.get((SObject) o, key);
                             } else if (o instanceof Date) {
                                 stack[sp - 1] = FjsDates.getProp(o, key);
                             } else {
@@ -1274,9 +1271,8 @@ public with sharing class FjsVm {
         } else if (src instanceof FjsError) {
             target.putAll(((FjsError) src).props);
         } else {
-            FjsHostAdapter a = FjsValues.adapterFor(src);
-            if (a != null) {
-                target.putAll(FjsValues.hostEntries(a, src));
+            if (FjsValues.isHostObject(src)) {
+                target.putAll(FjsValues.hostEntries(src));
             }
         }
     }
