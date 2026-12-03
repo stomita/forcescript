@@ -212,7 +212,7 @@ public with sharing class FjsRecords {
 
     // ---- new SObject.Account(...) ----
 
-    public static SObject construct(FjsSalesforce.SObjectConstructor ctor, List<Object> args) {
+    public static SObject construct(FjsSObjectPlugin.SObjectConstructor ctor, List<Object> args) {
         Object first = args.isEmpty() ? FjsValues.UNDEFINED : args[0];
         SObject rec;
         Object overrides = args.size() > 1 ? args[1] : FjsValues.UNDEFINED;

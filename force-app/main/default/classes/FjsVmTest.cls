@@ -234,17 +234,64 @@ private class FjsVmTest {
     public class Opaque {
     }
 
+    // A plugin that adds one value and one function
+    private class GreetingPlugin implements FjsPlugin {
+        public void apply(FjsRuntime runtime) {
+            runtime.define('greeting', 'hello');
+            runtime.register('shout', new Shout());
+        }
+    }
+
+    private class Shout implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().param('s', FjsType.STRING_VALUE).returns(FjsType.STRING_VALUE);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            return ((String) args[0]).toUpperCase();
+        }
+    }
+
     @IsTest
-    static void coreRuntimeHasNoSalesforceParts() {
-        FjsRuntime core = FjsRuntime.core();
-        System.assertEquals(new List<Object>{ 'undefined', 'undefined', 'object' }, core.run('return [typeof SObject, typeof isRecord, typeof Math]', null));
-        System.assertEquals(new List<Object>{ 'object', 'function' }, new FjsRuntime().run('return [typeof SObject, typeof isRecord]', null));
+    static void appliesTheGivenPlugins() {
+        String src = 'return [typeof SObject, typeof isRecord, typeof sobjectType, typeof greeting, typeof shout, typeof Math]';
+        System.assertEquals(
+            new List<Object>{ 'object', 'function', 'function', 'undefined', 'undefined', 'object' },
+            new FjsRuntime().run(src, null),
+            'The default plugin is FjsSObjectPlugin'
+        );
+        System.assertEquals(
+            new List<Object>{ 'undefined', 'undefined', 'undefined', 'undefined', 'undefined', 'object' },
+            new FjsRuntime(new List<FjsPlugin>()).run(src, null)
+        );
+        System.assertEquals(
+            new List<Object>{ 'undefined', 'undefined', 'undefined', 'string', 'function', 'object' },
+            new FjsRuntime(new List<FjsPlugin>{ new GreetingPlugin() }).run(src, null)
+        );
+        System.assertEquals('HELLO', new FjsRuntime(new Map<String, Object>(), new List<FjsPlugin>{ new GreetingPlugin() }).run('return shout(greeting)', null));
+    }
+
+    @IsTest
+    static void rejectsUnknownSettings() {
+        Map<Map<String, Object>, String> cases = new Map<Map<String, Object>, String>{
+            new Map<String, Object>{ 'strictRecordRead' => true } => 'Unknown setting: strictRecordRead',
+            new Map<String, Object>{ 'STRICTRECORDREADS' => true } => 'Unknown setting: STRICTRECORDREADS',
+            new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => 'true' } => 'The setting strictRecordReads must be true or false (got true)',
+            new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => null } => 'The setting strictRecordReads must be true or false (got null)'
+        };
+        for (Map<String, Object> config : cases.keySet()) {
+            try {
+                new FjsRuntime(config);
+                System.assert(false, String.valueOf(config));
+            } catch (FjsException e) {
+                System.assertEquals(cases.get(config), e.getMessage());
+            }
+        }
     }
 
     @IsTest
     static void usesCustomQuotaPolicy() {
         StepOnlyQuota policy = new StepOnlyQuota(3);
-        FjsRuntime rt = FjsRuntime.core().quota(policy);
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
         System.assertEquals(3, rt.run('return 1 + 2', null));
         try {
             rt.run('let i = 0\nwhile (true) { i++ }', null);
@@ -259,7 +306,7 @@ private class FjsVmTest {
     static void countsRegexWorkInTheQuota() {
         // The script runs only a few instructions; the checks come from the matching work
         StepOnlyQuota policy = new StepOnlyQuota(3);
-        FjsRuntime rt = FjsRuntime.core().quota(policy);
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
         String src = 'return s.replace(/a/g, "b").length';
         System.assertEquals(500, rt.run(src, new Map<String, Object>{ 's' => 'a'.repeat(500) }));
         try {
@@ -276,7 +323,7 @@ private class FjsVmTest {
         String src = 'let x = 0;\n' + 'x = x + 1;\n'.repeat(2000) + 'return x';
         StepOnlyQuota policy = new StepOnlyQuota(3);
         try {
-            FjsRuntime.core().quota(policy).run(src, null);
+            new FjsRuntime(new List<FjsPlugin>()).quota(policy).run(src, null);
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
             System.assertEquals('QuotaExceeded', e.errorKind);
@@ -285,12 +332,12 @@ private class FjsVmTest {
         // Without a runtime, the compilation uses the default quota, and finishes within it
         System.assertNotEquals(null, FjsScript.compile(src));
         System.assert(!FjsQuota.isActive());
-        System.assertEquals(2000, FjsRuntime.core().run(src, null));
+        System.assertEquals(2000, new FjsRuntime(new List<FjsPlugin>()).run(src, null));
     }
 
     @IsTest
     static void limitsTheDepthOfJsonParse() {
-        FjsRuntime rt = FjsRuntime.core();
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
         String src = 'try { return JSON.parse(s).length } catch (e) { return e.name + ": " + e.message }';
         Integer ok = FjsJson.MAX_PARSE_DEPTH;
         System.assertEquals(1, rt.run(src, new Map<String, Object>{ 's' => '['.repeat(ok) + '1' + ']'.repeat(ok) }));
@@ -305,7 +352,7 @@ private class FjsVmTest {
     static void handlesValuesNestedThousandsOfLevelsDeep() {
         // Apex's instanceof on a bare List or Map can walk its contents, and on a value this deep that stops the
         // transaction with an error nobody can catch. Arrays and objects are FjsArray and FjsObject, so it never does
-        FjsRuntime rt = FjsRuntime.core();
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
         String build = 'let o = {}\nfor (let i = 0; i < 3000; i++) o = { next: o }\nlet a = []\nfor (let i = 0; i < 3000; i++) a = [a]\n';
         System.assertEquals(
             new List<Object>{ 3000, 3000, true, 1, 1, 2, 0, true },
@@ -331,7 +378,7 @@ private class FjsVmTest {
     static void countsJsonWorkInTheQuota() {
         // The script runs only a few instructions; the checks come from converting the values
         StepOnlyQuota policy = new StepOnlyQuota(3);
-        FjsRuntime rt = FjsRuntime.core().quota(policy);
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
         String small = '[' + '1,'.repeat(499) + '1]';
         String large = '[' + '1,'.repeat(19999) + '1]';
         System.assertEquals(500, rt.run('return JSON.parse(s).length', new Map<String, Object>{ 's' => small }));
@@ -348,7 +395,7 @@ private class FjsVmTest {
 
     @IsTest
     static void readsHostObjects() {
-        FjsRuntime rt = FjsRuntime.core();
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
         Point pt = new Point(3, 4);
         Map<String, Object> inputs = new Map<String, Object>{ 'p' => pt };
         System.assertEquals(new List<Object>{ 2, true }, rt.run('p.both.push(9); return [p.both.length, Array.isArray(p.both)]', inputs), 'A List the host object returns becomes a new array');
@@ -391,7 +438,7 @@ private class FjsVmTest {
     @IsTest
     static void definesValuesAndConstructors() {
         List<Object> hostList = new List<Object>{ 1, 2 };
-        FjsRuntime rt = FjsRuntime.core().define('base', hostList).define('Point', new PointConstructor());
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).define('base', hostList).define('Point', new PointConstructor());
         System.assertEquals(
             new List<Object>{ 2, true, 3 },
             rt.run('const p = new Point(1, 2); return [base.length, Array.isArray(base), p.x + p.y]', null)
@@ -400,7 +447,7 @@ private class FjsVmTest {
 
     @IsTest
     static void definedValuesAreReadOnlyInEveryRun() {
-        FjsRuntime rt = FjsRuntime.core().define('conf', new Map<String, Object>{
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).define('conf', new Map<String, Object>{
             'limits' => new Map<String, Object>{ 'max' => 10 },
             'tags' => new List<Object>{ 'a', new Map<String, Object>{ 'b' => 1 } },
             'ids' => new Set<String>{ 'x' }

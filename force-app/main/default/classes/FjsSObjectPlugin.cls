@@ -1,14 +1,14 @@
 /**
- * The Salesforce components. Installing them in a runtime makes the following available:
+ * The names for records that a runtime gives scripts by default:
  * - SObject: a constructor for each SObject type in the org (new SObject.Account({...}), new SObject[t]({...}))
- * - isRecord(x), recordType(x)
- * new FjsRuntime() creates a runtime with these installed. FjsRuntime.core() does not install them.
+ * - isRecord(x), sobjectType(x)
+ * Reading records is part of the language core and does not depend on this plugin.
  */
-public with sharing class FjsSalesforce {
-    public static void install(FjsRuntime rt) {
+public with sharing class FjsSObjectPlugin implements FjsPlugin {
+    public void apply(FjsRuntime rt) {
         rt.define('SObject', new SObjectNamespace());
         rt.register('isRecord', new IsRecordFn());
-        rt.register('recordType', new RecordTypeFn());
+        rt.register('sobjectType', new SObjectTypeFn());
     }
 
     /** The SObject value in scripts. Reading a property returns the constructor for the type of that name. */
@@ -78,7 +78,7 @@ public with sharing class FjsSalesforce {
         }
     }
 
-    private class RecordTypeFn implements FjsFunction {
+    private class SObjectTypeFn implements FjsFunction {
         public FjsSignature signature() {
             return new FjsSignature().param('value', FjsType.ANY_VALUE).optional().nullable().returns(FjsType.STRING_VALUE).returnsNullable();
         }

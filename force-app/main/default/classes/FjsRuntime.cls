@@ -10,26 +10,63 @@ public with sharing class FjsRuntime {
     public FjsQuotaPolicy quotaPolicy;
     private Map<String, FjsMarshal.HostFn> functions = new Map<String, FjsMarshal.HostFn>();
     private Map<String, Object> definitions = new Map<String, Object>();
+    // Settings given to the constructor (see the keys below)
     private Boolean strictRecordReads = false;
     // Reused across runs: the table of registered functions and defined values (rebuilt when registrations change), the VM, and the default quota policy
     private Map<String, Object> hostNames;
     private FjsVm vm;
     private FjsLimitsQuota defaultQuota;
 
-    /** A runtime with the Salesforce components (FjsSalesforce) installed. */
+    // ---- Settings (the keys of the config map) ----
+
+    /**
+     * true: reading a field of a record that was not queried, or a name that is neither a field nor a relationship,
+     * is a TypeError. false (the default): such a read gives undefined.
+     */
+    public static final String STRICT_RECORD_READS = 'strictRecordReads';
+
+    /** A runtime with the default settings and the default plugin (FjsSObjectPlugin). */
     public FjsRuntime() {
-        FjsSalesforce.install(this);
+        this(new Map<String, Object>(), defaultPlugins());
     }
 
-    private FjsRuntime(Boolean withSalesforce) {
-        if (withSalesforce) {
-            FjsSalesforce.install(this);
+    /** A runtime with the given settings (keys such as STRICT_RECORD_READS) and the default plugin. */
+    public FjsRuntime(Map<String, Object> config) {
+        this(config, defaultPlugins());
+    }
+
+    /** A runtime with the default settings and the given plugins only (an empty list applies none). */
+    public FjsRuntime(List<FjsPlugin> plugins) {
+        this(new Map<String, Object>(), plugins);
+    }
+
+    /**
+     * A runtime with the given settings and the given plugins only. A key that is not a setting, or a value of the
+     * wrong type, is an FjsException.
+     */
+    public FjsRuntime(Map<String, Object> config, List<FjsPlugin> plugins) {
+        applyConfig(config == null ? new Map<String, Object>() : config);
+        for (FjsPlugin p : plugins == null ? new List<FjsPlugin>() : plugins) {
+            p.apply(this);
         }
     }
 
-    /** A runtime with only the language core and the standard builtins such as Math and JSON. */
-    public static FjsRuntime core() {
-        return new FjsRuntime(false);
+    private static List<FjsPlugin> defaultPlugins() {
+        return new List<FjsPlugin>{ new FjsSObjectPlugin() };
+    }
+
+    private void applyConfig(Map<String, Object> config) {
+        for (String key : config.keySet()) {
+            Object value = config.get(key);
+            if (STRICT_RECORD_READS.equals(key)) {
+                if (!(value instanceof Boolean)) {
+                    throw new FjsException('The setting ' + key + ' must be true or false (got ' + value + ')');
+                }
+                strictRecordReads = (Boolean) value;
+            } else {
+                throw new FjsException('Unknown setting: ' + key);
+            }
+        }
     }
 
     /** Replaces the quota policy. */
@@ -67,12 +104,6 @@ public with sharing class FjsRuntime {
         }
         functions.put(name, new FjsMarshal.HostFn(name, fn, sig));
         hostNames = null;
-        return this;
-    }
-
-    /** Strict reads of records. Reading a field that was not queried, or a name that does not exist, is an error. */
-    public FjsRuntime strictRecordRead(Boolean value) {
-        strictRecordReads = value;
         return this;
     }
 

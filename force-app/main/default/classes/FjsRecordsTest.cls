@@ -41,7 +41,7 @@ private class FjsRecordsTest {
         System.assertEquals(new Set<String>{ 'n', 'c', 'm', 'AccountId' }, new Set<String>((List<String>) JSON.deserialize(JSON.serialize(r[2]), List<String>.class)), 'Columns whose value is null are included as columns of the aggregate result');
         System.assertEquals(new List<Object>{ true, false }, new List<Object>{ r[3], r[4] });
         System.assertEquals('{"n":"Jones","c":1,"m":null,"AccountId":0}', r[5]);
-        FjsRuntime strict = new FjsRuntime().strictRecordRead(true);
+        FjsRuntime strict = new FjsRuntime(new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => true });
         System.assertEquals('TypeError', errorKindOf(strict, 'return rows[0].missing', new Map<String, Object>{ 'rows' => rows }));
     }
 
@@ -85,13 +85,14 @@ private class FjsRecordsTest {
     }
 
     @IsTest
-    static void strictRecordRead() {
+    static void readsStrictlyWhenConfigured() {
         Map<String, Object> inputs = new Map<String, Object>{ 'rec' => queried() };
-        FjsRuntime rt = new FjsRuntime().strictRecordRead(true);
+        FjsRuntime rt = new FjsRuntime(new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => true });
         System.assertEquals('TypeError', errorKindOf(rt, 'return rec.Industry', inputs));
         System.assertEquals('TypeError', errorKindOf(rt, 'return rec.Nmae', inputs));
         System.assertEquals('Acme', rt.run('return rec.Name', inputs));
         System.assertEquals(null, rt.run('return { ...rec }.Industry', inputs), 'A spread result is a plain object');
+        System.assertEquals('undefined', new FjsRuntime().run('return typeof rec.Industry', inputs), 'The setting belongs to the runtime that was given it');
     }
 
     @IsTest
@@ -115,7 +116,7 @@ private class FjsRecordsTest {
             'const t = "Contact"\n' +
             'const c = new SObject[t]({ LastName: "L", AccountId: rec.Id })\n' +
             'const copy = new SObject.Account(rec, { Name: "Copy" })\n' +
-            'return [a, isRecord(a), recordType(c), a instanceof SObject.Account, c instanceof SObject.Account, "Account" in SObject, SObject.Typo, copy, typeof SObject.Account]',
+            'return [a, isRecord(a), sobjectType(c), a instanceof SObject.Account, c instanceof SObject.Account, "Account" in SObject, SObject.Typo, copy, typeof SObject.Account]',
             new Map<String, Object>{ 'rec' => acc }
         );
         Account a = (Account) r[0];

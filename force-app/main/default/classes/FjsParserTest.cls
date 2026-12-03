@@ -220,7 +220,7 @@ private class FjsParserTest {
     @IsTest
     static void compilesTheDeepestNestingTheLimitsAllow() {
         // Shapes that take the most Apex frames per level, at the depth the parser and the analyzer still accept
-        FjsRuntime rt = FjsRuntime.core();
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
         System.assertEquals(2, rt.run('let a = 1; ' + 'if (a) { '.repeat(48) + 'a = 2;' + ' }'.repeat(48) + ' return a', null));
         System.assertEquals(101, rt.run('let a = 1; ' + 'if (a) { '.repeat(48) + 'a = ' + 'a + '.repeat(100) + 'a;' + ' }'.repeat(48) + ' return a', null));
         System.assertEquals(49, rt.run('let a = 0; ' + 'try { '.repeat(48) + 'a++;' + ' } finally { a++ }'.repeat(48) + ' return a', null));
