@@ -2,7 +2,7 @@
  * The entry point for quota checks. The actual decision is delegated to the FjsQuotaPolicy passed by the runtime.
  * Besides VM instructions, long loops inside builtins and conversions at the boundary also check every fixed number
  * of items.
- * Running out of quota is an FjsException (errorKind 'QuotaExceeded') that scripts cannot catch.
+ * Running out of quota is an FjsException (name 'QuotaExceeded') that scripts cannot catch.
  */
 public with sharing class FjsQuota {
     public static final Integer INTERVAL = 1024;
@@ -160,7 +160,7 @@ public with sharing class FjsQuota {
     public static FjsException exceeded(String message) {
         String ext = currentExternal;
         FjsException e = new FjsException(message + (ext != null ? ' (while running external function ' + ext + ')' : ''));
-        e.errorKind = 'QuotaExceeded';
+        e.name = 'QuotaExceeded';
         e.externalCalled = externalCalled;
         return e;
     }

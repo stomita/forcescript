@@ -522,8 +522,8 @@ public with sharing class FjsVm {
         try {
             FjsQuota.checkInstructions(steps);
         } catch (FjsException e) {
-            if (e.errorKind != 'QuotaExceeded') {
-                // A quota policy that failed (ExternalError) ends the run with its own kind
+            if (e.name != 'QuotaExceeded') {
+                // A quota policy that failed (ExternalError) ends the run with its own error name
                 throw e;
             }
             throw quotaError(e.getMessage(), f, pc);
@@ -544,7 +544,7 @@ public with sharing class FjsVm {
         Integer offset = pc < f.fn.pos.size() ? f.fn.pos[pc] : null;
         List<Integer> lc = program.lineCol(offset);
         FjsException e = new FjsException(message + ' (' + lc[0] + ':' + lc[1] + ')');
-        e.errorKind = 'QuotaExceeded';
+        e.name = 'QuotaExceeded';
         e.externalCalled = FjsQuota.externalCalled;
         e.line = lc[0];
         e.col = lc[1];
@@ -1255,7 +1255,7 @@ public with sharing class FjsVm {
                     // Ends the run: errors of host code arrive as ExternalError, any other Apex exception as InternalError.
                     // The script cannot catch either, and its finally blocks do not run
                     FjsException fe = caught instanceof FjsException ? (FjsException) caught : FjsException.internalError(caught);
-                    if (fe.errorKind == 'ExternalError' || fe.errorKind == 'InternalError') {
+                    if (fe.name == 'ExternalError' || fe.name == 'InternalError') {
                         fe.addPosition(program, opPc < f.fn.pos.size() ? f.fn.pos[opPc] : null, captureTrace(opPc));
                     }
                     throw fe;

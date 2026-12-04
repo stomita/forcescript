@@ -231,7 +231,7 @@ public with sharing class FjsRuntime {
             if (!inputs.containsKey(prm.name)) {
                 if (!prm.optional) {
                     FjsException e = new FjsException('The input ' + prm.name + ' is missing (its declaration is not optional)');
-                    e.errorKind = 'HostContractViolation';
+                    e.name = 'HostContractViolation';
                     throw e;
                 }
                 out.put(prm.name, FjsValues.UNDEFINED);
@@ -242,7 +242,7 @@ public with sharing class FjsRuntime {
         for (String name : inputs.keySet()) {
             if (!declared.contains(name)) {
                 FjsException e = new FjsException('The input ' + name + ' is not declared');
-                e.errorKind = 'HostContractViolation';
+                e.name = 'HostContractViolation';
                 throw e;
             }
         }

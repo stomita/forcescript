@@ -152,7 +152,7 @@ private class FjsParserTest {
             FjsParser.parseProgram('let a = 1\nlet b = )');
             System.assert(false, 'Expected a syntax error');
         } catch (FjsException e) {
-            System.assertEquals('SyntaxError', e.errorKind);
+            System.assertEquals('SyntaxError', e.name);
             System.assertEquals(2, e.line);
             System.assertEquals(9, e.col);
         }
@@ -247,7 +247,7 @@ private class FjsParserTest {
                 FjsScript.compile(s[0] + s[1].repeat(ok + 1) + s[2] + s[3].repeat(ok + 1));
                 System.assert(false, 'Expected a syntax error for ' + name);
             } catch (FjsException e) {
-                System.assertEquals('SyntaxError', e.errorKind, e.getMessage());
+                System.assertEquals('SyntaxError', e.name, e.getMessage());
                 System.assert(e.getMessage().contains('Nested too deeply (the limit is ' + limitDepth + ' levels of brackets, blocks, functions and nested expressions)'), e.getMessage());
             }
         }

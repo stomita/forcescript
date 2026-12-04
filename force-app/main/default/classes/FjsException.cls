@@ -1,9 +1,9 @@
 /**
- * A ForceScript error. Holds the kind (SyntaxError, TypeError, QuotaExceeded and so on), the source position
+ * A ForceScript error. Holds the error name (SyntaxError, TypeError, QuotaExceeded and so on), the source position
  * (line and column) and the script stack trace.
  */
 public with sharing class FjsException extends Exception {
-    public String errorKind;
+    public String name;
     public Integer line;
     public Integer col;
     public List<String> stackTrace = new List<String>();
@@ -14,7 +14,7 @@ public with sharing class FjsException extends Exception {
 
     public static FjsException syntaxError(String message, Integer line, Integer col) {
         FjsException e = new FjsException(message + ' (' + line + ':' + col + ')');
-        e.errorKind = 'SyntaxError';
+        e.name = 'SyntaxError';
         e.line = line;
         e.col = col;
         return e;
@@ -26,7 +26,7 @@ public with sharing class FjsException extends Exception {
      */
     public static FjsException internalError(Exception cause) {
         FjsException e = new FjsException('Internal error: ' + cause.getTypeName() + ': ' + cause.getMessage(), cause);
-        e.errorKind = 'InternalError';
+        e.name = 'InternalError';
         e.externalCalled = FjsQuota.externalCalled;
         return e;
     }
@@ -38,7 +38,7 @@ public with sharing class FjsException extends Exception {
      */
     public static FjsException externalError(String what, Exception cause) {
         FjsException e = new FjsException(what + ' threw ' + cause.getTypeName() + ': ' + cause.getMessage(), cause);
-        e.errorKind = 'ExternalError';
+        e.name = 'ExternalError';
         e.externalCalled = FjsQuota.externalCalled;
         return e;
     }
@@ -71,7 +71,7 @@ public with sharing class FjsException extends Exception {
             text = text.left(1000) + '…';
         }
         FjsException e = new FjsException(text + ' (' + lc[0] + ':' + lc[1] + ')');
-        e.errorKind = v instanceof FjsError ? ((FjsError) v).name : 'Error';
+        e.name = v instanceof FjsError ? ((FjsError) v).name : 'Error';
         e.line = lc[0];
         e.col = lc[1];
         e.thrownValue = v;

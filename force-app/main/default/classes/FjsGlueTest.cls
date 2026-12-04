@@ -131,7 +131,7 @@ private class FjsGlueTest {
             new FjsRuntime().run(buggy, new Map<String, Object>{ 'accounts' => accounts() });
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
-            System.assertEquals('TypeError', e.errorKind);
+            System.assertEquals('TypeError', e.name);
             System.assertEquals(2, e.line);
             System.debug(e.formatStack());
             System.assert(!e.stackTrace.isEmpty(), e.formatStack());

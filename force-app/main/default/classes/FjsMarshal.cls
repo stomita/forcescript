@@ -233,7 +233,7 @@ public with sharing class FjsMarshal {
 
     public static FjsException contractViolation(String message) {
         FjsException e = new FjsException(message);
-        e.errorKind = 'HostContractViolation';
+        e.name = 'HostContractViolation';
         e.externalCalled = true;
         return e;
     }
@@ -498,7 +498,7 @@ public with sharing class FjsMarshal {
 
     private static FjsException resultError(String message) {
         FjsException e = new FjsException(message);
-        e.errorKind = 'ResultError';
+        e.name = 'ResultError';
         e.externalCalled = FjsQuota.externalCalled;
         return e;
     }
@@ -508,7 +508,7 @@ public with sharing class FjsMarshal {
             return contractViolation(message.capitalize());
         }
         FjsException e = new FjsException(message.capitalize());
-        e.errorKind = 'HostContractViolation';
+        e.name = 'HostContractViolation';
         return e;
     }
 

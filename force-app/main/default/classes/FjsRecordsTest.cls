@@ -18,11 +18,11 @@ private class FjsRecordsTest {
         return new FjsRuntime().run(src, inputs);
     }
 
-    private static String errorKindOf(FjsRuntime rt, String src, Map<String, Object> inputs) {
+    private static String errorNameOf(FjsRuntime rt, String src, Map<String, Object> inputs) {
         try {
             rt.run(src, inputs);
         } catch (FjsException e) {
-            return e.errorKind;
+            return e.name;
         }
         return null;
     }
@@ -42,7 +42,7 @@ private class FjsRecordsTest {
         System.assertEquals(new List<Object>{ true, false }, new List<Object>{ r[3], r[4] });
         System.assertEquals('{"n":"Jones","c":1,"m":null,"AccountId":0}', r[5]);
         FjsRuntime strict = new FjsRuntime(new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => true });
-        System.assertEquals('TypeError', errorKindOf(strict, 'return rows[0].missing', new Map<String, Object>{ 'rows' => rows }));
+        System.assertEquals('TypeError', errorNameOf(strict, 'return rows[0].missing', new Map<String, Object>{ 'rows' => rows }));
     }
 
     @IsTest
@@ -71,11 +71,11 @@ private class FjsRecordsTest {
     static void recordsAreReadOnlyForScripts() {
         Map<String, Object> inputs = new Map<String, Object>{ 'rec' => queried() };
         FjsRuntime rt = new FjsRuntime();
-        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Name = "x"', inputs));
-        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts.push(1)', inputs));
-        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts[0] = 1', inputs));
-        System.assertEquals('TypeError', errorKindOf(rt, 'delete rec.Contacts[0]', inputs));
-        System.assertEquals('TypeError', errorKindOf(rt, 'rec.Contacts.sort((a, b) => 0)', inputs));
+        System.assertEquals('TypeError', errorNameOf(rt, 'rec.Name = "x"', inputs));
+        System.assertEquals('TypeError', errorNameOf(rt, 'rec.Contacts.push(1)', inputs));
+        System.assertEquals('TypeError', errorNameOf(rt, 'rec.Contacts[0] = 1', inputs));
+        System.assertEquals('TypeError', errorNameOf(rt, 'delete rec.Contacts[0]', inputs));
+        System.assertEquals('TypeError', errorNameOf(rt, 'rec.Contacts.sort((a, b) => 0)', inputs));
         System.assertEquals(true, rt.run('return Object.isFrozen(rec)', inputs));
         System.assertEquals(
             new List<Object>{ true, false, 3, 2 },
@@ -88,8 +88,8 @@ private class FjsRecordsTest {
     static void readsStrictlyWhenConfigured() {
         Map<String, Object> inputs = new Map<String, Object>{ 'rec' => queried() };
         FjsRuntime rt = new FjsRuntime(new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => true });
-        System.assertEquals('TypeError', errorKindOf(rt, 'return rec.Industry', inputs));
-        System.assertEquals('TypeError', errorKindOf(rt, 'return rec.Nmae', inputs));
+        System.assertEquals('TypeError', errorNameOf(rt, 'return rec.Industry', inputs));
+        System.assertEquals('TypeError', errorNameOf(rt, 'return rec.Nmae', inputs));
         System.assertEquals('Acme', rt.run('return rec.Name', inputs));
         System.assertEquals(null, rt.run('return { ...rec }.Industry', inputs), 'A spread result is a plain object');
         System.assertEquals('undefined', new FjsRuntime().run('return typeof rec.Industry', inputs), 'The setting belongs to the runtime that was given it');
@@ -137,9 +137,9 @@ private class FjsRecordsTest {
         System.assertEquals(false, a.isSet('Industry'));
         System.assertEquals('Acme', acc.Name, 'The original record is unchanged');
         System.assertEquals('function', r[8]);
-        System.assertEquals('TypeError', errorKindOf(new FjsRuntime(), 'new SObject.Account({ Nmae: "x" })', null));
-        System.assertEquals('TypeError', errorKindOf(new FjsRuntime(), 'new SObject.Account({ NumberOfEmployees: "x" })', null));
-        System.assertEquals('TypeError', errorKindOf(new FjsRuntime(), 'new SObject.Typo({})', null));
+        System.assertEquals('TypeError', errorNameOf(new FjsRuntime(), 'new SObject.Account({ Nmae: "x" })', null));
+        System.assertEquals('TypeError', errorNameOf(new FjsRuntime(), 'new SObject.Account({ NumberOfEmployees: "x" })', null));
+        System.assertEquals('TypeError', errorNameOf(new FjsRuntime(), 'new SObject.Typo({})', null));
     }
 
     // ---- External functions ----
@@ -211,7 +211,7 @@ private class FjsRecordsTest {
             rt.run('try { broken() } catch (e) { return "caught" }', null);
             System.assert(false, 'A return value that does not match the signature is an uncatchable error');
         } catch (FjsException e) {
-            System.assertEquals('HostContractViolation', e.errorKind);
+            System.assertEquals('HostContractViolation', e.name);
             System.assertEquals(true, e.externalCalled);
         }
         try {
@@ -301,7 +301,7 @@ private class FjsRecordsTest {
             rt.run('try { return queryEach(names) } catch (e) { return "caught" }', new Map<String, Object>{ 'names' => names });
             System.assert(false, 'Expected the run to stop');
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
             System.assert(e.getMessage().contains('Not enough queries left for external function queryEach (it needs ' + (left + 1) + ', ' + left + ' left)'), e.getMessage());
         }
         System.assertEquals(used, Limits.getQueries());
@@ -330,7 +330,7 @@ private class FjsRecordsTest {
             policy.checkResources('f', new Map<String, Integer>{ FjsLimitsQuota.DML_ROWS => Limits.getLimitDmlRows() + 1 });
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
         }
     }
 
@@ -381,7 +381,7 @@ private class FjsRecordsTest {
             rt.run('noop([])', null);
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
-            System.assertEquals('HostContractViolation', e.errorKind);
+            System.assertEquals('HostContractViolation', e.name);
             System.assert(e.getMessage().contains('noop says it uses -1 of dmlRows'), e.getMessage());
         }
     }
@@ -393,7 +393,7 @@ private class FjsRecordsTest {
             rt.run(src, inputs, io);
             return null;
         } catch (FjsException e) {
-            return e.errorKind + ': ' + e.getMessage();
+            return e.name + ': ' + e.getMessage();
         }
     }
 

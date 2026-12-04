@@ -30,13 +30,13 @@ private class FjsVmTest {
             if (expectedError != null) {
                 if (err == null) {
                     failures.add(label + ': expected ' + expectedError + ', but returned ' + JSON.serialize(actual));
-                } else if (err.errorKind != expectedError) {
-                    failures.add(label + ': expected ' + expectedError + ', but got ' + err.errorKind + ': ' + err.getMessage());
+                } else if (err.name != expectedError) {
+                    failures.add(label + ': expected ' + expectedError + ', but got ' + err.name + ': ' + err.getMessage());
                 }
                 continue;
             }
             if (err != null) {
-                failures.add(label + ': error ' + err.errorKind + ': ' + err.getMessage());
+                failures.add(label + ': error ' + err.name + ': ' + err.getMessage());
                 continue;
             }
             List<String> diffs = new List<String>();
@@ -117,7 +117,7 @@ private class FjsVmTest {
             new FjsRuntime().run(src, null);
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
-            System.assertEquals('TypeError', e.errorKind);
+            System.assertEquals('TypeError', e.name);
             System.assertEquals(1, e.line);
             System.assert(e.stackTrace.size() >= 3, String.valueOf(e.stackTrace));
             System.assert(e.stackTrace[0].startsWith('at inner (script:1:'), e.stackTrace[0]);
@@ -145,7 +145,7 @@ private class FjsVmTest {
             rt.run('return 1', null);
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
         }
     }
 
@@ -156,7 +156,7 @@ private class FjsVmTest {
             rt.run('let i = 0\ntry { while (true) { i++ } } finally { i = -1 }', null);
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
         }
     }
 
@@ -274,12 +274,12 @@ private class FjsVmTest {
         }
     }
 
-    private static String errorKindOf(FjsRuntime rt, String src) {
+    private static String errorNameOf(FjsRuntime rt, String src) {
         try {
             rt.run(src, null);
             return null;
         } catch (FjsException e) {
-            return e.errorKind;
+            return e.name;
         }
     }
 
@@ -296,31 +296,31 @@ private class FjsVmTest {
         // A script error
         rec = new EndRecorder(null);
         rt = new FjsRuntime(rec);
-        System.assertEquals('Error', errorKindOf(rt, loopSrc + 'throw new Error("x")'));
+        System.assertEquals('Error', errorNameOf(rt, loopSrc + 'throw new Error("x")'));
         System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
         System.assert(rec.ends[0] > 12000, String.valueOf(rec.ends[0]));
         // A syntax error while compiling: begin and end, with 0 instructions
         rec = new EndRecorder(null);
         rt = new FjsRuntime(rec);
-        System.assertEquals('SyntaxError', errorKindOf(rt, 'let = ;'));
+        System.assertEquals('SyntaxError', errorNameOf(rt, 'let = ;'));
         System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
         System.assertEquals(0, rec.ends[0]);
         // The instruction limit of the default policy
         rec = new EndRecorder(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_STEPS => 5000 }));
         rt = new FjsRuntime(rec);
-        System.assertEquals('QuotaExceeded', errorKindOf(rt, 'while (true) {}'));
+        System.assertEquals('QuotaExceeded', errorNameOf(rt, 'while (true) {}'));
         System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
         System.assert(rec.ends[0] > 5000, String.valueOf(rec.ends[0]));
         // A CPU budget of the default policy
         rec = new EndRecorder(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => 50 }));
         rt = new FjsRuntime(rec);
-        System.assertEquals('QuotaExceeded', errorKindOf(rt, 'let n = 0; while (true) { n++ }'));
+        System.assertEquals('QuotaExceeded', errorNameOf(rt, 'let n = 0; while (true) { n++ }'));
         System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
         System.assert(rec.ends[0] > 0);
         // An external function that throws
         rec = new EndRecorder(null);
         rt = new FjsRuntime(rec).register('boom', new Boom());
-        System.assertEquals('ExternalError', errorKindOf(rt, loopSrc + 'boom()'));
+        System.assertEquals('ExternalError', errorNameOf(rt, loopSrc + 'boom()'));
         System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
         System.assert(rec.ends[0] > 12000, String.valueOf(rec.ends[0]));
     }
@@ -347,14 +347,14 @@ private class FjsVmTest {
             rt.run('return 1', null);
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('ExternalError', e.errorKind);
+            System.assertEquals('ExternalError', e.name);
             System.assert(e.getCause() instanceof MathException);
         }
         // After a run that already failed: the original error
         rec = new EndRecorder(null);
         rec.throwInEnd = true;
         rt = new FjsRuntime(rec);
-        System.assertEquals('TypeError', errorKindOf(rt, 'null.x'));
+        System.assertEquals('TypeError', errorNameOf(rt, 'null.x'));
         System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
     }
 
@@ -457,7 +457,7 @@ private class FjsVmTest {
                 rt.run('let i = 0\nwhile (true) { i++ }', null);
                 System.assert(false);
             } catch (FjsException e) {
-                System.assertEquals('QuotaExceeded', e.errorKind);
+                System.assertEquals('QuotaExceeded', e.name);
                 System.assert(e.getMessage().startsWith('Exceeded 10 instructions'), e.getMessage());
             }
         }
@@ -497,7 +497,7 @@ private class FjsVmTest {
                 rt.run('let s = 0\nwhile (true) { s++ }', null);
                 System.assert(false);
             } catch (FjsException e) {
-                System.assertEquals('QuotaExceeded', e.errorKind);
+                System.assertEquals('QuotaExceeded', e.name);
                 System.assert(e.getMessage().startsWith('Exceeded the CPU time quota'), e.getMessage());
             }
             Integer used = Limits.getCpuTime() - t0;
@@ -533,7 +533,7 @@ private class FjsVmTest {
             rt.run('let i = 0\nwhile (true) { i++ }', null);
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
             System.assert(e.getMessage().contains('custom quota'), e.getMessage());
         }
     }
@@ -549,7 +549,7 @@ private class FjsVmTest {
             rt.run(src, new Map<String, Object>{ 's' => 'a'.repeat(20000) });
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
         }
     }
 
@@ -562,7 +562,7 @@ private class FjsVmTest {
             new FjsRuntime(null, policy, new List<FjsPlugin>()).run(src, null);
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
         }
         System.assert(!FjsQuota.isActive());
         // Without a runtime, the compilation uses the default quota, and finishes within it
@@ -606,7 +606,7 @@ private class FjsVmTest {
             rt.run(build + 'return o', null);
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
-            System.assertEquals('ResultError', e.errorKind);
+            System.assertEquals('ResultError', e.name);
         }
     }
 
@@ -624,7 +624,7 @@ private class FjsVmTest {
                 rt.run(src, new Map<String, Object>{ 's' => large, 'a' => JSON.deserializeUntyped(large) });
                 System.assert(false, 'Expected the quota to run out: ' + src);
             } catch (FjsException e) {
-                System.assertEquals('QuotaExceeded', e.errorKind);
+                System.assertEquals('QuotaExceeded', e.name);
             }
         }
     }
@@ -681,7 +681,7 @@ private class FjsVmTest {
                 rt.run(src, null);
                 System.assert(false, src);
             } catch (FjsException e) {
-                System.assertEquals('TypeError', e.errorKind, src);
+                System.assertEquals('TypeError', e.name, src);
             }
         }
         System.assertEquals(
@@ -985,7 +985,7 @@ private class FjsVmTest {
             rt.run('new Rec({ f: () => 1 })', null);
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('TypeError', e.errorKind);
+            System.assertEquals('TypeError', e.name);
             System.assert(e.getMessage().contains('argument 1 of new Rec'), e.getMessage());
         }
     }
@@ -1033,7 +1033,7 @@ private class FjsVmTest {
                 rt.run(src, null);
                 System.assert(false, src);
             } catch (FjsException e) {
-                System.assertEquals('ResultError', e.errorKind, src);
+                System.assertEquals('ResultError', e.name, src);
                 System.assertEquals(cases.get(src), e.getMessage(), src);
             }
         }
@@ -1062,7 +1062,7 @@ private class FjsVmTest {
                 rt.run(src, null);
                 System.assert(false, src);
             } catch (FjsException e) {
-                System.assertEquals('TypeError', e.errorKind, src);
+                System.assertEquals('TypeError', e.name, src);
                 System.assert(e.getMessage().contains(attempts.get(src)), src + ': ' + e.getMessage());
             }
         }
@@ -1099,7 +1099,7 @@ private class FjsVmTest {
             rt.evaluate('b', null);
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('ReferenceError', e.errorKind);
+            System.assertEquals('ReferenceError', e.name);
         }
         rt.define('k', 5);
         System.assertEquals(6, rt.evaluate('k + 1', null), 'A define after a run takes effect from the next run');
@@ -1111,14 +1111,14 @@ private class FjsVmTest {
             rt.run('const xs = [1, 2]\nreturn xs.map(x => { if (x === 2) throw new Error("boom"); return x })', null);
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('Error', e.errorKind);
+            System.assertEquals('Error', e.name);
         }
         limiter.max = 50;
         try {
             rt.run('let i = 0\nwhile (true) { i++ }', null);
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('QuotaExceeded', e.errorKind);
+            System.assertEquals('QuotaExceeded', e.name);
         }
         limiter.max = 5000000;
         System.assertEquals(55, rt.run('let s = 0\nfor (let i = 1; i <= 10; i++) s += i\nreturn s', null), 'A run after an error or an exhausted quota starts from a clean state');
@@ -1174,7 +1174,7 @@ private class FjsVmTest {
             runLong('s = s + s');
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
-            System.assertEquals('RangeError', e.errorKind);
+            System.assertEquals('RangeError', e.name);
             System.assertEquals(3, e.line);
             System.assert(e.getMessage().contains('Invalid string length'), e.getMessage());
         }
@@ -1254,7 +1254,7 @@ private class FjsVmTest {
         Mark mark = new Mark();
         FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).register('explode', new Explode()).register('mark', mark);
         FjsException e = runFailing(rt, 'let r = 0\ntry {\n  explode()\n} catch (x) {\n  r = 1\n} finally {\n  mark()\n}\nreturn r', null);
-        System.assertEquals('ExternalError', e.errorKind);
+        System.assertEquals('ExternalError', e.name);
         System.assert(e.getMessage().startsWith('External function explode threw System.DmlException: database is down'), e.getMessage());
         System.assertEquals(3, e.line, e.getMessage());
         System.assert(e.getCause() instanceof DmlException);
@@ -1267,11 +1267,11 @@ private class FjsVmTest {
     static void endsTheRunWithExternalErrorWhenHostObjectsOrConstructorsThrow() {
         FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).define('Faulty', new FaultyConstructor());
         FjsException e = runFailing(rt, 'try { return o.x } catch (x) { return "caught" }', new Map<String, Object>{ 'o' => new FaultyObject() });
-        System.assertEquals('ExternalError', e.errorKind);
+        System.assertEquals('ExternalError', e.name);
         System.assert(e.getCause() instanceof NullPointerException);
         System.assertEquals(1, e.line);
         e = runFailing(rt, 'try { return new Faulty() } catch (x) { return "caught" }', null);
-        System.assertEquals('ExternalError', e.errorKind);
+        System.assertEquals('ExternalError', e.name);
         System.assert(e.getMessage().startsWith('Host constructor Faulty threw System.MathException: cannot build'), e.getMessage());
         System.assert(e.getCause() instanceof MathException);
     }
@@ -1280,7 +1280,7 @@ private class FjsVmTest {
     static void endsTheRunWithExternalErrorWhenTheQuotaPolicyThrows() {
         FjsRuntime rt = new FjsRuntime(new FaultyPolicy());
         FjsException e = runFailing(rt, 'let s = 0\nfor (let i = 0; i < 5000; i++) s += i\nreturn s', null);
-        System.assertEquals('ExternalError', e.errorKind);
+        System.assertEquals('ExternalError', e.name);
         System.assert(e.getMessage().startsWith('The quota policy threw System.ListException: policy broke'), e.getMessage());
         System.assert(e.getCause() instanceof ListException);
     }
@@ -1291,7 +1291,7 @@ private class FjsVmTest {
         NullPointerException cause = new NullPointerException();
         cause.setMessage('broken state');
         FjsException e = FjsException.internalError(cause);
-        System.assertEquals('InternalError', e.errorKind);
+        System.assertEquals('InternalError', e.name);
         System.assertEquals('Internal error: System.NullPointerException: broken state', e.getMessage());
         System.assert(e.getCause() === cause);
         e.addPosition(FjsScript.compile('let a = 1\nreturn a'), 10, new List<String>{ 'at main (script:2:1)' });

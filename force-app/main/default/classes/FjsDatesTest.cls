@@ -12,7 +12,7 @@ private class FjsDatesTest {
         try {
             run(src, inputs);
         } catch (FjsException e) {
-            return e.errorKind + ': ' + e.getMessage();
+            return e.name + ': ' + e.getMessage();
         }
         return null;
     }
@@ -160,19 +160,19 @@ private class FjsDatesTest {
             rt.run('return nextDay(dt)', sample());
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('TypeError', e.errorKind);
+            System.assertEquals('TypeError', e.name);
         }
         try {
             rt.run('return nextDay("2026-11-29")', sample());
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('TypeError', e.errorKind);
+            System.assertEquals('TypeError', e.name);
         }
         try {
             rt.run('return bad()', null);
             System.assert(false);
         } catch (FjsException e) {
-            System.assertEquals('HostContractViolation', e.errorKind, 'A Date is not accepted as a Datetime return value');
+            System.assertEquals('HostContractViolation', e.name, 'A Date is not accepted as a Datetime return value');
         }
         Map<String, Object> out = (Map<String, Object>) rt.run('return { d, t }', sample());
         System.assertEquals(Date.newInstance(2026, 11, 29), out.get('d'));
