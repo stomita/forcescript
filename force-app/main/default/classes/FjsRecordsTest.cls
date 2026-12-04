@@ -351,6 +351,8 @@ private class FjsRecordsTest {
     }
 
     private class RecordingQuota implements FjsQuotaPolicy {
+        public void end(Integer instructions) {
+        }
         public Map<String, Integer> needs;
         public void begin() {
         }

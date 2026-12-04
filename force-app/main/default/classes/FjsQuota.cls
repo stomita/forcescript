@@ -68,6 +68,49 @@ public with sharing class FjsQuota {
         current = previous;
     }
 
+    /** Records the exact number of VM instructions the run has executed (the VM reports it when it stops). */
+    public static void recordInstructions(Integer instructions) {
+        if (current != null) {
+            current.instructions = instructions;
+        }
+    }
+
+    /**
+     * Ends a run that produced its result: calls the policy's end with the run's instructions, then restores the
+     * previous state. What end throws (other than ForceScript's own errors) ends the run as ExternalError.
+     */
+    public static void end(State previous) {
+        try {
+            if (current != null && current.policy != null) {
+                try {
+                    current.policy.end(current.instructions);
+                } catch (Exception e) {
+                    throw policyError(e);
+                }
+            }
+        } finally {
+            current = previous;
+        }
+    }
+
+    /**
+     * Ends a run that is already failing: calls the policy's end with the run's instructions, then restores the
+     * previous state. What end throws is ignored, so that the host gets the error that ended the run.
+     */
+    public static void endAfterFailure(State previous) {
+        try {
+            if (current != null && current.policy != null) {
+                try {
+                    current.policy.end(current.instructions);
+                } catch (Exception e) {
+                    // The run's own error is reported instead
+                }
+            }
+        } finally {
+            current = previous;
+        }
+    }
+
     /** Records that n items of work were done, and checks the quota every fixed number of items. */
     public static void step(Integer n) {
         if (current == null) {

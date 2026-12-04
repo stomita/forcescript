@@ -531,6 +531,11 @@ public with sharing class FjsVm {
     }
 
     /** Checks the quota, for example just before finishing normally. */
+    /** The number of instructions executed since the last reset (exact). */
+    public Integer instructions() {
+        return steps;
+    }
+
     public void checkQuotaNow() {
         FjsQuota.checkInstructions(steps);
     }

@@ -110,6 +110,10 @@ public with sharing class FjsLimitsQuota implements FjsQuotaPolicy {
         }
     }
 
+    // Keeps nothing across runs
+    public void end(Integer instructions) {
+    }
+
     public void checkResources(String functionName, Map<String, Integer> needs) {
         for (String resource : needs.keySet()) {
             Long left = left(resource, functionName);

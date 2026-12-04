@@ -181,6 +181,8 @@ private class FjsVmTest {
     // ---- Replaceable components ----
 
     private class StepOnlyQuota implements FjsQuotaPolicy {
+        public void end(Integer instructions) {
+        }
         public Integer checks = 0;
         public Integer limitChecks;
         StepOnlyQuota(Integer limitChecks) {
@@ -201,6 +203,8 @@ private class FjsVmTest {
 
     // Counts how often the runtime begins the quota
     private class BeginCounter implements FjsQuotaPolicy {
+        public void end(Integer instructions) {
+        }
         public Integer begins = 0;
         public Integer maxInstructions = 0;
         public void begin() {
@@ -211,6 +215,147 @@ private class FjsVmTest {
         }
         public void checkResources(String functionName, Map<String, Integer> needs) {
         }
+    }
+
+    // Records begin and end, and passes checks on to a wrapped policy (or none)
+    private class EndRecorder implements FjsQuotaPolicy {
+        public List<String> events = new List<String>();
+        public List<Integer> ends = new List<Integer>();
+        public Integer lastCheck = 0;
+        public Boolean throwInEnd = false;
+        FjsQuotaPolicy wrapped;
+        EndRecorder(FjsQuotaPolicy wrapped) {
+            this.wrapped = wrapped;
+        }
+        public void begin() {
+            events.add('begin');
+            if (wrapped != null) {
+                wrapped.begin();
+            }
+        }
+        public void check(Integer instructions) {
+            lastCheck = instructions;
+            if (wrapped != null) {
+                wrapped.check(instructions);
+            }
+        }
+        public void checkResources(String functionName, Map<String, Integer> needs) {
+            if (wrapped != null) {
+                wrapped.checkResources(functionName, needs);
+            }
+        }
+        public void end(Integer instructions) {
+            events.add('end');
+            ends.add(instructions);
+            if (throwInEnd) {
+                throw new MathException('end failed');
+            }
+        }
+    }
+
+    // An external function that throws a plain Apex exception
+    private class Boom implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature();
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            throw new DmlException('boom');
+        }
+    }
+
+    // An external function that starts another run on the same runtime
+    private class NestedRunFn implements FjsFunction {
+        public FjsRuntime rt;
+        public FjsSignature signature() {
+            return new FjsSignature().returns(FjsType.DECIMAL_VALUE);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            return rt.run('let t = 0; for (let i = 0; i < 10; i++) t += i; return t', null);
+        }
+    }
+
+    private static String errorKindOf(FjsRuntime rt, String src) {
+        try {
+            rt.run(src, null);
+            return null;
+        } catch (FjsException e) {
+            return e.errorKind;
+        }
+    }
+
+    @IsTest
+    static void endsEveryRunOnceWithItsInstructions() {
+        String loopSrc = 'let s = 0; for (let i = 0; i < 1000; i++) s += i; ';
+        // A normal run: end gets the exact final count, which the last check also saw
+        EndRecorder rec = new EndRecorder(null);
+        FjsRuntime rt = new FjsRuntime(rec);
+        System.assertEquals(499500, rt.run(loopSrc + 'return s', null));
+        System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
+        System.assert(rec.ends[0] > 12000, String.valueOf(rec.ends[0]));
+        System.assertEquals(rec.lastCheck, rec.ends[0], 'the check just before the result sees the final count');
+        // A script error
+        rec = new EndRecorder(null);
+        rt = new FjsRuntime(rec);
+        System.assertEquals('Error', errorKindOf(rt, loopSrc + 'throw new Error("x")'));
+        System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
+        System.assert(rec.ends[0] > 12000, String.valueOf(rec.ends[0]));
+        // A syntax error while compiling: begin and end, with 0 instructions
+        rec = new EndRecorder(null);
+        rt = new FjsRuntime(rec);
+        System.assertEquals('SyntaxError', errorKindOf(rt, 'let = ;'));
+        System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
+        System.assertEquals(0, rec.ends[0]);
+        // The instruction limit of the default policy
+        rec = new EndRecorder(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_STEPS => 5000 }));
+        rt = new FjsRuntime(rec);
+        System.assertEquals('QuotaExceeded', errorKindOf(rt, 'while (true) {}'));
+        System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
+        System.assert(rec.ends[0] > 5000, String.valueOf(rec.ends[0]));
+        // A CPU budget of the default policy
+        rec = new EndRecorder(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => 50 }));
+        rt = new FjsRuntime(rec);
+        System.assertEquals('QuotaExceeded', errorKindOf(rt, 'let n = 0; while (true) { n++ }'));
+        System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
+        System.assert(rec.ends[0] > 0);
+        // An external function that throws
+        rec = new EndRecorder(null);
+        rt = new FjsRuntime(rec).register('boom', new Boom());
+        System.assertEquals('ExternalError', errorKindOf(rt, loopSrc + 'boom()'));
+        System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
+        System.assert(rec.ends[0] > 12000, String.valueOf(rec.ends[0]));
+    }
+
+    @IsTest
+    static void endsNestedRunsInPairs() {
+        EndRecorder rec = new EndRecorder(null);
+        FjsRuntime rt = new FjsRuntime(rec);
+        NestedRunFn fn = new NestedRunFn();
+        fn.rt = rt;
+        rt.register('inner', fn);
+        System.assertEquals(46, rt.run('return inner() + 1', null));
+        System.assertEquals(new List<String>{ 'begin', 'begin', 'end', 'end' }, rec.events);
+        System.assert(rec.ends[0] > 0 && rec.ends[1] > 0);
+    }
+
+    @IsTest
+    static void reportsWhatEndThrows() {
+        // After a run that returned a result: ExternalError with the cause
+        EndRecorder rec = new EndRecorder(null);
+        rec.throwInEnd = true;
+        FjsRuntime rt = new FjsRuntime(rec);
+        try {
+            rt.run('return 1', null);
+            System.assert(false);
+        } catch (FjsException e) {
+            System.assertEquals('ExternalError', e.errorKind);
+            System.assert(e.getCause() instanceof MathException);
+        }
+        // After a run that already failed: the original error
+        rec = new EndRecorder(null);
+        rec.throwInEnd = true;
+        rt = new FjsRuntime(rec);
+        System.assertEquals('TypeError', errorKindOf(rt, 'null.x'));
+        System.assertEquals(new List<String>{ 'begin', 'end' }, rec.events);
     }
 
     @IsTest
@@ -930,6 +1075,8 @@ private class FjsVmTest {
 
     // A custom policy that limits the number of instructions, with a limit the test can change between runs
     private class InstructionLimit implements FjsQuotaPolicy {
+        public void end(Integer instructions) {
+        }
         public Integer max = 5000000;
         public void begin() {
         }
@@ -1081,6 +1228,8 @@ private class FjsVmTest {
     }
 
     private class FaultyPolicy implements FjsQuotaPolicy {
+        public void end(Integer instructions) {
+        }
         public void begin() {
         }
         public void check(Integer instructions) {

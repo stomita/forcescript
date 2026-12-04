@@ -133,12 +133,16 @@ public with sharing class FjsRuntime {
 
     private Object compileAndRun(String mode, String source, Map<String, Object> inputs, FjsSignature io) {
         FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
+        Object out;
         try {
             FjsProgram program = mode == 'program' ? FjsScript.compile(source) : FjsScript.compileExpression(source);
-            return runWithinQuota(program, inputs, io);
-        } finally {
-            FjsQuota.restore(previousQuota);
+            out = runWithinQuota(program, inputs, io);
+        } catch (Exception e) {
+            FjsQuota.endAfterFailure(previousQuota);
+            throw e;
         }
+        FjsQuota.end(previousQuota);
+        return out;
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs) {
@@ -147,11 +151,15 @@ public with sharing class FjsRuntime {
 
     public Object execute(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
         FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
+        Object out;
         try {
-            return runWithinQuota(program, inputs, io);
-        } finally {
-            FjsQuota.restore(previousQuota);
+            out = runWithinQuota(program, inputs, io);
+        } catch (Exception e) {
+            FjsQuota.endAfterFailure(previousQuota);
+            throw e;
         }
+        FjsQuota.end(previousQuota);
+        return out;
     }
 
     // Runs a compiled program under the quota state the caller has begun
@@ -199,6 +207,7 @@ public with sharing class FjsRuntime {
                 machine.checkQuotaNow();
                 return out;
             } finally {
+                FjsQuota.recordInstructions(machine.instructions());
                 machine.busy = false;
             }
         } catch (FjsError.ThrowException ex) {
