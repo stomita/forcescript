@@ -1,35 +1,8 @@
 # ForceScript
 
-ForceScript is a scripting runtime for Salesforce Apex that executes glue logic written in a subset of JavaScript, passed in as a string at runtime.
+Run JavaScript-like scripts inside Salesforce Apex at runtime—directly on SObjects, without `Author Apex`, and only within the boundaries your host defines.
 
-## Why ForceScript?
-
-When AI agents interact with Salesforce through MCP or tool-calling clients, making one API call per step causes unnecessary round trips and floods the LLM's context window with raw records. A key motivation for ForceScript is **server-side code mode** (similar to Cloudflare's Code Mode): sending a script once to filter, join, aggregate, and orchestrate inside Salesforce, and returning only the concise result.
-
-ForceScript is designed as a general-purpose glue runtime, not just for AI agents. Because scripts may be written by AI models, admins, or business users rather than developers, the runtime is built around four principles:
-
-- **Capability-bounded execution:** Running a script does not require `Author Apex`. Scripts cannot run SOQL, DML, callouts, or arbitrary Apex on their own—they reach data and external actions only through the `FjsFunction` classes the host registers, and those functions decide whose permissions apply (for example, using `WITH USER_MODE`).
-- **Quota protection:** A configurable quota policy (`FjsLimitsQuota` by default) tracks CPU time, heap, instructions, and external function usage—including during compilation—and normally stops runaway scripts with a `QuotaExceeded` error that the host receives as an `FjsException`, before hitting Apex governor limits.
-- **Familiar JavaScript subset:** Syntax and semantics follow a subset of JavaScript that both people and AI models already know, with documented differences from ECMAScript, source positions on errors, and `Decimal` arithmetic.
-- **Direct SObject access:** Salesforce records are passed by reference without wrapping or JSON serialization, making server-side shaping and aggregation practical.
-
-## Use cases
-
-1. **Server-side code mode for AI agents**
-   An agent needs the top 10 at-risk accounts with reasons—combining quarter-over-quarter pipeline drops, escalated cases open for *N*+ days, and 30 days of inactivity. Because this joins three unrelated objects by Account ID, computes dates, and scores results, neither SOQL nor Composite API can express it. With ForceScript, the agent sends one script and receives only the ranked top 10 with reasons.
-2. **Configuration-driven expressions and rules**
-   Admins or business users write field mappings, conditions, or calculation expressions as configuration data—like formula fields or Flow formulas, but with array operations, loops, and structured return values. The host evaluates them per record in expression mode (`rt.evaluate(...)`) with no deployment required.
-3. **Configurable glue inside host workflows**
-   Inside developer-built batches, triggers, or services, admins write or swap scripts that shape records and orchestrate host-registered functions (such as saving or notifying). Developers define the callable functions and input/output types (`FjsSignature`), and scripts cannot step outside those boundaries.
-
-In all three cases, the script author does not need developer permissions and cannot exceed what the host exposes.
-
-## Comparison with alternatives
-
-- **Anonymous Apex:** Runs arbitrary code at runtime, but requires `Author Apex` permission and cannot be used for regular end-user operations.
-- **Composite API:** Combines multiple requests into one round trip and passes earlier results forward, but only expresses a flat sequence of requests—no loops, branching, or cross-result joins, and raw responses still come back.
-- **SOQL aggregation and subqueries:** Aggregates only within a single object and its relationships; cannot join unrelated objects.
-- **DataWeave in Apex:** Handles data transformation, but scripts must be deployed as metadata rather than supplied as strings at runtime, and cannot call external functions.
+ForceScript is a scripting runtime for Apex that executes glue logic written in a subset of JavaScript, passed in as a string at runtime.
 
 ## Quick start
 
@@ -57,6 +30,38 @@ Object total = rt.evaluate('rec.Amount * rate', new Map<String, Object>{
 ```
 
 Compiled programs are cached within the transaction, and `rt.compile` / `rt.compileExpression` can be used to compile once and run repeatedly across records.
+
+## Why ForceScript?
+
+When AI agents work with Salesforce through MCP or tool-calling clients, multi-step queries quickly become slow and noisy. A key motivation for ForceScript is server-side code mode (similar to Cloudflare's Code Mode):
+
+- Without a server-side script layer: the agent makes repeated API round trips and pulls raw Salesforce records into the LLM's context window just to filter, join, and rank them.
+- With ForceScript: the agent sends one script into Salesforce, joins and aggregates records inside Salesforce, and receives only the concise result.
+
+ForceScript is built as a general-purpose glue runtime, not just for AI agents. Whether scripts are written by AI models, admins, or business users, the runtime lets you expose real programmability inside guardrails you control:
+
+- **Ship logic as data, inside host guardrails:** Running a script does not require `Author Apex`. Scripts reach Salesforce data and external actions (SOQL, DML, callouts, Apex) only through the `FjsFunction` classes the host registers, and those functions decide whose permissions apply (for example, using `WITH USER_MODE`).
+- **Protect the host transaction with quotas:** A configurable quota policy (`FjsLimitsQuota` by default) tracks CPU time, heap, instructions, and external function usage—including during compilation—and normally stops runaway scripts with a `QuotaExceeded` error that the host receives as an `FjsException`, before hitting Apex governor limits.
+- **Write in familiar JavaScript:** Both AI models and people can write scripts using a subset of JavaScript they already know, with documented differences from ECMAScript, source positions on errors, and `Decimal` arithmetic.
+- **Work directly on SObjects:** Salesforce records are passed by reference without wrapping or JSON serialization, making server-side shaping and aggregation practical.
+
+## Use cases
+
+1. **Server-side code mode for AI agents**
+   An agent needs the top 10 at-risk accounts with reasons—combining quarter-over-quarter pipeline drops, escalated cases open for *N*+ days, and 30 days of inactivity. Because this joins three unrelated objects by Account ID, computes dates, and scores results, neither SOQL nor Composite API can express it. With ForceScript, the agent sends one script and receives only the ranked top 10 with reasons.
+2. **Configuration-driven expressions and rules**
+   Admins or business users write field mappings, conditions, or calculation expressions as configuration data—with the immediacy of formula fields or Flow formulas, plus array operations, loops, and structured return values. The host evaluates them per record in expression mode (`rt.evaluate(...)`) with no deployment required.
+3. **Configurable glue inside host workflows**
+   Inside developer-built batches, triggers, or services, admins write or swap scripts that shape records and orchestrate host-registered functions (such as saving or notifying). Developers define the callable functions and input/output types (`FjsSignature`), giving admins flexibility without stepping outside those boundaries.
+
+In all three cases, authors can deliver logic without developer permissions, while the host stays in control of every capability.
+
+## Comparison with alternatives
+
+- **Anonymous Apex:** Runs arbitrary code at runtime, but requires `Author Apex` permission and cannot be used for regular end-user operations.
+- **Composite API:** Combines multiple requests into one round trip and passes earlier results forward, but only expresses a flat sequence of requests—no loops, branching, or cross-result joins, and raw responses still come back.
+- **SOQL aggregation and subqueries:** Aggregates only within a single object and its relationships; cannot join unrelated objects.
+- **DataWeave in Apex:** Handles data transformation, but scripts must be deployed as metadata rather than supplied as strings at runtime, and cannot call external functions.
 
 ## Documentation
 
