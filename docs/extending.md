@@ -55,6 +55,7 @@ public class FindAccounts implements FjsFunction {
 | Type | Script values accepted as an argument | Apex type the function receives | Script value of a return value |
 |---|---|---|---|
 | `STRING_VALUE` | string | `String` | string |
+| `ID_VALUE` | a string that is a valid Id (15 or 18 characters) | `Id` | a string (the 18-character Id) |
 | `DECIMAL_VALUE` | finite number | `Decimal` | number |
 | `BOOLEAN_VALUE` | boolean | `Boolean` | boolean |
 | `DATE_VALUE`, `DATETIME_VALUE`, `TIME_VALUE` | a date of the same kind (strings are not accepted) | `Date`, `Datetime`, `Time` | the date |

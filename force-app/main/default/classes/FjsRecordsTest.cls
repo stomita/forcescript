@@ -502,4 +502,67 @@ private class FjsRecordsTest {
             'FjsException: ' + errorOf(rt, 'return ""', null, new FjsSignature().param('validate', FjsType.STRING_VALUE)).substringAfter(': ')
         );
     }
+
+    // ---- ID_VALUE ----
+
+    // Receives one Id and returns it, or returns what the test asks for
+    private class EchoId implements FjsFunction {
+        public Object received;
+        public Object toReturn;
+        public FjsSignature signature() {
+            return new FjsSignature().param('id', FjsType.ID_VALUE).nullable().returns(FjsType.ID_VALUE).returnsNullable();
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            received = args[0];
+            return toReturn != null ? toReturn : args[0];
+        }
+    }
+
+    @IsTest
+    static void convertsSingleIds() {
+        Account acc = queried();
+        String id18 = String.valueOf(acc.Id);
+        String id15 = id18.left(15);
+        EchoId echo = new EchoId();
+        FjsRuntime rt = new FjsRuntime().register('echoId', echo);
+        Map<String, Object> inputs = new Map<String, Object>{ 'id18' => id18, 'id15' => id15 };
+
+        System.assertEquals(id18, rt.run('return echoId(id18)', inputs));
+        System.assert(echo.received instanceof Id, 'The function receives an Id');
+        System.assertEquals(id18, rt.run('return echoId(id15)', inputs), 'A 15-character Id comes back in the 18-character form');
+        System.assertEquals('string', rt.run('return typeof echoId(id18)', inputs));
+        System.assertEquals(null, rt.run('return echoId(null)', inputs));
+        System.assertEquals(
+            'TypeError: "abc" passed as argument 1 (id) of echoId is not a valid Id',
+            rt.run('try { echoId("abc") } catch (e) { return e.name + ": " + e.message }', inputs)
+        );
+        System.assertEquals('TypeError', errorNameOf(rt, 'return echoId(1)', inputs));
+
+        echo.toReturn = 'not an id';
+        System.assertEquals('HostContractViolation', errorNameOf(rt, 'return echoId(id18)', inputs));
+        echo.toReturn = null;
+
+        FjsSignature io = new FjsSignature().param('account', FjsType.ID_VALUE).returns(FjsType.ID_VALUE);
+        Object result = rt.run('return account', new Map<String, Object>{ 'account' => acc.Id }, io);
+        System.assert(result instanceof Id, 'A declared ID_VALUE result is an Id');
+        System.assertEquals(acc.Id, result);
+        System.assertEquals('string', rt.run('return typeof account === "string" ? "string" : "other"', new Map<String, Object>{ 'account' => acc.Id }, new FjsSignature().param('account', FjsType.ID_VALUE).returns(FjsType.STRING_VALUE)));
+        System.assertEquals(
+            'HostContractViolation',
+            errorNameOf(rt, 'return account', new Map<String, Object>{ 'account' => 'nope' }, io)
+        );
+        System.assertEquals(
+            'ResultError',
+            errorNameOf(rt, 'return "nope"', new Map<String, Object>{ 'account' => acc.Id }, io)
+        );
+    }
+
+    private static String errorNameOf(FjsRuntime rt, String src, Map<String, Object> inputs, FjsSignature io) {
+        try {
+            rt.run(src, inputs, io);
+            return null;
+        } catch (FjsException e) {
+            return e.name;
+        }
+    }
 }

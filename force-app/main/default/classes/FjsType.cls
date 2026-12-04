@@ -3,6 +3,8 @@
  */
 public enum FjsType {
     STRING_VALUE,
+    // One Id: a string for scripts, an Id for the host
+    ID_VALUE,
     DECIMAL_VALUE,
     BOOLEAN_VALUE,
     SOBJECT_VALUE,

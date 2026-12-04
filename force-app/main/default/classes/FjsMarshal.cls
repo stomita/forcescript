@@ -246,6 +246,15 @@ public with sharing class FjsMarshal {
                     return v;
                 }
             }
+            when ID_VALUE {
+                if (v instanceof String) {
+                    try {
+                        return Id.valueOf((String) v);
+                    } catch (Exception e) {
+                        throw FjsError.typeError('"' + v + '" passed as ' + where0 + ' is not a valid Id');
+                    }
+                }
+            }
             when DECIMAL_VALUE {
                 if (v instanceof Decimal) {
                     return (Decimal) v;
@@ -518,6 +527,18 @@ public with sharing class FjsMarshal {
             when STRING_VALUE {
                 if (ret instanceof String) {
                     return ret;
+                }
+            }
+            when ID_VALUE {
+                // An Id is also a String in Apex; a String must be a valid Id. Scripts get the 18-character form
+                if (ret instanceof String) {
+                    Id idValue;
+                    try {
+                        idValue = Id.valueOf((String) ret);
+                    } catch (Exception e) {
+                        throw hostError(where0 + ' is not a valid Id: ' + describe(ret), external);
+                    }
+                    return String.valueOf(idValue);
                 }
             }
             when DECIMAL_VALUE {
