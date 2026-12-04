@@ -198,23 +198,82 @@ private class FjsParserTest {
     }
 
     @IsTest
-    static void rejectsLongChainsBeforeTheCallStackRunsOut() {
-        // The parser builds these chains in loops, so only the depth limit of the later stages stops them
-        Map<String, String> chains = new Map<String, String>{
-            'return 1' => '+1', 'const a = {}; return a' => '.b', 'const f = () => f; return f' => '()',
-            'let x = 0; return x' => ' || x', 'const a = null; return a' => '?.b', 'const a = [1]; return a[0]' => '[0]'
+    static void compilesLongChainsOfOperatorsAccessesAndCalls() {
+        // The parser, the analyzer and the compiler handle these chains with loops, so they have no depth limit
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
+        System.assertEquals(5001, rt.run('return 1' + '+1'.repeat(5000), null));
+        System.assertEquals(5000 * 'ab'.length(), ((String) rt.run('return ""' + ' + "ab"'.repeat(5000), null)).length());
+        System.assertEquals(-4999, rt.run('return 1' + '-1'.repeat(5000), null));
+        System.assertEquals('x', rt.run('const o = {}; o.b = o; o.v = "x"; return o' + '.b'.repeat(1000) + '.v', null));
+        System.assertEquals(1000, rt.run('let n = 0; const f = () => { n++; return f }; f' + '()'.repeat(1000) + '; return n', null));
+        System.assertEquals(3, rt.run('const o = { m: () => o, v: 3 }; return o' + '.m()'.repeat(1000) + '.v', null));
+        System.assertEquals(1, rt.run('const a = [[1]]; a[0][0] = a[0]; a[0][1] = 1; return a[0]' + '[0]'.repeat(1000) + '[1]', null));
+        System.assertEquals(null, rt.run('const a = null; return a' + '?.b'.repeat(1000), null));
+        // Short-circuiting is kept along a long chain: the calls after the deciding operand do not run
+        System.assertEquals(
+            new List<Object>{ 'v', 1 },
+            rt.run('let n = 0; const t = () => { n++; return "v" }; const r = null' + ' ?? t()'.repeat(2000) + '; return [r, n]', null)
+        );
+        System.assertEquals(
+            new List<Object>{ true, 1 },
+            rt.run('let n = 0; const t = () => { n++; return true }; const r = false' + ' || t()'.repeat(2000) + '; return [r, n]', null)
+        );
+        System.assertEquals(
+            new List<Object>{ false, 0 },
+            rt.run('let n = 0; const t = () => { n++; return true }; const r = false' + ' && t()'.repeat(2000) + '; return [r, n]', null)
+        );
+        System.assertEquals(
+            new List<Object>{ 'b', 2 },
+            rt.run('let n = 0; const t = (v) => { n++; return v }; const r = t(false) || t("b")' + ' || t("c")'.repeat(2000) + '; return [r, n]', null)
+        );
+    }
+
+    @IsTest
+    static void rejectsNestingPastTheLimit() {
+        Integer limitDepth = FjsParser.MAX_DEPTH;
+        // Each shape counts one level per repetition
+        Map<String, List<String>> shapes = new Map<String, List<String>>{
+            'parentheses' => new List<String>{ 'return ', '(', '1', ')' },
+            'arrays' => new List<String>{ 'return ', '[', '1', ']' },
+            'objects' => new List<String>{ 'return ', '{ a: ', '1', ' }' },
+            'blocks' => new List<String>{ '', '{ ', 'let a = 1;', ' }' },
+            'calls' => new List<String>{ 'const f = x => x; return ', 'f(', '1', ')' }
         };
-        for (String head : chains.keySet()) {
-            String link = chains.get(head);
-            FjsScript.compile(head + link.repeat(FjsAnalyzer.MAX_DEPTH - 10));
+        for (String name : shapes.keySet()) {
+            List<String> s = shapes.get(name);
+            Integer ok = levelsAccepted(s, limitDepth);
+            System.assert(ok >= limitDepth - 10, name + ' accepts only ' + ok + ' levels');
             try {
-                FjsScript.compile(head + link.repeat(3000));
-                System.assert(false, 'Expected a syntax error for ' + link);
+                FjsScript.compile(s[0] + s[1].repeat(ok + 1) + s[2] + s[3].repeat(ok + 1));
+                System.assert(false, 'Expected a syntax error for ' + name);
             } catch (FjsException e) {
                 System.assertEquals('SyntaxError', e.errorKind, e.getMessage());
-                System.assert(e.getMessage().contains('Nested too deeply'), e.getMessage());
+                System.assert(e.getMessage().contains('Nested too deeply (the limit is ' + limitDepth + ' levels of brackets, blocks, functions and nested expressions)'), e.getMessage());
             }
         }
+        // Functions count more than one level each
+        String fnOk = 'const f = ' + 'x => { return '.repeat(30) + 'x' + ' }'.repeat(30) + '; return 1';
+        FjsScript.compile(fnOk);
+        try {
+            FjsScript.compile('const f = ' + 'x => { return '.repeat(limitDepth) + 'x' + ' }'.repeat(limitDepth) + '; return 1');
+            System.assert(false, 'Expected a syntax error for functions');
+        } catch (FjsException e) {
+            System.assert(e.getMessage().contains('Nested too deeply'), e.getMessage());
+        }
+    }
+
+    // The largest number of repetitions of a shape that compiles (found by search, since some shapes count an extra level)
+    private static Integer levelsAccepted(List<String> s, Integer limitDepth) {
+        Integer best = 0;
+        for (Integer n = limitDepth + 2; n >= limitDepth - 10; n--) {
+            try {
+                FjsScript.compile(s[0] + s[1].repeat(n) + s[2] + s[3].repeat(n));
+                return n;
+            } catch (FjsException e) {
+                best = n - 1;
+            }
+        }
+        return best;
     }
 
     @IsTest

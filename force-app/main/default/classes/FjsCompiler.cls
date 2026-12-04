@@ -861,19 +861,8 @@ public with sharing class FjsCompiler {
             compileUnary(e);
         } else if (t.equals('UpdateExpression')) {
             compileUpdate(e);
-        } else if (t.equals('BinaryExpression')) {
-            compileExpr((Map<String, Object>) e.get('left'));
-            compileExpr((Map<String, Object>) e.get('right'));
-            at(e);
-            emit(binaryOp((String) e.get('operator')));
-        } else if (t.equals('LogicalExpression')) {
-            String op = (String) e.get('operator');
-            Label endL = new Label();
-            compileExpr((Map<String, Object>) e.get('left'));
-            emitJump(op.equals('&&') ? FjsProgram.JUMP_IF_FALSE_KEEP
-                : (op.equals('||') ? FjsProgram.JUMP_IF_TRUE_KEEP : FjsProgram.JUMP_IF_NOT_NULLISH_KEEP), endL);
-            compileExpr((Map<String, Object>) e.get('right'));
-            place(endL);
+        } else if (t.equals('BinaryExpression') || t.equals('LogicalExpression')) {
+            compileOperatorChain(e);
         } else if (t.equals('ConditionalExpression')) {
             Label elseL = new Label();
             Label endL = new Label();
@@ -886,15 +875,8 @@ public with sharing class FjsCompiler {
             place(endL);
         } else if (t.equals('AssignmentExpression')) {
             compileAssignment(e);
-        } else if (t.equals('MemberExpression')) {
-            compileExprIn((Map<String, Object>) e.get('object'), chainEnd);
-            if (e.get('optional') == true) {
-                emitJump(FjsProgram.OPT_CHAIN, chainEnd);
-            }
-            at(e);
-            emitGet(e);
-        } else if (t.equals('CallExpression')) {
-            compileCall(e, chainEnd);
+        } else if (t.equals('MemberExpression') || t.equals('CallExpression')) {
+            compileAccessChain(e, chainEnd);
         } else if (t.equals('ChainExpression')) {
             Label endL = new Label();
             compileExprIn((Map<String, Object>) e.get('expression'), endL);
@@ -981,12 +963,80 @@ public with sharing class FjsCompiler {
         }
     }
 
-    private void compileCall(Map<String, Object> e, Label chainEnd) {
+    /**
+     * Compiles a chain of binary and logical operators such as a + b + c along its left side with a loop, emitting the
+     * same code as compiling each operator recursively, so that a long chain does not make the Apex call stack deeper.
+     */
+    private void compileOperatorChain(Map<String, Object> e) {
+        List<Map<String, Object>> links = new List<Map<String, Object>>{ e };
+        Map<String, Object> base = (Map<String, Object>) e.get('left');
+        while (typeOf(base).equals('BinaryExpression') || typeOf(base).equals('LogicalExpression')) {
+            FjsQuota.step(1);
+            links.add(base);
+            base = (Map<String, Object>) base.get('left');
+        }
+        compileExpr(base);
+        for (Integer i = links.size() - 1; i >= 0; i--) {
+            Map<String, Object> link = links[i];
+            String op = (String) link.get('operator');
+            if (typeOf(link).equals('LogicalExpression')) {
+                Label endL = new Label();
+                emitJump(op.equals('&&') ? FjsProgram.JUMP_IF_FALSE_KEEP
+                    : (op.equals('||') ? FjsProgram.JUMP_IF_TRUE_KEEP : FjsProgram.JUMP_IF_NOT_NULLISH_KEEP), endL);
+                compileExpr((Map<String, Object>) link.get('right'));
+                place(endL);
+            } else {
+                compileExpr((Map<String, Object>) link.get('right'));
+                at(link);
+                emit(binaryOp(op));
+            }
+        }
+    }
+
+    /**
+     * Compiles a chain of property accesses and calls such as a.b().c along its left side with a loop, emitting the
+     * same code as compiling each link recursively. chainEnd is the jump target when an optional link hits null or
+     * undefined.
+     */
+    private void compileAccessChain(Map<String, Object> e, Label chainEnd) {
+        List<Map<String, Object>> links = new List<Map<String, Object>>();
+        Map<String, Object> base = e;
+        while (true) {
+            String t = typeOf(base);
+            if (t.equals('MemberExpression')) {
+                links.add(base);
+                base = (Map<String, Object>) base.get('object');
+            } else if (t.equals('CallExpression')) {
+                links.add(base);
+                Map<String, Object> callee = (Map<String, Object>) base.get('callee');
+                // A method call takes its receiver from the object of the callee
+                base = typeOf(callee).equals('MemberExpression') ? (Map<String, Object>) callee.get('object') : callee;
+            } else {
+                break;
+            }
+            FjsQuota.step(1);
+        }
+        compileExprIn(base, chainEnd);
+        for (Integer i = links.size() - 1; i >= 0; i--) {
+            Map<String, Object> link = links[i];
+            if (typeOf(link).equals('MemberExpression')) {
+                if (link.get('optional') == true) {
+                    emitJump(FjsProgram.OPT_CHAIN, chainEnd);
+                }
+                at(link);
+                emitGet(link);
+            } else {
+                compileCallRest(link, chainEnd);
+            }
+        }
+    }
+
+    /** The rest of a call once its callee (or, for a method call, the receiver) is on the stack. */
+    private void compileCallRest(Map<String, Object> e, Label chainEnd) {
         Map<String, Object> callee = (Map<String, Object>) e.get('callee');
         List<Object> args = (List<Object>) e.get('arguments');
         Boolean isMethod = typeOf(callee).equals('MemberExpression');
         if (isMethod) {
-            compileExprIn((Map<String, Object>) callee.get('object'), chainEnd);
             if (callee.get('optional') == true) {
                 emitJump(FjsProgram.OPT_CHAIN, chainEnd);
             }
@@ -996,11 +1046,8 @@ public with sharing class FjsCompiler {
             if (e.get('optional') == true) {
                 emitJump(FjsProgram.OPT_CHAIN_METHOD, chainEnd);
             }
-        } else {
-            compileExprIn(callee, chainEnd);
-            if (e.get('optional') == true) {
-                emitJump(FjsProgram.OPT_CHAIN, chainEnd);
-            }
+        } else if (e.get('optional') == true) {
+            emitJump(FjsProgram.OPT_CHAIN, chainEnd);
         }
         if (hasSpread(args)) {
             emit(FjsProgram.NEW_ARRAY);

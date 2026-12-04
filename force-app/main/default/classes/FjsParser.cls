@@ -6,6 +6,10 @@
  * a single expression).
  */
 public with sharing class FjsParser {
+    // The one limit on how deeply constructs can nest: brackets, blocks, function bodies, and expressions inside one
+    // another (each counts at least one level). Parsing, analysis and compilation recurse once per such level, and
+    // passing the Apex call stack limit would end the transaction with an error nobody can catch. Chains of operators,
+    // property accesses and calls (a + b + c, a.b.c()) are handled with loops and do not count
     public static final Integer MAX_DEPTH = 100;
 
     private static final Set<String> RESERVED = new Set<String>{
@@ -137,7 +141,7 @@ public with sharing class FjsParser {
     private void enter() {
         depth++;
         if (depth > MAX_DEPTH) {
-            throw fail('Nested too deeply (the limit is ' + MAX_DEPTH + ')');
+            throw fail('Nested too deeply (the limit is ' + MAX_DEPTH + ' levels of brackets, blocks, functions and nested expressions)');
         }
     }
 

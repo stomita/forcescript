@@ -11,9 +11,6 @@
  * The results are written to the syntax tree nodes as '__scope', '__binding' and '__fn'.
  */
 public with sharing class FjsAnalyzer {
-    // Keeps the recursion of the analyzer and the compiler within the Apex call stack limit (1,000 frames). The tests
-    // compile the shapes that take the most frames per level at this depth
-    public static final Integer MAX_DEPTH = 200;
 
     public class FnInfo {
         public FnInfo parent;
@@ -61,7 +58,6 @@ public with sharing class FjsAnalyzer {
     }
 
     private String source;
-    private Integer depth = 0;
     private List<Scope> allScopes = new List<Scope>();
     private Scope current;
     // The list of names supplied by the host (names that are neither builtins nor declared in the script)
@@ -238,17 +234,8 @@ public with sharing class FjsAnalyzer {
     }
 
     private void visitStatement(Map<String, Object> st) {
-        enterNode(st);
-        visitStatementNode(st);
-        depth--;
-    }
-
-    private void enterNode(Map<String, Object> nd) {
         FjsQuota.step(1);
-        depth++;
-        if (depth > MAX_DEPTH) {
-            throw compileError('Nested too deeply (the limit is ' + MAX_DEPTH + ' levels, counting each operator, call and property access in a chain such as a + b + c)', nd);
-        }
+        visitStatementNode(st);
     }
 
     private void visitStatementNode(Map<String, Object> st) {
@@ -407,9 +394,53 @@ public with sharing class FjsAnalyzer {
     }
 
     private void visitExpr(Map<String, Object> e) {
-        enterNode(e);
+        FjsQuota.step(1);
         visitExprNode(e);
-        depth--;
+    }
+
+    // Binary and logical operators, property accesses and calls, whose left side (object, callee) can be a long chain
+    private static Boolean isChainLink(Map<String, Object> e) {
+        String t = (String) e.get('type');
+        return t.equals('BinaryExpression') || t.equals('LogicalExpression') || t.equals('MemberExpression') || t.equals('CallExpression');
+    }
+
+    private static Map<String, Object> chainInner(Map<String, Object> e) {
+        String t = (String) e.get('type');
+        if (t.equals('MemberExpression')) {
+            return (Map<String, Object>) e.get('object');
+        }
+        if (t.equals('CallExpression')) {
+            return (Map<String, Object>) e.get('callee');
+        }
+        return (Map<String, Object>) e.get('left');
+    }
+
+    /**
+     * Visits a chain such as a + b + c or a.b().c along its left side with a loop, in the same order as visiting each
+     * link recursively, so that a long chain does not make the Apex call stack deeper.
+     */
+    private void visitChain(Map<String, Object> e) {
+        List<Map<String, Object>> links = new List<Map<String, Object>>{ e };
+        Map<String, Object> base = chainInner(e);
+        while (isChainLink(base)) {
+            FjsQuota.step(1);
+            links.add(base);
+            base = chainInner(base);
+        }
+        visitExpr(base);
+        for (Integer i = links.size() - 1; i >= 0; i--) {
+            Map<String, Object> link = links[i];
+            String t = (String) link.get('type');
+            if (t.equals('MemberExpression')) {
+                if (link.get('computed') == true) {
+                    visitExpr((Map<String, Object>) link.get('property'));
+                }
+            } else if (t.equals('CallExpression')) {
+                visitList((List<Object>) link.get('arguments'));
+            } else {
+                visitExpr((Map<String, Object>) link.get('right'));
+            }
+        }
     }
 
     private void visitExprNode(Map<String, Object> e) {
@@ -452,9 +483,8 @@ public with sharing class FjsAnalyzer {
             visitExpr((Map<String, Object>) e.get('argument'));
         } else if (t.equals('UpdateExpression')) {
             visitAssignTarget((Map<String, Object>) e.get('argument'));
-        } else if (t.equals('BinaryExpression') || t.equals('LogicalExpression')) {
-            visitExpr((Map<String, Object>) e.get('left'));
-            visitExpr((Map<String, Object>) e.get('right'));
+        } else if (t.equals('BinaryExpression') || t.equals('LogicalExpression') || t.equals('MemberExpression') || t.equals('CallExpression')) {
+            visitChain(e);
         } else if (t.equals('AssignmentExpression')) {
             Map<String, Object> left = (Map<String, Object>) e.get('left');
             visitAssignTarget(left);
@@ -466,12 +496,7 @@ public with sharing class FjsAnalyzer {
             visitExpr((Map<String, Object>) e.get('test'));
             visitExpr((Map<String, Object>) e.get('consequent'));
             visitExpr((Map<String, Object>) e.get('alternate'));
-        } else if (t.equals('MemberExpression')) {
-            visitExpr((Map<String, Object>) e.get('object'));
-            if (e.get('computed') == true) {
-                visitExpr((Map<String, Object>) e.get('property'));
-            }
-        } else if (t.equals('CallExpression') || t.equals('NewExpression')) {
+        } else if (t.equals('NewExpression')) {
             visitExpr((Map<String, Object>) e.get('callee'));
             visitList((List<Object>) e.get('arguments'));
         } else if (t.equals('ChainExpression')) {
