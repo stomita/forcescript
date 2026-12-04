@@ -76,10 +76,16 @@ public with sharing class FjsCollections {
 
         public void clearAll() {
             // Marks every position, so that the remaining entries are not visited even in the middle of iteration
+            Integer work = 0;
             for (Integer i = 0; i < keys.size(); i++) {
                 keys[i] = DELETED;
                 vals[i] = null;
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             primIndex.clear();
             size = 0;
         }
@@ -157,7 +163,12 @@ public with sharing class FjsCollections {
     /** A snapshot of the current elements for spread, Array.from and conversion to an array (an array of [key, value] for Map). */
     public static List<Object> snapshot(Base c, String what) {
         List<Object> out = new List<Object>();
+        Integer work = 0;
         for (Integer i = 0; i < c.keys.size(); i++) {
+            if (++work == FjsQuota.INTERVAL) {
+                FjsQuota.step(work);
+                work = 0;
+            }
             if (!c.alive(i)) {
                 continue;
             }
@@ -169,6 +180,7 @@ public with sharing class FjsCollections {
                 out.add(new FjsArray(new List<Object>{ c.keys[i], c.isMap ? c.vals[i] : c.keys[i] }));
             }
         }
+        FjsQuota.step(work);
         return out;
     }
 
@@ -276,7 +288,12 @@ public with sharing class FjsCollections {
     /** Converts a Map whose keys are all strings into an Apex Map<String, Object> (values are kept as they are). */
     public static Map<String, Object> toStringKeyedMap(ScriptMap m, String where0) {
         Map<String, Object> out = new Map<String, Object>();
+        Integer work = 0;
         for (Integer i = 0; i < m.keys.size(); i++) {
+            if (++work == FjsQuota.INTERVAL) {
+                FjsQuota.step(work);
+                work = 0;
+            }
             if (!m.alive(i)) {
                 continue;
             }
@@ -286,6 +303,7 @@ public with sharing class FjsCollections {
             }
             out.put((String) k, m.vals[i]);
         }
+        FjsQuota.step(work);
         return out;
     }
 

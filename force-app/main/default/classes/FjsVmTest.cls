@@ -530,6 +530,107 @@ private class FjsVmTest {
         System.assert(policy.checks - base >= 15, 'Sorting 20,000 elements without a comparator checks the quota as it goes (' + (policy.checks - base) + ' more checks)');
     }
 
+    // How many more quota checks the script makes than a script that only receives the same inputs
+    private static Integer extraChecks(String src, Map<String, Object> inputs) {
+        StepOnlyQuota policy = new StepOnlyQuota(1000000);
+        FjsRuntime rt = new FjsRuntime(null, policy, new List<FjsPlugin>());
+        rt.run('return 1', inputs);
+        Integer base = policy.checks;
+        rt.run(src, inputs);
+        return policy.checks - base;
+    }
+
+    @IsTest
+    static void countsBuiltinWorkInTheQuota() {
+        Integer n = 20000;
+        List<Object> nums = new List<Object>();
+        Map<String, Object> obj = new Map<String, Object>();
+        List<Object> rows = new List<Object>();
+        for (Integer i = 0; i < n; i++) {
+            nums.add(i);
+            obj.put('k' + i, i);
+        }
+        for (Integer i = 0; i < n / 4; i++) {
+            rows.add(new Map<String, Object>{ 'id' => i });
+        }
+        Map<String, Object> inputs = new Map<String, Object>{
+            'csv' => 'a,'.repeat(n),
+            'ab' => 'ab'.repeat(n),
+            'nums' => nums,
+            'obj' => obj,
+            'rows' => rows
+        };
+        // The least number of extra checks each operation must make: one per 1,024 items or so (one for a single native copy)
+        Map<String, Integer> cases = new Map<String, Integer>{
+            'return "a".repeat(5000).lastIndexOf("b")' => 10,
+            'return csv.split(",").length' => 15,
+            'return nums.includes(-1)' => 15,
+            'return nums.slice().length' => 15,
+            'return [...ab.matchAll(/a/g)].length' => 30,
+            'return ab.replaceAll("a", "x").length' => 30,
+            'return Object.keys(obj).length' => 15,
+            'const [h, ...r] = nums; return r.length' => 15,
+            'return JSON.stringify(rows).length' => 15,
+            'const m = new Map(nums.map(i => [i, i])); const before = m.size; m.clear(); return before' => 15,
+            'return Object.keys({ ...obj }).length' => 16
+        };
+        for (String src : cases.keySet()) {
+            Integer extra = extraChecks(src, inputs);
+            System.assert(extra >= cases.get(src), src + ': ' + extra + ' extra checks');
+        }
+    }
+
+    @IsTest
+    static void trimsTheWhitespaceOfJavaScript() {
+        String ideo = String.fromCharArray(new List<Integer>{ 12288 });
+        String pair = String.fromCharArray(new List<Integer>{ 55357, 56832 });
+        String lead = ' ' + ideo + ' ' + ideo + '\t';
+        String trail = ideo + ' ' + ideo + '\n' + String.fromCharArray(new List<Integer>{ 160, 65279 });
+        String core = 'a' + pair + ' ' + ideo + 'b';
+        String blank = ' ' + ideo + '\n' + String.fromCharArray(new List<Integer>{ 8232 });
+        // Every whitespace and line terminator of ECMAScript, and two characters outside that set
+        String allWs = String.fromCharArray(new List<Integer>{
+            9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202,
+            8232, 8233, 8239, 8287, 12288, 65279
+        });
+        String kept = String.fromCharArray(new List<Integer>{ 6158 }) + 'w' + String.fromCharArray(new List<Integer>{ 8203 });
+        // input => [trim, trimStart, trimEnd]
+        Map<String, List<String>> cases = new Map<String, List<String>>{
+            lead + core + trail => new List<String>{ core, core + trail, lead + core },
+            blank => new List<String>{ '', '', '' },
+            '' => new List<String>{ '', '', '' },
+            core => new List<String>{ core, core, core },
+            lead + core => new List<String>{ core, core, lead + core },
+            core + trail => new List<String>{ core, core + trail, core },
+            allWs + 'w' + allWs => new List<String>{ 'w', 'w' + allWs, allWs + 'w' },
+            allWs + kept + allWs => new List<String>{ kept, kept + allWs, allWs + kept }
+        };
+        FjsRuntime rt = new FjsRuntime();
+        for (String input : cases.keySet()) {
+            List<Object> r = (List<Object>) rt.run('return [s.trim(), s.trimStart(), s.trimEnd()]', new Map<String, Object>{ 's' => input });
+            for (Integer k = 0; k < 3; k++) {
+                System.assert(((String) r[k]).equals(cases.get(input)[k]), 'case ' + input.escapeJava() + ' #' + k + ': ' + String.valueOf(r[k]).escapeJava());
+            }
+        }
+        System.assertEquals(new List<Object>{ 42, 1.5 }, rt.run('return [parseInt(s + "42"), parseFloat(s + "1.5")]', new Map<String, Object>{ 's' => blank }));
+    }
+
+    @IsTest
+    static void findsTheLastIndexOfASubstring() {
+        String src =
+            'const s = "abcabc"\n' +
+            'const e = "a" + String.fromCharCode(55357, 56832) + "b" + String.fromCharCode(55357, 56832)\n' +
+            'return [s.lastIndexOf(""), s.lastIndexOf("", 3), s.lastIndexOf("", 10), s.lastIndexOf("", -5),\n' +
+            '  s.lastIndexOf("bc"), s.lastIndexOf("bc", 3), s.lastIndexOf("a", 0), s.lastIndexOf("a", -1), s.lastIndexOf("b", -1),\n' +
+            '  s.lastIndexOf("x"), s.lastIndexOf("abc", NaN), s.lastIndexOf("abc", 2), s.lastIndexOf("abcabcd"), "".lastIndexOf(""),\n' +
+            '  s.lastIndexOf("c", Infinity), s.lastIndexOf("c", "2"), s.lastIndexOf(undefined),\n' +
+            '  e.lastIndexOf(String.fromCharCode(55357, 56832)), e.lastIndexOf(String.fromCharCode(56832)), e.lastIndexOf(String.fromCharCode(55357), 3)]';
+        System.assertEquals(
+            new List<Object>{ 6, 3, 6, 0, 4, 1, 0, 0, -1, -1, 3, 0, -1, 0, 5, 2, -1, 4, 5, 1 },
+            new FjsRuntime().run(src, null)
+        );
+    }
+
     @IsTest
     static void readsHostObjects() {
         FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());

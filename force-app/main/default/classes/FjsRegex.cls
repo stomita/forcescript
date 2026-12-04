@@ -1278,13 +1278,18 @@ public with sharing class FjsRegex {
         }
         List<String> parts = new List<String>();
         Integer last = 0;
+        Integer work = 0;
         for (Match m : matches) {
             parts.add(s.substring(last, m.startIndex));
             parts.add(expand(replacement, s, m));
             last = m.endIndex;
+            if (++work == 1024) {
+                step(work);
+                work = 0;
+            }
         }
+        step(work);
         parts.add(s.substring(last));
-        step(matches.size());
         return String.join(parts, '');
     }
 

@@ -1200,10 +1200,15 @@ public with sharing class FjsVm {
                             Integer startIdx = code[pc++];
                             List<Object> src = ((FjsArray) stack[sp - 1]).items;
                             List<Object> rest = new List<Object>();
+                            Integer work = 0;
                             for (Integer i = startIdx; i < src.size(); i++) {
                                 rest.add(src[i]);
+                                if (++work == FjsQuota.INTERVAL) {
+                                    FjsQuota.step(work);
+                                    work = 0;
+                                }
                             }
-                            FjsQuota.step(rest.size());
+                            FjsQuota.step(work);
                             stack[sp - 1] = new FjsArray(rest);
                         }
                         when 83 {
@@ -1270,17 +1275,32 @@ public with sharing class FjsVm {
             return;
         }
         if (src instanceof FjsObject) {
-            target.putAll(((FjsObject) src).props);
+            Map<String, Object> props = ((FjsObject) src).props;
+            // One native call: counted before it, so that a run near its limit stops first
+            FjsQuota.step(props.size());
+            target.putAll(props);
         } else if (src instanceof FjsArray) {
             List<Object> l = ((FjsArray) src).items;
+            Integer work = 0;
             for (Integer i = 0; i < l.size(); i++) {
                 target.put(String.valueOf(i), l[i]);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
         } else if (src instanceof String) {
             String s = (String) src;
+            Integer work = 0;
             for (Integer i = 0; i < s.length(); i++) {
                 target.put(String.valueOf(i), s.substring(i, i + 1));
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
         } else if (src instanceof FjsError) {
             target.putAll(((FjsError) src).props);
         } else {

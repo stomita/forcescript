@@ -187,7 +187,12 @@ public with sharing class FjsBuiltins {
         }
         List<String> parts = new List<String>();
         Integer last = 0;
+        Integer work = 0;
         for (FjsRegex.Match m : matches) {
+            if (++work == FjsQuota.INTERVAL) {
+                FjsQuota.step(work);
+                work = 0;
+            }
             parts.add(s.substring(last, m.startIndex));
             if (repl instanceof String) {
                 parts.add(FjsRegex.expand((String) repl, s, m, m.groups.size() - 1));
@@ -199,6 +204,7 @@ public with sharing class FjsBuiltins {
             }
             last = m.endIndex;
         }
+        FjsQuota.step(work);
         parts.add(s.substring(last));
         return String.join(parts, '');
     }
@@ -229,9 +235,15 @@ public with sharing class FjsBuiltins {
                     throw FjsError.typeError('matchAll needs a regular expression with the g flag');
                 }
                 List<Object> out = new List<Object>();
+                Integer work = 0;
                 for (FjsRegex.Match m : re.matchAll(s)) {
                     out.add(id == S_MATCH ? (Object) m.groups[0] : (Object) new FjsArray(matchArray(m)));
+                    if (++work == FjsQuota.INTERVAL) {
+                        FjsQuota.step(work);
+                        work = 0;
+                    }
                 }
+                FjsQuota.step(work);
                 return id == S_MATCH && out.isEmpty() ? null : new FjsArray(out);
             }
             if (id == S_REPLACE || id == S_REPLACEALL) {
@@ -257,9 +269,15 @@ public with sharing class FjsBuiltins {
             Object limArg = arg(args, 1);
             Integer lim = FjsValues.isUndefined(limArg) ? null : Math.max(0, Math.min(toInteger(limArg), 2147483647).intValue());
             List<Object> out = new List<Object>();
+            Integer work = 0;
             for (String part : re.split(s, lim)) {
                 out.add(part == null ? (Object) FjsValues.UNDEFINED : part);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return new FjsArray(out);
         } catch (FjsRegex.RegexException e) {
             throw regexError(e);
@@ -753,15 +771,24 @@ public with sharing class FjsBuiltins {
             when 81, 82, 83 {
                 Object v = arg(args, 0);
                 List<Object> out = new List<Object>();
+                Integer work = 0;
                 if (v instanceof FjsObject) {
                     Map<String, Object> m = ((FjsObject) v).props;
                     for (String k : m.keySet()) {
                         out.add(id == 81 ? (Object) k : (id == 82 ? m.get(k) : (Object) pair(k, m.get(k))));
+                        if (++work == FjsQuota.INTERVAL) {
+                            FjsQuota.step(work);
+                            work = 0;
+                        }
                     }
                 } else if (v instanceof FjsArray) {
                     List<Object> l = ((FjsArray) v).items;
                     for (Integer i = 0; i < l.size(); i++) {
                         out.add(id == 81 ? (Object) String.valueOf(i) : (id == 82 ? l[i] : (Object) pair(String.valueOf(i), l[i])));
+                        if (++work == FjsQuota.INTERVAL) {
+                            FjsQuota.step(work);
+                            work = 0;
+                        }
                     }
                 } else if (FjsValues.isNullish(v)) {
                     throw FjsError.typeError('Cannot convert null or undefined to an object');
@@ -777,6 +804,7 @@ public with sharing class FjsBuiltins {
                         }
                     }
                 }
+                FjsQuota.step(work);
                 return new FjsArray(out);
             }
             when 84 {
@@ -854,13 +882,19 @@ public with sharing class FjsBuiltins {
             }
             when 85 {
                 Map<String, Object> out = new Map<String, Object>();
+                Integer work = 0;
                 for (Object item : iterate(arg(args, 0), 'Object.fromEntries')) {
+                    if (++work == FjsQuota.INTERVAL) {
+                        FjsQuota.step(work);
+                        work = 0;
+                    }
                     if (!(item instanceof FjsArray)) {
                         throw FjsError.typeError('Elements of Object.fromEntries must be [key, value] arrays');
                     }
                     List<Object> pair = ((FjsArray) item).items;
                     out.put(FjsValues.toKey(pair.size() > 0 ? pair[0] : FjsValues.UNDEFINED), pair.size() > 1 ? pair[1] : FjsValues.UNDEFINED);
                 }
+                FjsQuota.step(work);
                 return new FjsObject(out);
             }
             when 86 {
@@ -947,12 +981,18 @@ public with sharing class FjsBuiltins {
             List<Object> out = new List<Object>();
             String s = (String) v;
             Integer i = 0;
+            Integer work = 0;
             while (i < s.length()) {
                 Integer c = s.charAt(i);
                 Integer len = (c >= 55296 && c <= 56319 && i + 1 < s.length()) ? 2 : 1;
                 out.add(s.substring(i, i + len));
                 i += len;
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return out;
         }
         throw FjsError.typeError(FjsValues.typeOf(v) + ' is not iterable (' + what + ')');
@@ -980,9 +1020,15 @@ public with sharing class FjsBuiltins {
             Integer s = relIndex(arg(args, 0), len, 0);
             Integer e = relIndex(arg(args, 1), len, len);
             List<Object> out = new List<Object>();
+            Integer work = 0;
             for (Integer i = s; i < e; i++) {
                 out.add(a[i]);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return new FjsArray(out);
         }
         if (id == A_CONCAT) {
@@ -1008,12 +1054,19 @@ public with sharing class FjsBuiltins {
         }
         if (id == A_INCLUDES || id == A_INDEXOF) {
             Object target = arg(args, 0);
+            Integer work = 0;
             for (Integer i = relIndex(arg(args, 1), len, 0); i < len; i++) {
                 Boolean hit = id == A_INCLUDES ? sameValueZero(a[i], target) : FjsValues.strictEquals(a[i], target);
                 if (hit) {
+                    FjsQuota.step(work);
                     return id == A_INCLUDES ? (Object) true : (Object) i;
                 }
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return id == A_INCLUDES ? (Object) false : (Object) (-1);
         }
         if (id == A_SORT) {
@@ -1117,16 +1170,27 @@ public with sharing class FjsBuiltins {
         }
         if (id == A_REVERSE || id == A_TOREVERSED) {
             List<Object> out = new List<Object>();
+            Integer work = 0;
             for (Integer i = len - 1; i >= 0; i--) {
                 out.add(a[i]);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
-            FjsQuota.step(len);
+            FjsQuota.step(work);
             if (id == A_TOREVERSED) {
                 return new FjsArray(out);
             }
+            work = 0;
             for (Integer i = 0; i < len; i++) {
                 a[i] = out[i];
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return arr;
         }
         if (id == A_TOSORTED) {
@@ -1149,11 +1213,18 @@ public with sharing class FjsBuiltins {
                 Decimal st = d < 0 ? len + d : (d > len - 1 ? len - 1 : d);
                 start = st < -1 ? -1 : st.intValue();
             }
+            Integer work = 0;
             for (Integer i = start; i >= 0; i--) {
                 if (FjsValues.strictEquals(a[i], target)) {
+                    FjsQuota.step(work);
                     return i;
                 }
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return -1;
         }
         if (id == A_SHIFT) {
@@ -1179,19 +1250,36 @@ public with sharing class FjsBuiltins {
             }
             List<Object> removed = new List<Object>();
             List<Object> merged = new List<Object>();
+            Integer work = 0;
             for (Integer i = 0; i < start; i++) {
                 merged.add(a[i]);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
             for (Integer i = start; i < start + deleteCount; i++) {
                 removed.add(a[i]);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
             for (Integer i = 2; i < args.size(); i++) {
                 merged.add(args[i]);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
             for (Integer i = start + deleteCount; i < len; i++) {
                 merged.add(a[i]);
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
-            FjsQuota.step(len);
+            FjsQuota.step(work + merged.size());
             a.clear();
             a.addAll(merged);
             return new FjsArray(removed);
@@ -1200,17 +1288,29 @@ public with sharing class FjsBuiltins {
             Object value = arg(args, 0);
             Integer s = relIndex(arg(args, 1), len, 0);
             Integer e = relIndex(arg(args, 2), len, len);
+            Integer work = 0;
             for (Integer i = s; i < e; i++) {
                 a[i] = value;
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return arr;
         }
         if (id == A_KEYS || id == A_VALUES || id == A_ENTRIES) {
             // A snapshot array instead of an iterator; for...of, spread and Array.from treat both the same way
             List<Object> out = new List<Object>();
+            Integer work = 0;
             for (Integer i = 0; i < len; i++) {
                 out.add(id == A_KEYS ? (Object) i : (id == A_VALUES ? a[i] : (Object) pair(i, a[i])));
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return new FjsArray(out);
         }
         Object cb = requireCallable(arg(args, 0), f.name);
@@ -1227,6 +1327,7 @@ public with sharing class FjsBuiltins {
                 i--;
             }
             for (; i >= 0; i--) {
+                FjsQuota.step(1);
                 if (i < a.size()) {
                     acc = vm.callFunction(cb, FjsValues.UNDEFINED, new List<Object>{ acc, a[i], i, arr });
                 }
@@ -1378,18 +1479,22 @@ public with sharing class FjsBuiltins {
             return s.toLowerCase();
         }
         if (id == S_TRIM || id == S_TRIMSTART || id == S_TRIMEND) {
-            // The whitespace of ECMAScript (Apex trim removes only characters up to U+0020, not U+3000 and the like)
+            // The whitespace of ECMAScript (Apex trim removes only characters up to U+0020, not U+3000 and the like).
+            // The scans are native (indexOfAnyBut), so a long run of whitespace costs no Apex loop
             Integer st = 0;
             Integer en = len;
             if (id != S_TRIMEND) {
-                while (st < en && isJsWhitespace(s.charAt(st))) {
-                    st++;
+                st = s.indexOfAnyBut(JS_WHITESPACE);
+                if (st < 0) {
+                    return '';
                 }
             }
-            if (id != S_TRIMSTART) {
-                while (en > st && isJsWhitespace(s.charAt(en - 1))) {
-                    en--;
+            if (id != S_TRIMSTART && en > st && isJsWhitespace(s.charAt(en - 1))) {
+                Integer trailing = s.reverse().indexOfAnyBut(JS_WHITESPACE);
+                if (trailing < 0) {
+                    return '';
                 }
+                en = len - trailing;
             }
             return st == 0 && en == len ? s : s.substring(st, en);
         }
@@ -1413,11 +1518,20 @@ public with sharing class FjsBuiltins {
             Object posArg = arg(args, 1);
             Object posNum = FjsValues.isUndefined(posArg) ? (Object) FjsValues.NAN : toNumber(posArg);
             Integer pos = FjsValues.isNaN(posNum) ? len : relIndexNonNeg(posNum, len, len);
+            // Each step copies the rest of the string, so the work counted grows with its length
+            Integer work = 0;
             for (Integer i = Math.min(pos, len - t.length()); i >= 0; i--) {
                 if (s.substring(i).startsWith(t)) {
+                    FjsQuota.step(work);
                     return i;
                 }
+                work += 1 + (len - i) / 1024;
+                if (work >= FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return -1;
         }
         if (id == S_REPEAT) {
@@ -1486,10 +1600,16 @@ public with sharing class FjsBuiltins {
                 return new FjsArray(new List<Object>{ s });
             }
             String sep = FjsValues.toStr(sepArg);
+            Integer work = 0;
             if (sep.length() == 0) {
                 for (Integer i = 0; i < len && out.size() < lim; i++) {
                     out.add(s.substring(i, i + 1));
+                    if (++work == FjsQuota.INTERVAL) {
+                        FjsQuota.step(work);
+                        work = 0;
+                    }
                 }
+                FjsQuota.step(work);
                 return new FjsArray(out);
             }
             Integer start = 0;
@@ -1501,7 +1621,12 @@ public with sharing class FjsBuiltins {
                 }
                 out.add(s.substring(start, at));
                 start = at + sep.length();
+                if (++work == FjsQuota.INTERVAL) {
+                    FjsQuota.step(work);
+                    work = 0;
+                }
             }
+            FjsQuota.step(work);
             return new FjsArray(out);
         }
         if (id == S_REPLACE || id == S_REPLACEALL) {
@@ -1721,6 +1846,12 @@ public with sharing class FjsBuiltins {
         }
         return FjsValues.num(d);
     }
+
+    // The characters isJsWhitespace accepts, for native scans with indexOfAnyBut
+    private static final String JS_WHITESPACE = String.fromCharArray(new List<Integer>{
+        9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202,
+        8232, 8233, 8239, 8287, 12288, 65279
+    });
 
     private static Boolean isJsWhitespace(Integer c) {
         return c == 32 || (c >= 9 && c <= 13) || c == 160 || c == 5760 || (c >= 8192 && c <= 8202) ||

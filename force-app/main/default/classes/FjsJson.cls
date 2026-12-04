@@ -23,6 +23,8 @@ public with sharing class FjsJson {
         if (level > 100) {
             throw FjsError.typeError('The value to convert to JSON is nested too deeply (possibly a circular reference)');
         }
+        // Each value written counts, on top of the count of each container's size before it is written
+        FjsQuota.step(1);
         if (skipped(v)) {
             return false;
         }
@@ -86,6 +88,8 @@ public with sharing class FjsJson {
             if (skipped(item)) {
                 continue;
             }
+            // Writing the key costs about as much as a value
+            FjsQuota.step(1);
             if (!first) {
                 out.add(',');
             }
