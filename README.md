@@ -8,7 +8,7 @@ When AI agents interact with Salesforce through MCP or tool-calling clients, mak
 
 ForceScript is designed as a general-purpose glue runtime, not just for AI agents. Because scripts may be written by AI models, admins, or business users rather than developers, the runtime is built around four principles:
 
-- **Capability-bounded execution:** Scripts run with the running user's permissions without requiring `Author Apex`. They cannot run SOQL, DML, callouts, or arbitrary Apex unless the host explicitly registers an `FjsFunction`.
+- **Capability-bounded execution:** Running a script does not require `Author Apex`. Scripts cannot run SOQL, DML, callouts, or arbitrary Apex on their own—they reach data and external actions only through the `FjsFunction` classes the host registers, and those functions decide whose permissions apply (for example, using `WITH USER_MODE`).
 - **Quota protection:** A configurable quota policy (`FjsLimitsQuota` by default) tracks CPU time, heap, instructions, and external function usage—including during compilation—and normally stops runaway scripts with a `QuotaExceeded` error that the host receives as an `FjsException`, before hitting Apex governor limits.
 - **Familiar JavaScript subset:** Syntax and semantics follow a subset of JavaScript that both people and AI models already know, with documented differences from ECMAScript, source positions on errors, and `Decimal` arithmetic.
 - **Direct SObject access:** Salesforce records are passed by reference without wrapping or JSON serialization, making server-side shaping and aggregation practical.
@@ -34,15 +34,16 @@ In all three cases, the script author does not need developer permissions and ca
 ## Quick start
 
 ```apex
-FjsRuntime rt = new FjsRuntime(new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => true })
-    .register('findAccounts', new FindAccounts());
+FjsRuntime rt = new FjsRuntime()
+    .register('findAccounts', new FindAccounts()); // an FjsFunction defined by the host
 
 // Program mode: the source is the body of a function
 String script =
-    'const top = rows\n' +
-    '  .filter(o => o.IsWon && o.Amount >= threshold)\n' +
-    '  .map(o => ({ id: o.Id, name: o.Name, amount: o.Amount }));\n' +
-    'return top;';
+    'const totals = {};\n' +
+    'for (const o of rows) {\n' +
+    '  if (o.IsWon && o.Amount >= threshold) totals[o.AccountId] = (totals[o.AccountId] ?? 0) + o.Amount;\n' +
+    '}\n' +
+    'return findAccounts(Object.keys(totals)).map(a => ({ name: a.Name, total: totals[a.Id] }));';
 Object result = rt.run(script, new Map<String, Object>{
     'rows' => opportunities,
     'threshold' => 1000
