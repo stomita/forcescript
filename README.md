@@ -85,7 +85,7 @@ sf apex run test --test-level RunLocalTests
 
 - **JavaScript subset:** ForceScript does not aim to reproduce all of ECMAScript. See [The ForceScript language](docs/language.md) for supported features and intentional differences.
 - **Numeric and locale behavior:** Numbers use Apex `Decimal`, so results can differ from JavaScript IEEE 754 floating-point math. There are no locale-dependent features.
-- **Interpreted performance:** Because scripts run on an Apex interpreter, execution is slower than native Apex (roughly ~1 second of CPU time for `filter` + `map` + `reduce` over 10,000 records).
+- **Interpreted performance:** A script uses roughly 10 to 15 times the CPU time of the same logic written in Apex. As a rough guide, filtering, mapping and summing 10,000 records takes about a fifth of the 10-second CPU limit of a synchronous transaction.
 - **Single-transaction scope:** Execution does not persist state across transactions.
 - **Best-effort governor-limit protection:** Quotas normally stop runaway scripts with `QuotaExceeded`, but this is not a guarantee—scripts that allocate large amounts of heap very quickly can still hit an uncatchable Apex `System.LimitException`.
 
