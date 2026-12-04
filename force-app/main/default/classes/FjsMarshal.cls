@@ -172,8 +172,9 @@ public with sharing class FjsMarshal {
             }
             converted.add(toHostArg(prm.type, prm.sobjectType, v, where0));
         }
+        FjsCallInfo info = new FjsCallInfo(fn.name, omitted);
         if (fn.usage != null) {
-            Map<String, Integer> needs = needs(fn, converted);
+            Map<String, Integer> needs = needs(fn, converted, info);
             if (needs != null) {
                 FjsQuota.checkResources(fn.name, needs);
             }
@@ -182,7 +183,7 @@ public with sharing class FjsMarshal {
         FjsQuota.currentExternal = fn.name;
         Object ret;
         try {
-            ret = fn.impl.call(converted, new FjsCallInfo(fn.name, omitted));
+            ret = fn.impl.call(converted, info);
         } catch (FjsBusinessException be) {
             FjsError err = new FjsError(be.errorName, be.getMessage());
             for (String k : be.details.keySet()) {
@@ -205,10 +206,10 @@ public with sharing class FjsMarshal {
         return fromHostReturn(fn, ret);
     }
 
-    private static Map<String, Integer> needs(HostFn fn, List<Object> converted) {
+    private static Map<String, Integer> needs(HostFn fn, List<Object> converted, FjsCallInfo info) {
         Map<String, Integer> needs;
         try {
-            needs = fn.usage.estimate(converted);
+            needs = fn.usage.estimate(converted, info);
         } catch (Exception e) {
             if (FjsException.isOwn(e)) {
                 throw e;

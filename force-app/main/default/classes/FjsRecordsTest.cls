@@ -262,7 +262,7 @@ private class FjsRecordsTest {
         public FjsSignature signature() {
             return new FjsSignature().param('names', FjsType.STRING_LIST).returns(FjsType.DECIMAL_VALUE);
         }
-        public Map<String, Integer> estimate(List<Object> args) {
+        public Map<String, Integer> estimate(List<Object> args, FjsCallInfo info) {
             return new Map<String, Integer>{ FjsLimitsQuota.QUERIES => ((List<String>) args[0]).size(), FjsLimitsQuota.QUERY_ROWS => 10 };
         }
         public Object call(List<Object> args, FjsCallInfo info) {
@@ -278,7 +278,7 @@ private class FjsRecordsTest {
         public FjsSignature signature() {
             return new FjsSignature();
         }
-        public Map<String, Integer> estimate(List<Object> args) {
+        public Map<String, Integer> estimate(List<Object> args, FjsCallInfo info) {
             return new Map<String, Integer>{ 'typo' => 1 };
         }
         public Object call(List<Object> args, FjsCallInfo info) {
@@ -341,7 +341,7 @@ private class FjsRecordsTest {
         public FjsSignature signature() {
             return new FjsSignature().param('records', FjsType.SOBJECT_LIST, 'Account');
         }
-        public Map<String, Integer> estimate(List<Object> args) {
+        public Map<String, Integer> estimate(List<Object> args, FjsCallInfo info) {
             seen = args;
             return result;
         }
@@ -361,6 +361,41 @@ private class FjsRecordsTest {
         public void checkResources(String functionName, Map<String, Integer> needs) {
             this.needs = needs;
         }
+    }
+
+    // limit: omitted means 100 rows, an explicit null means no limit (up to 50,000 rows)
+    private class FindWithLimit implements FjsFunction, FjsUsage {
+        public List<Boolean> omittedSeen = new List<Boolean>();
+        public FjsCallInfo callInfo;
+        public FjsCallInfo estimateInfo;
+        public FjsSignature signature() {
+            return new FjsSignature().param('limit', FjsType.DECIMAL_VALUE).optional().nullable();
+        }
+        public Map<String, Integer> estimate(List<Object> args, FjsCallInfo info) {
+            estimateInfo = info;
+            Integer rows = info.isOmitted(0) ? 100 : (args[0] == null ? 50000 : ((Decimal) args[0]).intValue());
+            return new Map<String, Integer>{ FjsLimitsQuota.QUERY_ROWS => rows };
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            callInfo = info;
+            omittedSeen.add(info.isOmitted(0));
+            return null;
+        }
+    }
+
+    @IsTest
+    static void givesEstimateTheSameCallInfoAsCall() {
+        RecordingQuota policy = new RecordingQuota();
+        FindWithLimit fn = new FindWithLimit();
+        FjsRuntime rt = new FjsRuntime(policy).register('find', fn);
+        rt.run('find()', null);
+        System.assertEquals(new Map<String, Integer>{ 'queryRows' => 100 }, policy.needs, 'An omitted argument');
+        System.assert(fn.estimateInfo === fn.callInfo, 'estimate and call receive the same FjsCallInfo');
+        rt.run('find(null)', null);
+        System.assertEquals(new Map<String, Integer>{ 'queryRows' => 50000 }, policy.needs, 'An explicit null');
+        rt.run('find(7)', null);
+        System.assertEquals(new Map<String, Integer>{ 'queryRows' => 7 }, policy.needs);
+        System.assertEquals(new List<Boolean>{ true, false, false }, fn.omittedSeen);
     }
 
     @IsTest

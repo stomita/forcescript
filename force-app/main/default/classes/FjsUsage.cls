@@ -7,9 +7,10 @@
  */
 public interface FjsUsage {
     /**
-     * args are the arguments as the external function receives them (after they are checked and converted).
+     * args and info are exactly what call receives: the arguments after they are checked and converted, and the call
+     * information (info.isOmitted tells an omitted argument from one passed as null).
      * Returns each resource name and the amount the call needs, or null if it needs nothing. The names are the quota
      * policy's (the constants of FjsLimitsQuota for the default one).
      */
-    Map<String, Integer> estimate(List<Object> args);
+    Map<String, Integer> estimate(List<Object> args, FjsCallInfo info);
 }
