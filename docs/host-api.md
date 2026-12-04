@@ -35,13 +35,13 @@ Object v = rt.evaluate('rec.Amount * rate', new Map<String, Object>{ 'rec' => op
 ```apex
 FjsProgram expr = rt.compileExpression('rec.Amount * rate');
 for (Opportunity opp : opportunities) {
-    Object v = expr.run(rt, new Map<String, Object>{ 'rec' => opp, 'rate' => 1.1 });
+    Object v = rt.execute(expr, new Map<String, Object>{ 'rec' => opp, 'rate' => 1.1 });
 }
 ```
 
 - `rt.compile(source)` compiles in program mode and `rt.compileExpression(source)` in expression mode, under the
   runtime's quota policy, without running anything. Both return an `FjsProgram`, which can be run any number of times
-  with `program.run(rt, inputs)` or `rt.execute(program, inputs)`.
+  with `rt.execute(program, inputs)`.
 - A program depends only on its source, not on the runtime that compiled it or the inputs, so one program can be run
   by different runtimes.
 - Compiled programs are cached within the transaction, keyed by the source and the mode (up to 100 programs).

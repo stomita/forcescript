@@ -34,7 +34,7 @@ script again is not necessarily safe.
 Compiling is within the quota too. For `rt.run` and `rt.evaluate`, the run includes compiling: the policy begins
 once, before compiling, so a budget such as `MAX_CPU_MS` covers compiling and running together. A program that is
 already in the compile cache is not compiled again. `rt.compile` and `rt.compileExpression` compile alone under the
-runtime's policy, with a begin and an end of their own. `rt.execute` and `program.run` do not compile, so the run is
+runtime's policy, with a begin and an end of their own. `rt.execute` does not compile, so the run is
 the execution alone.
 
 ## The default policy: FjsLimitsQuota

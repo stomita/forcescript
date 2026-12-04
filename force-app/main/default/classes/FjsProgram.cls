@@ -117,21 +117,6 @@ public with sharing class FjsProgram {
     // Names supplied by the host (names that are neither builtins nor declared in the script)
     public Set<String> freeNames = new Set<String>();
 
-    /** Runs. Inputs are name and value pairs. The result is returned with undefined turned into null. */
-    public Object run(FjsRuntime rt, Map<String, Object> inputs) {
-        if (rt == null) {
-            rt = new FjsRuntime();
-        }
-        return rt.execute(this, inputs);
-    }
-
-    /** Runs with the inputs and the result declared (see FjsRuntime.run). */
-    public Object run(FjsRuntime rt, Map<String, Object> inputs, FjsSignature io) {
-        if (rt == null) {
-            rt = new FjsRuntime();
-        }
-        return rt.execute(this, inputs, io);
-    }
 
     public List<Integer> lineCol(Integer offset) {
         Integer line = 1;

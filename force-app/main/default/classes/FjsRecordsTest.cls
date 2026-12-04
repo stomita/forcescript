@@ -452,7 +452,7 @@ private class FjsRecordsTest {
         System.assertEquals('undefined', rt.run('return typeof label', new Map<String, Object>(), text));
         System.assertEquals('object', rt.run('return typeof label', new Map<String, Object>{ 'label' => null }, text));
         System.assertEquals('ab', rt.evaluate('label + "b"', new Map<String, Object>{ 'label' => 'a' }, text));
-        System.assertEquals('ab', new FjsRuntime().compileExpression('label + "b"').run(null, new Map<String, Object>{ 'label' => 'a' }, text));
+        System.assertEquals('ab', rt.execute(rt.compileExpression('label + "b"'), new Map<String, Object>{ 'label' => 'a' }, text));
         // The types that come back as Apex types
         System.assert(rt.run('return { a: [1] }', null, new FjsSignature().returns(FjsType.OBJECT_MAP)) instanceof Map<String, Object>);
         System.assert(rt.run('return new Set([rec.Id])', new Map<String, Object>{ 'rec' => acc }, new FjsSignature().param('rec', FjsType.SOBJECT_VALUE).returns(FjsType.ID_SET)) instanceof Set<Id>);
