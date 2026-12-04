@@ -1,11 +1,100 @@
 # ForceScript
 
-ForceScript is a scripting language with JavaScript-like syntax that runs on the Salesforce Apex runtime. It is meant for glue code: scripts that call Apex functions registered by the host, pass Salesforce records between them, and transform data with branches, loops, and lambdas.
+ForceScript is a scripting runtime for Salesforce Apex that executes glue logic written in a subset of JavaScript, passed in as a string at runtime.
 
-The syntax follows a subset of JavaScript so that people and AI models can write scripts with what they already know. Matching JavaScript semantics in every detail is not a goal.
+## Why ForceScript?
+
+When AI agents interact with Salesforce through MCP or tool-calling clients, making one API call per step causes unnecessary round trips and floods the LLM's context window with raw records. A key motivation for ForceScript is **server-side code mode** (similar to Cloudflare's Code Mode): sending a script once to filter, join, aggregate, and orchestrate inside Salesforce, and returning only the concise result.
+
+ForceScript is designed as a general-purpose glue runtime, not just for AI agents. Because scripts may be written by AI models, admins, or business users rather than developers, the runtime is built around four principles:
+
+- **Capability-bounded execution:** Scripts run with the running user's permissions without requiring `Author Apex`. They cannot run SOQL, DML, callouts, or arbitrary Apex unless the host explicitly registers an `FjsFunction`.
+- **Quota protection:** A configurable quota policy (`FjsLimitsQuota` by default) tracks CPU time, heap, instructions, and external function usage—including during compilation—and normally stops runaway scripts with a `QuotaExceeded` error that the host receives as an `FjsException`, before hitting Apex governor limits.
+- **Familiar JavaScript subset:** Syntax and semantics follow a subset of JavaScript that both people and AI models already know, with documented differences from ECMAScript, source positions on errors, and `Decimal` arithmetic.
+- **Direct SObject access:** Salesforce records are passed by reference without wrapping or JSON serialization, making server-side shaping and aggregation practical.
+
+## Use cases
+
+1. **Server-side code mode for AI agents**
+   An agent needs the top 10 at-risk accounts with reasons—combining quarter-over-quarter pipeline drops, escalated cases open for *N*+ days, and 30 days of inactivity. Because this joins three unrelated objects by Account ID, computes dates, and scores results, neither SOQL nor Composite API can express it. With ForceScript, the agent sends one script and receives only the ranked top 10 with reasons.
+2. **Configuration-driven expressions and rules**
+   Admins or business users write field mappings, conditions, or calculation expressions as configuration data—like formula fields or Flow formulas, but with array operations, loops, and structured return values. The host evaluates them per record in expression mode (`rt.evaluate(...)`) with no deployment required.
+3. **Configurable glue inside host workflows**
+   Inside developer-built batches, triggers, or services, admins write or swap scripts that shape records and orchestrate host-registered functions (such as saving or notifying). Developers define the callable functions and input/output types (`FjsSignature`), and scripts cannot step outside those boundaries.
+
+In all three cases, the script author does not need developer permissions and cannot exceed what the host exposes.
+
+## Comparison with alternatives
+
+- **Anonymous Apex:** Runs arbitrary code at runtime, but requires `Author Apex` permission and cannot be used for regular end-user operations.
+- **Composite API:** Combines multiple requests into one round trip and passes earlier results forward, but only expresses a flat sequence of requests—no loops, branching, or cross-result joins, and raw responses still come back.
+- **SOQL aggregation and subqueries:** Aggregates only within a single object and its relationships; cannot join unrelated objects.
+- **DataWeave in Apex:** Handles data transformation, but scripts must be deployed as metadata rather than supplied as strings at runtime, and cannot call external functions.
+
+## Quick start
+
+```apex
+FjsRuntime rt = new FjsRuntime(new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => true })
+    .register('findAccounts', new FindAccounts());
+
+// Program mode: the source is the body of a function
+String script =
+    'const top = rows\n' +
+    '  .filter(o => o.IsWon && o.Amount >= threshold)\n' +
+    '  .map(o => ({ id: o.Id, name: o.Name, amount: o.Amount }));\n' +
+    'return top;';
+Object result = rt.run(script, new Map<String, Object>{
+    'rows' => opportunities,
+    'threshold' => 1000
+});
+
+// Expression mode: the source is a single expression
+Object total = rt.evaluate('rec.Amount * rate', new Map<String, Object>{
+    'rec' => opp,
+    'rate' => 1.1
+});
+```
+
+Compiled programs are cached within the transaction, and `FjsScript.compile` / `FjsScript.compileExpression` can be used to compile once and run repeatedly across records.
+
+## Documentation
+
+- [The ForceScript language](docs/language.md) — supported syntax, built-ins, value types, and differences from ECMAScript.
+- [Host API](docs/host-api.md) — `FjsRuntime`, program and expression modes, type declarations, error handling, extending scripts, and quotas.
+
+## Installation and testing
+
+### Requirements
+
+- Salesforce org (API version `67.0`)
+- [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) (`sf`)
+- Node.js *(contributors only)*: needed only when regenerating parser/evaluator test fixtures (`npm run generate` in `tools/parser-fixtures`).
+
+### Deploy and run tests
+
+A scratch org definition is provided in `config/project-scratch-def.json`.
+
+```bash
+# Deploy the Apex source
+sf project deploy start --source-dir force-app
+
+# Run the Apex test suite
+sf apex run test --test-level RunLocalTests
+```
+
+## Limitations
+
+- **JavaScript subset:** ForceScript does not aim to reproduce all of ECMAScript. See [The ForceScript language](docs/language.md) for supported features and intentional differences.
+- **Numeric and locale behavior:** Numbers use Apex `Decimal`, so results can differ from JavaScript IEEE 754 floating-point math. There are no locale-dependent features.
+- **Interpreted performance:** Because scripts run on an Apex interpreter, execution is slower than native Apex (roughly ~1 second of CPU time for `filter` + `map` + `reduce` over 10,000 records).
+- **Single-transaction scope:** Execution does not persist state across transactions.
+- **Best-effort governor-limit protection:** Quotas normally stop runaway scripts with `QuotaExceeded`, but this is not a guarantee—scripts that allocate large amounts of heap very quickly can still hit an uncatchable Apex `System.LimitException`.
 
 ## Naming
 
-- The product name is written `ForceScript`. Folder, repository, and other lowercase identifiers use `forcescript`.
-- Every top-level Apex class starts with the prefix `Fjs` (for example `FjsParser`, `FjsRuntime`, `FjsFunction`, `FjsParserTest`), because the code may be deployed without a namespace.
-- Helper types that only serve one class are inner classes of that class, so they need no prefix of their own.
+- The product name is `ForceScript`; folder, repository, and other lowercase identifiers use `forcescript`.
+- Every top-level Apex class uses the prefix `Fjs` (such as `FjsRuntime`, `FjsScript`, `FjsFunction`) so the source can be deployed without a namespace.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
