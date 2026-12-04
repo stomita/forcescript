@@ -199,6 +199,36 @@ private class FjsVmTest {
         }
     }
 
+    // Counts how often the runtime begins the quota
+    private class BeginCounter implements FjsQuotaPolicy {
+        public Integer begins = 0;
+        public Integer maxInstructions = 0;
+        public void begin() {
+            begins++;
+        }
+        public void check(Integer instructions) {
+            maxInstructions = Math.max(maxInstructions, instructions);
+        }
+        public void checkResources(String functionName, Map<String, Integer> needs) {
+        }
+    }
+
+    @IsTest
+    static void compilesAndRunsWithinOneQuota() {
+        BeginCounter counter = new BeginCounter();
+        FjsRuntime rt = new FjsRuntime(counter);
+        String src = 'let s = 0; for (let i = 0; i < 3000; i++) s += i; return s // begin count test';
+        System.assertEquals(4498500, rt.run(src, null));
+        System.assertEquals(1, counter.begins, 'run compiles and runs within one begin');
+        System.assert(counter.maxInstructions > 0, 'the run reports its instructions');
+        System.assertEquals(4498500, rt.run(src, null));
+        System.assertEquals(2, counter.begins, 'a cached program also takes one begin');
+        System.assertEquals(7, rt.evaluate('3 + 4 /* begin count test */', null));
+        System.assertEquals(3, counter.begins, 'evaluate takes one begin');
+        rt.execute(FjsScript.compile('return 1'), null);
+        System.assertEquals(4, counter.begins, 'execute takes one begin');
+    }
+
     /** An example adapter that exposes instances of a host Apex class as read-only objects. */
     // A host class that lets scripts read its instances
     public class Point implements FjsHostObject {

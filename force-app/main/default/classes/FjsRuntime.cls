@@ -104,7 +104,10 @@ public with sharing class FjsRuntime {
         return this;
     }
 
-    /** Compiles in program mode (using the cache) and runs. The compilation is also within this runtime's quota. */
+    /**
+     * Compiles in program mode (using the cache) and runs. Compiling and running count against one quota: the policy's
+     * begin is called once, before compiling.
+     */
     public Object run(String source, Map<String, Object> inputs) {
         return run(source, inputs, null);
     }
@@ -115,23 +118,24 @@ public with sharing class FjsRuntime {
      * function, and the result as an argument of one (so SOBJECT_LIST gives a typed list such as List<Account>).
      */
     public Object run(String source, Map<String, Object> inputs, FjsSignature io) {
-        return execute(compileWithinQuota('program', source), inputs, io);
+        return compileAndRun('program', source, inputs, io);
     }
 
-    /** Compiles in expression mode (using the cache) and evaluates. The compilation is also within this runtime's quota. */
+    /** Compiles in expression mode (using the cache) and evaluates, with compiling and running in one quota (see run). */
     public Object evaluate(String expression, Map<String, Object> inputs) {
         return evaluate(expression, inputs, null);
     }
 
     /** Evaluates with the inputs and the result declared (see run). */
     public Object evaluate(String expression, Map<String, Object> inputs, FjsSignature io) {
-        return execute(compileWithinQuota('expression', expression), inputs, io);
+        return compileAndRun('expression', expression, inputs, io);
     }
 
-    private FjsProgram compileWithinQuota(String mode, String source) {
+    private Object compileAndRun(String mode, String source, Map<String, Object> inputs, FjsSignature io) {
         FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
         try {
-            return mode == 'program' ? FjsScript.compile(source) : FjsScript.compileExpression(source);
+            FjsProgram program = mode == 'program' ? FjsScript.compile(source) : FjsScript.compileExpression(source);
+            return runWithinQuota(program, inputs, io);
         } finally {
             FjsQuota.restore(previousQuota);
         }
@@ -143,6 +147,15 @@ public with sharing class FjsRuntime {
 
     public Object execute(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
         FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
+        try {
+            return runWithinQuota(program, inputs, io);
+        } finally {
+            FjsQuota.restore(previousQuota);
+        }
+    }
+
+    // Runs a compiled program under the quota state the caller has begun
+    private Object runWithinQuota(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
         Boolean previousStrictReads = FjsRecords.strictReads;
         FjsRecords.strictReads = strictRecordReads;
         try {
@@ -191,7 +204,6 @@ public with sharing class FjsRuntime {
         } catch (FjsError.ThrowException ex) {
             throw FjsException.uncaught(ex, program);
         } finally {
-            FjsQuota.restore(previousQuota);
             FjsRecords.strictReads = previousStrictReads;
         }
     }
