@@ -33,9 +33,9 @@ script again is not necessarily safe.
 
 Compiling is within the quota too. For `rt.run` and `rt.evaluate`, the run includes compiling: the policy begins
 once, before compiling, so a budget such as `MAX_CPU_MS` covers compiling and running together. A program that is
-already in the compile cache is not compiled again. `rt.execute` and `program.run` do not compile, so the run is the
-execution alone. `FjsScript.compile` and `FjsScript.compileExpression`, called outside a run, compile under the
-default policy.
+already in the compile cache is not compiled again. `rt.compile` and `rt.compileExpression` compile alone under the
+runtime's policy, with a begin and an end of their own. `rt.execute` and `program.run` do not compile, so the run is
+the execution alone.
 
 ## The default policy: FjsLimitsQuota
 
@@ -136,7 +136,7 @@ A host that needs other limits implements `FjsQuotaPolicy`:
 
 | Method | When it is called | What it does |
 |---|---|---|
-| `void begin()` | Once at the start of each run (for `rt.run` and `rt.evaluate`, before compiling) | Records where the run starts (for example the CPU time now, to count a budget from) |
+| `void begin()` | Once at the start of each run (for `rt.run` and `rt.evaluate`, before compiling), and once for each `rt.compile` or `rt.compileExpression` | Records where the run starts (for example the CPU time now, to count a budget from) |
 | `void check(Integer instructions)` | At every check point listed in [How a run stops](#how-a-run-stops) | Decides whether the run may go on. `instructions` is the number of instructions the run has executed, as of the virtual machine's last check point: up to 1,024 behind, and 0 while compiling |
 | `void checkResources(String functionName, Map<String, Integer> needs)` | Before each call to an external function that implements `FjsUsage` and returns something to check | Decides whether what the function needs is left |
 | `void end(Integer instructions)` | Once when the run finishes, whether it returns a result or ends with an error | Records what the run used. `instructions` is the exact number of instructions the run executed |

@@ -131,11 +131,69 @@ public with sharing class FjsRuntime {
         return compileAndRun('expression', expression, inputs, io);
     }
 
+    /**
+     * Compiles in program mode (the whole source is a function body), using the cache, under this runtime's quota
+     * policy. The program can be run any number of times with execute or FjsProgram.run.
+     */
+    public FjsProgram compile(String source) {
+        return compileWithinQuota('program', source);
+    }
+
+    /** Compiles in expression mode (the whole source is a single expression); see compile. */
+    public FjsProgram compileExpression(String expression) {
+        return compileWithinQuota('expression', expression);
+    }
+
+    private FjsProgram compileWithinQuota(String mode, String source) {
+        FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
+        FjsProgram program;
+        try {
+            program = compileCached(mode, source);
+        } catch (Exception e) {
+            FjsQuota.endAfterFailure(previousQuota);
+            throw e;
+        }
+        FjsQuota.end(previousQuota);
+        return program;
+    }
+
+    // Compiled programs, kept for the transaction and shared by every runtime, keyed by mode and source
+    public static final Integer CACHE_LIMIT = 100;
+    private static Map<String, FjsProgram> programCache = new Map<String, FjsProgram>();
+
+    // Compiles under the quota state the caller has begun
+    private static FjsProgram compileCached(String mode, String source) {
+        String key = mode + ':' + source;
+        FjsProgram p = programCache.get(key);
+        if (p != null) {
+            return p;
+        }
+        try {
+            Map<String, Object> root;
+            if (mode == 'program') {
+                root = FjsParser.parseProgram(source);
+            } else {
+                Map<String, Object> expr = FjsParser.parseExpression(source);
+                root = new Map<String, Object>{ 'type' => 'ExpressionRoot', 'expression' => expr, 'start' => 0 };
+            }
+            Set<String> freeNames = FjsAnalyzer.analyze(root, source);
+            p = FjsCompiler.compile(root, source, mode, freeNames);
+        } catch (Exception e) {
+            // An unexpected Apex exception while compiling is ForceScript's own failure
+            throw FjsException.isOwn(e) ? e : FjsException.internalError(e);
+        }
+        if (programCache.size() >= CACHE_LIMIT) {
+            programCache.clear();
+        }
+        programCache.put(key, p);
+        return p;
+    }
+
     private Object compileAndRun(String mode, String source, Map<String, Object> inputs, FjsSignature io) {
         FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
         Object out;
         try {
-            FjsProgram program = mode == 'program' ? FjsScript.compile(source) : FjsScript.compileExpression(source);
+            FjsProgram program = compileCached(mode, source);
             out = runWithinQuota(program, inputs, io);
         } catch (Exception e) {
             FjsQuota.endAfterFailure(previousQuota);

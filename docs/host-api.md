@@ -33,25 +33,21 @@ Object v = rt.evaluate('rec.Amount * rate', new Map<String, Object>{ 'rec' => op
 ### Compiling once and running many times
 
 ```apex
-FjsProgram expr = FjsScript.compileExpression('rec.Amount * rate');
+FjsProgram expr = rt.compileExpression('rec.Amount * rate');
 for (Opportunity opp : opportunities) {
     Object v = expr.run(rt, new Map<String, Object>{ 'rec' => opp, 'rate' => 1.1 });
 }
 ```
 
-- `FjsScript.compile(source)` compiles in program mode and `FjsScript.compileExpression(source)` in expression mode.
-  Both return an `FjsProgram`, which can be run any number of times with `program.run(rt, inputs)` or
-  `rt.execute(program, inputs)`.
-- A program depends only on its source, not on the runtime or the inputs, so one program can be run by different
-  runtimes.
+- `rt.compile(source)` compiles in program mode and `rt.compileExpression(source)` in expression mode, under the
+  runtime's quota policy, without running anything. Both return an `FjsProgram`, which can be run any number of times
+  with `program.run(rt, inputs)` or `rt.execute(program, inputs)`.
+- A program depends only on its source, not on the runtime that compiled it or the inputs, so one program can be run
+  by different runtimes.
 - Compiled programs are cached within the transaction, keyed by the source and the mode (up to 100 programs).
   `rt.run` and `rt.evaluate` use the same cache.
 - A runtime reuses its virtual machine across runs, so evaluating the same expression for each record in a loop costs
   little beyond the evaluation itself.
-- `FjsScript.compile` and `FjsScript.compileExpression` compile under the default quota policy, not the runtime's, and
-  a budget set on the runtime (see [Quota](quota.md)) then covers only running the program. To count compiling in the
-  runtime's budget too, call `rt.run` or `rt.evaluate` in the loop instead: they compile once and take the program from
-  the cache afterwards.
 
 ## FjsRuntime
 

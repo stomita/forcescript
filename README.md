@@ -56,7 +56,7 @@ Object total = rt.evaluate('rec.Amount * rate', new Map<String, Object>{
 });
 ```
 
-Compiled programs are cached within the transaction, and `FjsScript.compile` / `FjsScript.compileExpression` can be used to compile once and run repeatedly across records.
+Compiled programs are cached within the transaction, and `rt.compile` / `rt.compileExpression` can be used to compile once and run repeatedly across records.
 
 ## Documentation
 
@@ -93,7 +93,7 @@ sf apex run test --test-level RunLocalTests
 ## Naming
 
 - The product name is `ForceScript`; folder, repository, and other lowercase identifiers use `forcescript`.
-- Every top-level Apex class uses the prefix `Fjs` (such as `FjsRuntime`, `FjsScript`, `FjsFunction`) so the source can be deployed without a namespace.
+- Every top-level Apex class uses the prefix `Fjs` (such as `FjsRuntime`, `FjsProgram`, `FjsFunction`) so the source can be deployed without a namespace.
 
 ## License
 

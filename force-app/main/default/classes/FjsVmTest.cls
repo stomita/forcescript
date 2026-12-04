@@ -170,12 +170,12 @@ private class FjsVmTest {
 
     @IsTest
     static void cachesCompiledPrograms() {
-        FjsProgram a = FjsScript.compile('return 1');
-        FjsProgram b = FjsScript.compile('return 1');
-        FjsProgram c = FjsScript.compileExpression('1');
+        FjsProgram a = new FjsRuntime().compile('return 1');
+        FjsProgram b = new FjsRuntime().compile('return 1');
+        FjsProgram c = new FjsRuntime().compileExpression('1');
         System.assert(a === b, 'The same source is returned from the cache');
         System.assert(a !== c, 'A different mode gives a different program');
-        System.assertEquals(new Set<String>{ 'rows' }, FjsScript.compile('return rows.length').freeNames);
+        System.assertEquals(new Set<String>{ 'rows' }, new FjsRuntime().compile('return rows.length').freeNames);
     }
 
     // ---- Replaceable components ----
@@ -370,8 +370,10 @@ private class FjsVmTest {
         System.assertEquals(2, counter.begins, 'a cached program also takes one begin');
         System.assertEquals(7, rt.evaluate('3 + 4 /* begin count test */', null));
         System.assertEquals(3, counter.begins, 'evaluate takes one begin');
-        rt.execute(FjsScript.compile('return 1'), null);
-        System.assertEquals(4, counter.begins, 'execute takes one begin');
+        FjsProgram program = rt.compile('return 1 // compile begin count test');
+        System.assertEquals(4, counter.begins, 'compile takes one begin of its own');
+        rt.execute(program, null);
+        System.assertEquals(5, counter.begins, 'execute takes one begin');
     }
 
     /** An example adapter that exposes instances of a host Apex class as read-only objects. */
@@ -565,8 +567,15 @@ private class FjsVmTest {
             System.assertEquals('QuotaExceeded', e.name);
         }
         System.assert(!FjsQuota.isActive());
-        // Without a runtime, the compilation uses the default quota, and finishes within it
-        System.assertNotEquals(null, FjsScript.compile(src));
+        // Compiling alone counts against the runtime's quota too
+        try {
+            new FjsRuntime(null, new StepOnlyQuota(3), new List<FjsPlugin>()).compile(src);
+            System.assert(false, 'Expected the quota to run out while compiling');
+        } catch (FjsException e) {
+            System.assertEquals('QuotaExceeded', e.name);
+        }
+        System.assert(!FjsQuota.isActive());
+        System.assertNotEquals(null, new FjsRuntime().compile(src));
         System.assert(!FjsQuota.isActive());
         System.assertEquals(2000, new FjsRuntime(new List<FjsPlugin>()).run(src, null));
     }
@@ -1294,7 +1303,7 @@ private class FjsVmTest {
         System.assertEquals('InternalError', e.name);
         System.assertEquals('Internal error: System.NullPointerException: broken state', e.getMessage());
         System.assert(e.getCause() === cause);
-        e.addPosition(FjsScript.compile('let a = 1\nreturn a'), 10, new List<String>{ 'at main (script:2:1)' });
+        e.addPosition(new FjsRuntime().compile('let a = 1\nreturn a'), 10, new List<String>{ 'at main (script:2:1)' });
         System.assertEquals(2, e.line);
         System.assertEquals('Internal error: System.NullPointerException: broken state (2:1)', e.getMessage());
         System.assertEquals(new List<String>{ 'at main (script:2:1)' }, e.stackTrace);

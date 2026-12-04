@@ -244,7 +244,7 @@ private class FjsParserTest {
             Integer ok = levelsAccepted(s, limitDepth);
             System.assert(ok >= limitDepth - 10, name + ' accepts only ' + ok + ' levels');
             try {
-                FjsScript.compile(s[0] + s[1].repeat(ok + 1) + s[2] + s[3].repeat(ok + 1));
+                new FjsRuntime().compile(s[0] + s[1].repeat(ok + 1) + s[2] + s[3].repeat(ok + 1));
                 System.assert(false, 'Expected a syntax error for ' + name);
             } catch (FjsException e) {
                 System.assertEquals('SyntaxError', e.name, e.getMessage());
@@ -253,9 +253,9 @@ private class FjsParserTest {
         }
         // Functions count more than one level each
         String fnOk = 'const f = ' + 'x => { return '.repeat(30) + 'x' + ' }'.repeat(30) + '; return 1';
-        FjsScript.compile(fnOk);
+        new FjsRuntime().compile(fnOk);
         try {
-            FjsScript.compile('const f = ' + 'x => { return '.repeat(limitDepth) + 'x' + ' }'.repeat(limitDepth) + '; return 1');
+            new FjsRuntime().compile('const f = ' + 'x => { return '.repeat(limitDepth) + 'x' + ' }'.repeat(limitDepth) + '; return 1');
             System.assert(false, 'Expected a syntax error for functions');
         } catch (FjsException e) {
             System.assert(e.getMessage().contains('Nested too deeply'), e.getMessage());
@@ -267,7 +267,7 @@ private class FjsParserTest {
         Integer best = 0;
         for (Integer n = limitDepth + 2; n >= limitDepth - 10; n--) {
             try {
-                FjsScript.compile(s[0] + s[1].repeat(n) + s[2] + s[3].repeat(n));
+                new FjsRuntime().compile(s[0] + s[1].repeat(n) + s[2] + s[3].repeat(n));
                 return n;
             } catch (FjsException e) {
                 best = n - 1;
