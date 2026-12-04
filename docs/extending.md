@@ -11,7 +11,7 @@ the host registers. Host objects, host constructors and plugins only give script
 An external function is an Apex class that implements `FjsFunction`. Register it with `rt.register(name, fn)`.
 
 ```apex
-public class FindAccounts implements FjsFunction {
+public class FindAccounts implements FjsFunction, FjsUsage {
     public FjsSignature signature() {
         return new FjsSignature()
             .param('ids', FjsType.ID_SET)
@@ -19,10 +19,18 @@ public class FindAccounts implements FjsFunction {
             .returns(FjsType.SOBJECT_LIST, 'Account');
     }
 
+    public Map<String, Integer> estimate(List<Object> args, FjsCallInfo info) {
+        return new Map<String, Integer>{ FjsLimitsQuota.QUERIES => 1, FjsLimitsQuota.QUERY_ROWS => limitOf(args, info) };
+    }
+
     public Object call(List<Object> args, FjsCallInfo info) {
         Set<Id> ids = (Set<Id>) args[0];
-        Integer lim = info.isOmitted(1) ? 100 : ((Decimal) args[1]).intValue();
+        Integer lim = limitOf(args, info);
         return [SELECT Id, Name FROM Account WHERE Id IN :ids WITH USER_MODE LIMIT :lim];
+    }
+
+    private Integer limitOf(List<Object> args, FjsCallInfo info) {
+        return info.isOmitted(1) ? 100 : ((Decimal) args[1]).intValue();
     }
 }
 ```
