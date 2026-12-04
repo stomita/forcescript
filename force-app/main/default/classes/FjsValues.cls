@@ -47,22 +47,40 @@ public with sharing class FjsValues {
         if (v instanceof SObject) {
             return FjsRecords.get((SObject) v, name);
         }
-        Object r = ((FjsHostObject) v).get(name);
+        Object r;
+        try {
+            r = ((FjsHostObject) v).get(name);
+        } catch (Exception e) {
+            throw hostObjectError(e);
+        }
         return r instanceof Undefined ? r : FjsMarshal.toScript(r, 0);
+    }
+
+    // Host objects are host code: what they throw (other than ForceScript's own errors) ends the run as ExternalError
+    private static Exception hostObjectError(Exception e) {
+        return FjsException.isOwn(e) ? e : FjsException.externalError('A host object', e);
     }
 
     public static Boolean hostHas(Object v, String name) {
         if (v instanceof SObject) {
             return FjsRecords.has((SObject) v, name);
         }
-        return ((FjsHostObject) v).has(name);
+        try {
+            return ((FjsHostObject) v).has(name);
+        } catch (Exception e) {
+            throw hostObjectError(e);
+        }
     }
 
     public static List<String> hostKeys(Object v) {
         if (v instanceof SObject) {
             return FjsRecords.keys((SObject) v);
         }
-        return ((FjsHostObject) v).keys();
+        try {
+            return ((FjsHostObject) v).keys();
+        } catch (Exception e) {
+            throw hostObjectError(e);
+        }
     }
 
     /** Turns a host object into the properties of a plain object (used by spread and JSON.stringify). */
@@ -654,7 +672,11 @@ public with sharing class FjsValues {
             return false;
         }
         if (ctor instanceof FjsHostConstructor) {
-            return ((FjsHostConstructor) ctor).isInstance(v);
+            try {
+                return ((FjsHostConstructor) ctor).isInstance(v);
+            } catch (Exception e) {
+                throw FjsException.isOwn(e) ? e : FjsException.externalError('Host constructor ' + ((FjsHostConstructor) ctor).constructorName(), e);
+            }
         }
         if (!(ctor instanceof FjsBuiltins.Fn) || !((FjsBuiltins.Fn) ctor).isConstructorLike) {
             throw FjsError.typeError('The right side of instanceof can only be a builtin constructor');

@@ -522,6 +522,10 @@ public with sharing class FjsVm {
         try {
             FjsQuota.checkInstructions(steps);
         } catch (FjsException e) {
+            if (e.errorKind != 'QuotaExceeded') {
+                // A quota policy that failed (ExternalError) ends the run with its own kind
+                throw e;
+            }
             throw quotaError(e.getMessage(), f, pc);
         }
     }
@@ -1243,7 +1247,13 @@ public with sharing class FjsVm {
                     // Apex refuses strings over 10,000,000 characters; scripts see it as JavaScript does
                     ex = FjsError.rangeError('Invalid string length');
                 } else {
-                    throw caught;
+                    // Ends the run: errors of host code arrive as ExternalError, any other Apex exception as InternalError.
+                    // The script cannot catch either, and its finally blocks do not run
+                    FjsException fe = caught instanceof FjsException ? (FjsException) caught : FjsException.internalError(caught);
+                    if (fe.errorKind == 'ExternalError' || fe.errorKind == 'InternalError') {
+                        fe.addPosition(program, opPc < f.fn.pos.size() ? f.fn.pos[opPc] : null, captureTrace(opPc));
+                    }
+                    throw fe;
                 }
                 f.pc = opPc;
                 if (ex.trace == null) {

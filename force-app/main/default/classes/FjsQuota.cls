@@ -49,7 +49,12 @@ public with sharing class FjsQuota {
         current = new State();
         current.policy = policy;
         if (policy != null) {
-            policy.begin();
+            try {
+                policy.begin();
+            } catch (Exception e) {
+                current = previous;
+                throw policyError(e);
+            }
         }
         return previous;
     }
@@ -78,13 +83,21 @@ public with sharing class FjsQuota {
     /** Checks that what an external function needs is left (see FjsUsage). */
     public static void checkResources(String functionName, Map<String, Integer> needs) {
         if (current != null && current.policy != null && !needs.isEmpty()) {
-            current.policy.checkResources(functionName, needs);
+            try {
+                current.policy.checkResources(functionName, needs);
+            } catch (Exception e) {
+                throw policyError(e);
+            }
         }
     }
 
     public static void check() {
         if (current != null && current.policy != null) {
-            current.policy.check(current.instructions);
+            try {
+                current.policy.check(current.instructions);
+            } catch (Exception e) {
+                throw policyError(e);
+            }
         }
     }
 
@@ -94,6 +107,11 @@ public with sharing class FjsQuota {
             current.instructions = instructions;
         }
         check();
+    }
+
+    // A quota policy is host code: what it throws (other than ForceScript's own errors) ends the run as ExternalError
+    private static Exception policyError(Exception e) {
+        return FjsException.isOwn(e) ? e : FjsException.externalError('The quota policy', e);
     }
 
     public static FjsException exceeded(String message) {

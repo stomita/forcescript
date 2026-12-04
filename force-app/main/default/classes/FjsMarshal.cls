@@ -193,6 +193,11 @@ public with sharing class FjsMarshal {
                 err.props.put(k, d instanceof Decimal ? toScript(d, 0) : d);
             }
             throw FjsError.raise(err);
+        } catch (Exception e) {
+            if (FjsException.isOwn(e)) {
+                throw e;
+            }
+            throw FjsException.externalError('External function ' + fn.name, e);
         } finally {
             FjsQuota.currentExternal = null;
         }
@@ -201,7 +206,15 @@ public with sharing class FjsMarshal {
     }
 
     private static Map<String, Integer> needs(HostFn fn, List<Object> converted) {
-        Map<String, Integer> needs = fn.usage.estimate(converted);
+        Map<String, Integer> needs;
+        try {
+            needs = fn.usage.estimate(converted);
+        } catch (Exception e) {
+            if (FjsException.isOwn(e)) {
+                throw e;
+            }
+            throw FjsException.externalError('The usage estimate of external function ' + fn.name, e);
+        }
         if (needs == null) {
             return null;
         }

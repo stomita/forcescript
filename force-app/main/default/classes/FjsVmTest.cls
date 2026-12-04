@@ -1021,4 +1021,122 @@ private class FjsVmTest {
             System.assert(e.getMessage().contains('Invalid string length'), e.getMessage());
         }
     }
+
+    // ---- Exceptions of host code and of ForceScript itself ----
+
+    private class Explode implements FjsFunction {
+        public FjsSignature signature() {
+            return new FjsSignature().returns(FjsType.NONE);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            throw new DmlException('database is down');
+        }
+    }
+
+    private class Mark implements FjsFunction {
+        public Integer calls = 0;
+        public FjsSignature signature() {
+            return new FjsSignature().returns(FjsType.NONE);
+        }
+        public Object call(List<Object> args, FjsCallInfo info) {
+            calls++;
+            return null;
+        }
+    }
+
+    private class FaultyObject implements FjsHostObject {
+        public Object get(String name) {
+            String missing;
+            return missing.length();
+        }
+        public Boolean has(String name) {
+            return true;
+        }
+        public List<String> keys() {
+            return new List<String>();
+        }
+    }
+
+    private class FaultyConstructor implements FjsHostConstructor {
+        public String constructorName() {
+            return 'Faulty';
+        }
+        public Object construct(List<Object> args) {
+            throw new MathException('cannot build');
+        }
+        public Boolean isInstance(Object value) {
+            return false;
+        }
+    }
+
+    private class FaultyPolicy implements FjsQuotaPolicy {
+        public void begin() {
+        }
+        public void check(Integer instructions) {
+            throw new ListException('policy broke');
+        }
+        public void checkResources(String functionName, Map<String, Integer> needs) {
+        }
+    }
+
+    private static FjsException runFailing(FjsRuntime rt, String src, Map<String, Object> inputs) {
+        try {
+            rt.run(src, inputs);
+        } catch (FjsException e) {
+            return e;
+        }
+        System.assert(false, 'Expected an error: ' + src);
+        return null;
+    }
+
+    @IsTest
+    static void endsTheRunWithExternalErrorWhenAnExternalFunctionThrows() {
+        Mark mark = new Mark();
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).register('explode', new Explode()).register('mark', mark);
+        FjsException e = runFailing(rt, 'let r = 0\ntry {\n  explode()\n} catch (x) {\n  r = 1\n} finally {\n  mark()\n}\nreturn r', null);
+        System.assertEquals('ExternalError', e.errorKind);
+        System.assert(e.getMessage().startsWith('External function explode threw System.DmlException: database is down'), e.getMessage());
+        System.assertEquals(3, e.line, e.getMessage());
+        System.assert(e.getCause() instanceof DmlException);
+        System.assertEquals(true, e.externalCalled);
+        System.assertEquals(0, mark.calls, 'Neither catch nor finally runs');
+        System.assert(!e.stackTrace.isEmpty());
+    }
+
+    @IsTest
+    static void endsTheRunWithExternalErrorWhenHostObjectsOrConstructorsThrow() {
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).define('Faulty', new FaultyConstructor());
+        FjsException e = runFailing(rt, 'try { return o.x } catch (x) { return "caught" }', new Map<String, Object>{ 'o' => new FaultyObject() });
+        System.assertEquals('ExternalError', e.errorKind);
+        System.assert(e.getCause() instanceof NullPointerException);
+        System.assertEquals(1, e.line);
+        e = runFailing(rt, 'try { return new Faulty() } catch (x) { return "caught" }', null);
+        System.assertEquals('ExternalError', e.errorKind);
+        System.assert(e.getMessage().startsWith('Host constructor Faulty threw System.MathException: cannot build'), e.getMessage());
+        System.assert(e.getCause() instanceof MathException);
+    }
+
+    @IsTest
+    static void endsTheRunWithExternalErrorWhenTheQuotaPolicyThrows() {
+        FjsRuntime rt = new FjsRuntime(new FaultyPolicy());
+        FjsException e = runFailing(rt, 'let s = 0\nfor (let i = 0; i < 5000; i++) s += i\nreturn s', null);
+        System.assertEquals('ExternalError', e.errorKind);
+        System.assert(e.getMessage().startsWith('The quota policy threw System.ListException: policy broke'), e.getMessage());
+        System.assert(e.getCause() instanceof ListException);
+    }
+
+    @IsTest
+    static void describesAnInternalError() {
+        // No script can make ForceScript itself fail on purpose, so this checks the error the VM builds for one
+        NullPointerException cause = new NullPointerException();
+        cause.setMessage('broken state');
+        FjsException e = FjsException.internalError(cause);
+        System.assertEquals('InternalError', e.errorKind);
+        System.assertEquals('Internal error: System.NullPointerException: broken state', e.getMessage());
+        System.assert(e.getCause() === cause);
+        e.addPosition(FjsScript.compile('let a = 1\nreturn a'), 10, new List<String>{ 'at main (script:2:1)' });
+        System.assertEquals(2, e.line);
+        System.assertEquals('Internal error: System.NullPointerException: broken state (2:1)', e.getMessage());
+        System.assertEquals(new List<String>{ 'at main (script:2:1)' }, e.stackTrace);
+    }
 }

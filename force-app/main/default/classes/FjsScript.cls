@@ -29,6 +29,9 @@ public with sharing class FjsScript {
         }
         try {
             p = compileSource(mode, source);
+        } catch (Exception e) {
+            // An unexpected Apex exception while compiling is ForceScript's own failure
+            throw FjsException.isOwn(e) ? e : FjsException.internalError(e);
         } finally {
             if (ownQuota) {
                 FjsQuota.restore(null);

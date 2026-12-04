@@ -203,6 +203,9 @@ public with sharing class FjsRuntime {
             }
         } catch (FjsError.ThrowException ex) {
             throw FjsException.uncaught(ex, program);
+        } catch (Exception e) {
+            // Outside the VM (converting the inputs and the result): an unexpected Apex exception is an internal error
+            throw FjsException.isOwn(e) ? e : FjsException.internalError(e);
         } finally {
             FjsRecords.strictReads = previousStrictReads;
         }

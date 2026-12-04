@@ -420,7 +420,15 @@ public with sharing class FjsBuiltins {
         if (callee instanceof FjsHostConstructor) {
             // Converted like any value from the host, so that a List or Map it returns becomes an array or an object
             FjsHostConstructor ctor = (FjsHostConstructor) callee;
-            return FjsMarshal.toScript(ctor.construct(FjsMarshal.constructorArgs(ctor, args)), 0);
+            List<Object> hostArgs = FjsMarshal.constructorArgs(ctor, args);
+            Object made;
+            try {
+                made = ctor.construct(hostArgs);
+            } catch (Exception e) {
+                // Host constructors are host code: what they throw (other than ForceScript's own errors) ends the run as ExternalError
+                throw FjsException.isOwn(e) ? e : FjsException.externalError('Host constructor ' + ctor.constructorName(), e);
+            }
+            return FjsMarshal.toScript(made, 0);
         }
         if (callee instanceof Fn && ((Fn) callee).id == F_ERROR) {
             Fn f = (Fn) callee;
