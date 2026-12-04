@@ -48,6 +48,10 @@ for (Opportunity opp : opportunities) {
   `rt.run` and `rt.evaluate` use the same cache.
 - A runtime reuses its virtual machine across runs, so evaluating the same expression for each record in a loop costs
   little beyond the evaluation itself.
+- `FjsScript.compile` and `FjsScript.compileExpression` compile under the default quota policy, not the runtime's, and
+  a budget set on the runtime (see [Quota](quota.md)) then covers only running the program. To count compiling in the
+  runtime's budget too, call `rt.run` or `rt.evaluate` in the loop instead: they compile once and take the program from
+  the cache afterwards.
 
 ## FjsRuntime
 

@@ -132,4 +132,9 @@ The default plugin, `FjsSObjectPlugin`, provides `SObject` (record constructors)
 [Records in The ForceScript language](language.md#records)). Reading records does not depend on it.
 
 A plugin is passed to the runtime when it is created (`new FjsRuntime(plugins)`, see [FjsRuntime in Host API](host-api.md#fjsruntime)).
-Without plugins given, a runtime applies `FjsSObjectPlugin`.
+Without plugins given, a runtime applies `FjsSObjectPlugin`. A list of plugins replaces the default, so to add a plugin
+and keep the record constructors, list both:
+
+```apex
+FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>{ new FjsSObjectPlugin(), new ProductPlugin() });
+```

@@ -256,6 +256,8 @@ public class SaveRecords implements FjsFunction, FjsUsage {
 
 - `estimate` receives the arguments as `call` will receive them. A function that always uses the same amounts returns
   the same map every time. Returning `null` means it needs nothing.
+- `estimate` does not receive `FjsCallInfo`, so an omitted argument and an argument passed as `null` look the same to
+  it (both are `null`). When the two lead to different amounts in `call`, estimate the larger one.
 - An amount that is negative or `null` is a `HostContractViolation`.
 - The resource names are the quota policy's. The default policy, `FjsLimitsQuota`, knows `QUERIES`, `QUERY_ROWS`,
   `DML_STATEMENTS`, `DML_ROWS`, `CALLOUTS`, `FUTURE_CALLS`, `QUEUEABLE_JOBS`, `EMAIL_INVOCATIONS`, `CPU_MS` and
