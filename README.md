@@ -66,7 +66,6 @@ Compiled programs are cached within the transaction, and `FjsScript.compile` / `
 
 ### Requirements
 
-- Salesforce org (API version `67.0`)
 - [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) (`sf`)
 - Node.js *(contributors only)*: needed only when regenerating parser/evaluator test fixtures (`npm run generate` in `tools/parser-fixtures`).
 
