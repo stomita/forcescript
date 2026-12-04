@@ -1,6 +1,6 @@
 # ForceScript
 
-Run JavaScript-like scripts inside Salesforce Apex at runtime—directly on SObjects, without `Author Apex`, and only within the boundaries your host defines.
+Run JavaScript-like scripts, supplied at runtime, inside Salesforce Apex—working directly on records and calling only the functions your host exposes.
 
 ForceScript is a scripting runtime for Apex that executes glue logic written in a subset of JavaScript, passed in as a string at runtime.
 
