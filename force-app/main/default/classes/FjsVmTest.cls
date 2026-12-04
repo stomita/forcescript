@@ -985,6 +985,17 @@ private class FjsVmTest {
     }
 
     @IsTest
+    static void repeatsUpToTheStringLimit() {
+        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
+        System.assertEquals(1500000, rt.run('return "x".repeat(1500000).length', null), 'Longer than the old cap of 1,000,000 characters');
+        System.assertEquals(
+            new List<Object>{ 'RangeError', 'Invalid string length', 'RangeError', 'Invalid string length' },
+            rt.run('const r = []\nfor (const f of [() => "x".repeat(10000001), () => "abc".repeat(3333334)]) { try { f() } catch (e) { r.push(e.name, e.message) } }\nreturn r', null),
+            'Refused before it is built'
+        );
+    }
+
+    @IsTest
     static void turnsTooLongConcatenationIntoARangeError() {
         System.assertEquals(
             new List<Object>{ 'RangeError', 'Invalid string length', 5000001 },

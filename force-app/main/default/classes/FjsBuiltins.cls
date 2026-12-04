@@ -1588,10 +1588,18 @@ public with sharing class FjsBuiltins {
                 throw FjsError.rangeError('Invalid count for repeat: ' + FjsValues.toStr(n));
             }
             Integer count = ((Decimal) n).round(System.RoundingMode.DOWN).intValue();
-            if ((Long) count * len > 1000000) {
-                throw FjsError.rangeError('The result of repeat is too long');
+            Long total = (Long) count * len;
+            // Apex strings hold at most 10,000,000 characters, and String.repeat past that throws an uncatchable
+            // LimitException, so the length is checked before the call (+ reports the same error)
+            if (total > 10000000) {
+                throw FjsError.rangeError('Invalid string length');
             }
-            return count == 0 ? '' : s.repeat(count);
+            if (count == 0) {
+                return '';
+            }
+            // One native call: count the size before it
+            FjsQuota.step(1 + (total / 1024).intValue());
+            return s.repeat(count);
         }
         if (id == S_CONCAT) {
             String out = s;
