@@ -772,7 +772,15 @@ public with sharing class FjsBuiltins {
                 Object v = arg(args, 0);
                 List<Object> out = new List<Object>();
                 Integer work = 0;
-                if (v instanceof FjsObject) {
+                if (v instanceof FjsObject && id != 83) {
+                    Map<String, Object> m = ((FjsObject) v).props;
+                    FjsQuota.step(1 + m.size() / 1024);
+                    if (id == 81) {
+                        out.addAll(new List<String>(m.keySet()));
+                    } else {
+                        out.addAll(m.values());
+                    }
+                } else if (v instanceof FjsObject) {
                     Map<String, Object> m = ((FjsObject) v).props;
                     for (String k : m.keySet()) {
                         out.add(id == 81 ? (Object) k : (id == 82 ? m.get(k) : (Object) pair(k, m.get(k))));
@@ -1054,6 +1062,13 @@ public with sharing class FjsBuiltins {
         }
         if (id == A_INCLUDES || id == A_INDEXOF) {
             Object target = arg(args, 0);
+            // For a string or a boolean, Apex equality (case-sensitive for strings) gives the same result as === and
+            // SameValueZero. Numbers keep the loop: Apex tells 1 from 1.0 and 1.0 from 1.00
+            // Not on read-only arrays: the child relationship arrays of a record hold a typed list such as List<Contact>
+            if ((target instanceof String || target instanceof Boolean) && FjsValues.isUndefined(arg(args, 1)) && !arr.readOnly) {
+                FjsQuota.step(1 + len / 1024);
+                return id == A_INCLUDES ? (Object) a.contains(target) : (Object) a.indexOf(target);
+            }
             Integer work = 0;
             for (Integer i = relIndex(arg(args, 1), len, 0); i < len; i++) {
                 Boolean hit = id == A_INCLUDES ? sameValueZero(a[i], target) : FjsValues.strictEquals(a[i], target);
@@ -1469,14 +1484,48 @@ public with sharing class FjsBuiltins {
         return n instanceof FjsValues.NonFinite ? ((FjsValues.NonFinite) n).sign > 0 : (Decimal) n > 0;
     }
 
+    // The root locale (no language), for case mapping that does not depend on the running user's locale
+    private static final String CASE_LOCALE = '';
+
+    /**
+     * split with a string separator, by Apex String.split on the quoted separator (limit -1 keeps the trailing empty
+     * parts, as JavaScript does). With an empty separator, Apex adds a trailing empty part, which is dropped, and gives
+     * [""] for an empty string, where JavaScript gives [].
+     */
+    private static List<Object> nativeSplit(String s, String sep, Integer lim) {
+        FjsQuota.step(1 + s.length() / 1024);
+        List<Object> out = new List<Object>();
+        if (sep.length() == 0) {
+            if (s.length() == 0) {
+                return out;
+            }
+            out.addAll(s.split('', -1));
+            out.remove(out.size() - 1);
+        } else {
+            out.addAll(s.split(Pattern.quote(sep), -1));
+        }
+        if (out.size() <= lim) {
+            return out;
+        }
+        List<Object> head = new List<Object>();
+        for (Integer i = 0; i < lim; i++) {
+            head.add(out[i]);
+        }
+        return head;
+    }
+
+    // Above this length, String.split with a regex can stop the transaction with an uncatchable "Regex too complicated"
+    private static final Integer NATIVE_SPLIT_MAX_LENGTH = 200000;
+
     private static Object invokeString(FjsVm vm, Fn f, String s, List<Object> args) {
         Integer id = f.id;
         Integer len = s.length();
         if (id == S_UPPER) {
-            return s.toUpperCase();
+            // A fixed locale, so the result does not depend on the running user's locale (with Turkish, i would become U+0130)
+            return s.toUpperCase(CASE_LOCALE);
         }
         if (id == S_LOWER) {
-            return s.toLowerCase();
+            return s.toLowerCase(CASE_LOCALE);
         }
         if (id == S_TRIM || id == S_TRIMSTART || id == S_TRIMEND) {
             // The whitespace of ECMAScript (Apex trim removes only characters up to U+0020, not U+3000 and the like).
@@ -1518,21 +1567,9 @@ public with sharing class FjsBuiltins {
             Object posArg = arg(args, 1);
             Object posNum = FjsValues.isUndefined(posArg) ? (Object) FjsValues.NAN : toNumber(posArg);
             Integer pos = FjsValues.isNaN(posNum) ? len : relIndexNonNeg(posNum, len, len);
-            // Each step copies the rest of the string, so the work counted grows with its length
-            Integer work = 0;
-            for (Integer i = Math.min(pos, len - t.length()); i >= 0; i--) {
-                if (s.substring(i).startsWith(t)) {
-                    FjsQuota.step(work);
-                    return i;
-                }
-                work += 1 + (len - i) / 1024;
-                if (work >= FjsQuota.INTERVAL) {
-                    FjsQuota.step(work);
-                    work = 0;
-                }
-            }
-            FjsQuota.step(work);
-            return -1;
+            // Apex lastIndexOf(substring, from) gives the JavaScript result for every position 0..len, including an empty substring
+            FjsQuota.step(1 + len / 1024);
+            return s.lastIndexOf(t, pos);
         }
         if (id == S_REPEAT) {
             Object n = toNumber(arg(args, 0));
@@ -1600,6 +1637,9 @@ public with sharing class FjsBuiltins {
                 return new FjsArray(new List<Object>{ s });
             }
             String sep = FjsValues.toStr(sepArg);
+            if (len < NATIVE_SPLIT_MAX_LENGTH) {
+                return new FjsArray(nativeSplit(s, sep, lim));
+            }
             Integer work = 0;
             if (sep.length() == 0) {
                 for (Integer i = 0; i < len && out.size() < lim; i++) {
@@ -1632,6 +1672,14 @@ public with sharing class FjsBuiltins {
         if (id == S_REPLACE || id == S_REPLACEALL) {
             String pattern = FjsValues.toStr(arg(args, 0));
             Object repl = arg(args, 1);
+            if (id == S_REPLACEALL && !FjsValues.isCallable(repl)) {
+                String replStr = FjsValues.toStr(repl);
+                // Apex replace inserts the replacement literally, so it is used only when there is no $ pattern to expand
+                if (!replStr.contains('$')) {
+                    FjsQuota.step(1 + len / 1024);
+                    return s.replace(pattern, replStr);
+                }
+            }
             List<FjsRegex.Match> matches = new List<FjsRegex.Match>();
             Integer at = s.indexOf(pattern);
             while (at >= 0) {

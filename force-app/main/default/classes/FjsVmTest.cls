@@ -554,25 +554,26 @@ private class FjsVmTest {
             rows.add(new Map<String, Object>{ 'id' => i });
         }
         Map<String, Object> inputs = new Map<String, Object>{
-            'csv' => 'a,'.repeat(n),
+            'csv' => 'a,'.repeat(110000),
             'ab' => 'ab'.repeat(n),
             'nums' => nums,
             'obj' => obj,
             'rows' => rows
         };
-        // The least number of extra checks each operation must make: one per 1,024 items or so (one for a single native copy)
+        // The least number of extra checks each operation must make: one per 1,024 items or so (one for a single native copy).
+        // The cases take the paths that loop: split of a string too long for the native split, replaceAll with a $ pattern,
+        // includes of a number, Object.entries
         Map<String, Integer> cases = new Map<String, Integer>{
-            'return "a".repeat(5000).lastIndexOf("b")' => 10,
             'return csv.split(",").length' => 15,
             'return nums.includes(-1)' => 15,
             'return nums.slice().length' => 15,
             'return [...ab.matchAll(/a/g)].length' => 30,
-            'return ab.replaceAll("a", "x").length' => 30,
-            'return Object.keys(obj).length' => 15,
+            'return ab.replaceAll("a", "$&").length' => 30,
+            'return Object.entries(obj).length' => 15,
             'const [h, ...r] = nums; return r.length' => 15,
             'return JSON.stringify(rows).length' => 15,
             'const m = new Map(nums.map(i => [i, i])); const before = m.size; m.clear(); return before' => 15,
-            'return Object.keys({ ...obj }).length' => 16
+            'return Object.entries({ ...obj }).length' => 16
         };
         for (String src : cases.keySet()) {
             Integer extra = extraChecks(src, inputs);
@@ -613,6 +614,101 @@ private class FjsVmTest {
             }
         }
         System.assertEquals(new List<Object>{ 42, 1.5 }, rt.run('return [parseInt(s + "42"), parseFloat(s + "1.5")]', new Map<String, Object>{ 's' => blank }));
+    }
+
+    @IsTest
+    static void splitsStrings() {
+        String src =
+            'const e = String.fromCharCode(55357, 56832)\n' +
+            'return [\n' +
+            '  "a,b,,c,".split(","), ",a".split(","), "".split(","), "abc".split("abcd"), "a.b.c".split("."), "a|b".split("|"),\n' +
+            '  "a$b".split("$"), ("x" + e + "y" + e).split(e), "a,b,c".split(",", 2), "a,b".split(",", 0), "a, b, c".split(", "),\n' +
+            '  "abc".split(""), "".split(""), ("a" + e).split("").map(x => x.charCodeAt(0)), "abc".split("", 2), "abc".split()]';
+        String expected = '[["a","b","","c",""],["","a"],[""],["abc"],["a","b","c"],["a","b"],["a","b"],["x","y",""],["a","b"],[],["a","b","c"],' +
+            '["a","b","c"],[],[97,55357,56832],["a","b"],["abc"]]';
+        FjsRuntime rt = new FjsRuntime();
+        System.assertEquals(expected, JSON.serialize(rt.run(src, null)));
+        // Strings longer than the native split handles take the loop, with the same results
+        System.assertEquals(
+            new List<Object>{ 80001, '', 'a', 160001, '', 'a', 3, 280000, 140000 },
+            rt.run(
+                'const s = "a,b,,c,".repeat(20000), l = "a,b,,c,".repeat(40000)\n' +
+                'const p = s.split(","), q = l.split(",")\n' +
+                'return [p.length, p[p.length - 1], p[0], q.length, q[q.length - 1], q[0], l.split(",", 3).length, l.split("").length, "ab".repeat(70000).split("").length]',
+                null
+            )
+        );
+    }
+
+    @IsTest
+    static void replacesAllOccurrencesOfAString() {
+        System.assertEquals(
+            '["axcaxc","-a-b-c-",[45,97,45,55357,45,56832,45],"ba","abbc","a$c","abc","aXc"]',
+            JSON.serialize(new FjsRuntime().run(
+                'const e = String.fromCharCode(55357, 56832)\n' +
+                'return ["abcabc".replaceAll("b", "x"), "abc".replaceAll("", "-"), ("a" + e).replaceAll("", "-").split("").map(x => x.charCodeAt(0)),\n' +
+                '  "aaa".replaceAll("aa", "b"), "abc".replaceAll("b", "$&$&"), "abc".replaceAll("b", "$$"), "abc".replaceAll("x", "y"), "abc".replaceAll("b", () => "X")]',
+                null
+            ))
+        );
+    }
+
+    @IsTest
+    static void findsStringsAndBooleansInArrays() {
+        // includes(t) and indexOf(t) without a start index take a native path for strings and booleans; with a start
+        // index of 0 they take the loop. Both must agree
+        Id someId = Id.valueOf('001000000000001AAA');
+        Map<String, Object> inputs = new Map<String, Object>{ 'ids' => new List<Object>{ someId } };
+        List<Object> r = (List<Object>) new FjsRuntime().run(
+            'const arr = ["a", "A", 1, true, "1", null, undefined, "true", 1.5, ids[0], [], {}]\n' +
+            'const targets = ["a", "A", "B", "1", "true", true, false, "001000000000001AAA", "001000000000001", ""]\n' +
+            'return targets.map(t => [arr.includes(t), arr.includes(t, 0), arr.indexOf(t), arr.indexOf(t, 0)])',
+            inputs
+        );
+        List<Object> expected = new List<Object>{
+            new List<Object>{ true, true, 0, 0 },
+            new List<Object>{ true, true, 1, 1 },
+            new List<Object>{ false, false, -1, -1 },
+            new List<Object>{ true, true, 4, 4 },
+            new List<Object>{ true, true, 7, 7 },
+            new List<Object>{ true, true, 3, 3 },
+            new List<Object>{ false, false, -1, -1 }
+        };
+        for (Integer i = 0; i < expected.size(); i++) {
+            System.assertEquals(expected[i], r[i], 'target #' + i);
+        }
+        for (Integer i = 7; i < r.size(); i++) {
+            List<Object> row = (List<Object>) r[i];
+            System.assertEquals(row[1], row[0], 'includes, target #' + i);
+            System.assertEquals(row[3], row[2], 'indexOf, target #' + i);
+        }
+        System.assertEquals(
+            new List<Object>{ 2, true, false, 1 },
+            new FjsRuntime().run('const a = ["x", "y", "x"]; return [a.indexOf("x", 1), [1, true].includes(true), [1].includes("1"), [1, "1"].indexOf("1")]', null)
+        );
+    }
+
+    @IsTest
+    static void listsTheKeysAndValuesOfObjects() {
+        System.assertEquals(
+            new List<Object>{ new List<Object>{ 'b', 'a', '2' }, new List<Object>{ 1, null, 3 }, 0, 0 },
+            new FjsRuntime().run('const o = { b: 1, a: undefined, 2: 3 }; return [Object.keys(o), Object.values(o), Object.keys({}).length, Object.values({}).length]', null)
+        );
+        System.assertEquals(true, new FjsRuntime().run('const o = { x: 1 }; const k = Object.keys(o); k.push(2); return k.length === 2 && Object.keys(o).length === 1', null));
+    }
+
+    @IsTest
+    static void mapsCaseWithoutTheUserLocale() {
+        User u = new User(
+            Alias = 'fjstr', Email = 'fjs-tr@example.com', EmailEncodingKey = 'UTF-8', LastName = 'Tr', LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'tr_TR', ProfileId = UserInfo.getProfileId(), TimeZoneSidKey = 'Europe/Istanbul',
+            UserName = 'fjs-tr-' + System.now().getTime() + '@example.com'
+        );
+        List<Object> r;
+        System.runAs(u) {
+            r = (List<Object>) new FjsRuntime().run('return ["i".toUpperCase(), "I".toLowerCase(), "Istanbul".toUpperCase(), "TITLE".toLowerCase(), "abc".toUpperCase()]', null);
+        }
+        System.assertEquals(new List<Object>{ 'I', 'i', 'ISTANBUL', 'title', 'ABC' }, r);
     }
 
     @IsTest
