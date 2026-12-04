@@ -976,4 +976,49 @@ private class FjsVmTest {
         limiter.max = 5000000;
         System.assertEquals(55, rt.run('let s = 0\nfor (let i = 1; i <= 10; i++) s += i\nreturn s', null), 'A run after an error or an exhausted quota starts from a clean state');
     }
+
+    // A string of 5,000,001 characters: doubling it passes the Apex limit of 10,000,000 characters by 2
+    private static final String HALF_LIMIT = 'const r = "x".repeat(1000000)\nlet s = r + r + r + r + r + "x"\n';
+
+    private static Object runLong(String src) {
+        return new FjsRuntime(new List<FjsPlugin>()).run(HALF_LIMIT + src, null);
+    }
+
+    @IsTest
+    static void turnsTooLongConcatenationIntoARangeError() {
+        System.assertEquals(
+            new List<Object>{ 'RangeError', 'Invalid string length', 5000001 },
+            runLong('try { s = s + s; return "no" } catch (e) { return [e.name, e.message, s.length] }')
+        );
+    }
+
+    @IsTest
+    static void runsFinallyAfterATooLongString() {
+        System.assertEquals(
+            new List<Object>{ 1, 'RangeError' },
+            runLong('let f = 0\ntry { try { s = s + s } finally { f = 1 } } catch (e) { return [f, e.name] }')
+        );
+    }
+
+    @IsTest
+    static void turnsTooLongStringsInCallbacksIntoRangeErrors() {
+        System.assertEquals('RangeError', runLong('try { return [1].map(() => s + s)[0].length } catch (e) { return e.name }'), 'map callback');
+    }
+
+    @IsTest
+    static void turnsTooLongStringsInNestedRunsIntoRangeErrors() {
+        System.assertEquals('RangeError', runLong('try { return "a".replace(/a/, () => s + s).length } catch (e) { return e.name }'), 'replace callback (nested run)');
+    }
+
+    @IsTest
+    static void reportsAnUncaughtTooLongStringToTheHost() {
+        try {
+            runLong('s = s + s');
+            System.assert(false, 'Expected an error');
+        } catch (FjsException e) {
+            System.assertEquals('RangeError', e.errorKind);
+            System.assertEquals(3, e.line);
+            System.assert(e.getMessage().contains('Invalid string length'), e.getMessage());
+        }
+    }
 }

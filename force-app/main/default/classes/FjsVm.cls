@@ -1235,7 +1235,16 @@ public with sharing class FjsVm {
                         }
                     }
                 }
-            } catch (FjsError.ThrowException ex) {
+            } catch (Exception caught) {
+                FjsError.ThrowException ex;
+                if (caught instanceof FjsError.ThrowException) {
+                    ex = (FjsError.ThrowException) caught;
+                } else if (caught instanceof StringException && String.valueOf(caught.getMessage()).startsWith('String length exceeds maximum')) {
+                    // Apex refuses strings over 10,000,000 characters; scripts see it as JavaScript does
+                    ex = FjsError.rangeError('Invalid string length');
+                } else {
+                    throw caught;
+                }
                 f.pc = opPc;
                 if (ex.trace == null) {
                     ex.trace = captureTrace(opPc);
