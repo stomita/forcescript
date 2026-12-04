@@ -97,21 +97,19 @@ public with sharing class FjsVm {
     private Integer iterWork = 0;
     private static final Integer ITER_WORK_BATCH = 64;
     private Integer nextCheck = CHECK_INTERVAL;
-    private Integer maxSteps;
-    private Integer maxDepth;
+    // The maximum depth of function calls (exceeding it is a RangeError scripts can catch)
+    public static final Integer MAX_DEPTH = 200;
 
-    public FjsVm(FjsProgram program, Map<String, Object> hostNames, Integer maxSteps, Integer maxDepth) {
+    public FjsVm(FjsProgram program, Map<String, Object> hostNames) {
         this.builtins = FjsBuiltins.globals();
-        reset(program, hostNames, null, maxSteps, maxDepth);
+        reset(program, hostNames, null);
     }
 
     /** Resets to the initial state for the next run (the stack and frame arrays keep their allocated storage). */
-    public void reset(FjsProgram program, Map<String, Object> hostNames, Map<String, Object> inputNames, Integer maxSteps, Integer maxDepth) {
+    public void reset(FjsProgram program, Map<String, Object> hostNames, Map<String, Object> inputNames) {
         this.program = program;
         this.hostNames = hostNames;
         this.inputNames = inputNames;
-        this.maxSteps = maxSteps;
-        this.maxDepth = maxDepth;
         sp = 0;
         frames.clear();
         handlers.clear();
@@ -175,8 +173,8 @@ public with sharing class FjsVm {
     }
 
     private Frame pushFrame(Closure c, List<Object> args) {
-        if (frames.size() >= maxDepth) {
-            throw FjsError.rangeError('Function calls are nested too deeply (the limit is ' + maxDepth + ')');
+        if (frames.size() >= MAX_DEPTH) {
+            throw FjsError.rangeError('Function calls are nested too deeply (the limit is ' + MAX_DEPTH + ')');
         }
         Frame fr = new Frame();
         fr.fn = c.fn;
@@ -200,8 +198,8 @@ public with sharing class FjsVm {
     }
 
     private Frame pushCallbackFrame(Closure c, Object a0, Object a1, Object a2, Object a3, Integer argc) {
-        if (frames.size() >= maxDepth) {
-            throw FjsError.rangeError('Function calls are nested too deeply (the limit is ' + maxDepth + ')');
+        if (frames.size() >= MAX_DEPTH) {
+            throw FjsError.rangeError('Function calls are nested too deeply (the limit is ' + MAX_DEPTH + ')');
         }
         Frame fr = new Frame();
         fr.fn = c.fn;
@@ -521,11 +519,8 @@ public with sharing class FjsVm {
 
     private void checkQuota(Frame f, Integer pc) {
         nextCheck = steps + CHECK_INTERVAL;
-        if (steps > maxSteps) {
-            throw quotaError('Exceeded the instruction limit (' + maxSteps + ')', f, pc);
-        }
         try {
-            FjsQuota.check();
+            FjsQuota.checkInstructions(steps);
         } catch (FjsException e) {
             throw quotaError(e.getMessage(), f, pc);
         }
@@ -533,10 +528,7 @@ public with sharing class FjsVm {
 
     /** Checks the quota, for example just before finishing normally. */
     public void checkQuotaNow() {
-        if (steps > maxSteps) {
-            throw FjsQuota.exceeded('Exceeded the instruction limit (' + maxSteps + ')');
-        }
-        FjsQuota.check();
+        FjsQuota.checkInstructions(steps);
     }
 
     private FjsException quotaError(String message, Frame f, Integer pc) {

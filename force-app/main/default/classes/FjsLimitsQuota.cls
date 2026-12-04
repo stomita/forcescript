@@ -1,7 +1,12 @@
 /**
- * The default quota policy. Reads the Apex governor limits (CPU time and heap) and runs within them, minus the
- * margin reserved for the host. Before an external function that declares what it uses, checks that the governor
- * limits named by the constants below have that much left.
+ * The default quota policy. A run stops, with a QuotaExceeded that scripts cannot catch, at whichever comes first:
+ * - the budget of the run (MAX_CPU_MS, MAX_HEAP_BYTES, MAX_STEPS), counted from the start of the run;
+ * - the Apex governor limit of CPU time or heap minus what is reserved for the host (RESERVED_CPU_MS,
+ *   RESERVED_HEAP_BYTES), so that the host can still finish its work after the run stops.
+ * Before an external function that declares what it uses (FjsUsage), checks that the governor limits named by the
+ * resource constants below have that much left.
+ *
+ *   new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => 2000 })
  */
 public with sharing class FjsLimitsQuota implements FjsQuotaPolicy {
     // Resource names that FjsUsage.estimate returns
@@ -17,8 +22,24 @@ public with sharing class FjsLimitsQuota implements FjsQuotaPolicy {
     public static final String CPU_MS = 'cpuMs';
     public static final String HEAP_BYTES = 'heapBytes';
 
-    public Integer reserveCpuMs;
-    public Integer reserveHeapBytes;
+    // ---- Settings (the keys of the config map). Each value is a non-negative Integer ----
+
+    /** The CPU time (ms) one run may use. Default: no budget (only the reserve applies). */
+    public static final String MAX_CPU_MS = 'maxCpuMs';
+    /** How much one run may grow the heap (bytes). Default: no budget (only the reserve applies). */
+    public static final String MAX_HEAP_BYTES = 'maxHeapBytes';
+    /** The number of VM instructions one run may execute. Default: 5,000,000. */
+    public static final String MAX_STEPS = 'maxSteps';
+    /** The CPU time (ms) left for the host below the governor limit. Default: 1,000. */
+    public static final String RESERVED_CPU_MS = 'reservedCpuMs';
+    /** The heap (bytes) left for the host below the governor limit. Default: 1,000,000. */
+    public static final String RESERVED_HEAP_BYTES = 'reservedHeapBytes';
+
+    private Integer maxCpuMs;
+    private Integer maxHeapBytes;
+    private Integer maxSteps = 5000000;
+    private Integer reservedCpuMs = 1000;
+    private Integer reservedHeapBytes = 1000000;
     private Long cpuDeadline;
     private Long heapLimit;
     // Limits.getHeapSize() takes longer as the heap grows: about 0.5ms with 200KB, and 66ms with 3MB of syntax tree
@@ -29,17 +50,51 @@ public with sharing class FjsLimitsQuota implements FjsQuotaPolicy {
     private Integer lastHeapCheckCpu;
     private Integer heapCheckIntervalMs = HEAP_CHECK_INTERVAL_MS;
 
-    public FjsLimitsQuota(Integer reserveCpuMs, Integer reserveHeapBytes) {
-        this.reserveCpuMs = reserveCpuMs;
-        this.reserveHeapBytes = reserveHeapBytes;
+    /** The default settings. */
+    public FjsLimitsQuota() {
+        this(new Map<String, Object>());
+    }
+
+    /** The given settings (keys such as MAX_CPU_MS); the others keep their defaults. */
+    public FjsLimitsQuota(Map<String, Object> config) {
+        for (String key : config == null ? new Set<String>() : config.keySet()) {
+            Object value = config.get(key);
+            if (!(value instanceof Integer) || (Integer) value < 0) {
+                if (MAX_CPU_MS.equals(key) || MAX_HEAP_BYTES.equals(key) || MAX_STEPS.equals(key) || RESERVED_CPU_MS.equals(key) || RESERVED_HEAP_BYTES.equals(key)) {
+                    throw new FjsException('The quota setting ' + key + ' must be an integer of 0 or more (got ' + value + ')');
+                }
+            }
+            if (MAX_CPU_MS.equals(key)) {
+                maxCpuMs = (Integer) value;
+            } else if (MAX_HEAP_BYTES.equals(key)) {
+                maxHeapBytes = (Integer) value;
+            } else if (MAX_STEPS.equals(key)) {
+                maxSteps = (Integer) value;
+            } else if (RESERVED_CPU_MS.equals(key)) {
+                reservedCpuMs = (Integer) value;
+            } else if (RESERVED_HEAP_BYTES.equals(key)) {
+                reservedHeapBytes = (Integer) value;
+            } else {
+                throw new FjsException('Unknown quota setting: ' + key);
+            }
+        }
     }
 
     public void begin() {
-        cpuDeadline = Limits.getLimitCpuTime() - reserveCpuMs;
-        heapLimit = Limits.getLimitHeapSize() - reserveHeapBytes;
+        cpuDeadline = Limits.getLimitCpuTime() - reservedCpuMs;
+        if (maxCpuMs != null) {
+            cpuDeadline = Math.min(cpuDeadline, (Long) Limits.getCpuTime() + maxCpuMs);
+        }
+        heapLimit = Limits.getLimitHeapSize() - reservedHeapBytes;
+        if (maxHeapBytes != null) {
+            heapLimit = Math.min(heapLimit, (Long) Limits.getHeapSize() + maxHeapBytes);
+        }
     }
 
-    public void check() {
+    public void check(Integer instructions) {
+        if (instructions > maxSteps) {
+            throw FjsQuota.exceeded('Exceeded the instruction limit (' + maxSteps + ')');
+        }
         Integer cpu = Limits.getCpuTime();
         if (cpu > cpuDeadline) {
             throw FjsQuota.exceeded('Exceeded the CPU time quota');

@@ -140,8 +140,7 @@ private class FjsVmTest {
 
     @IsTest
     static void checksQuotaBeforeNormalCompletion() {
-        FjsRuntime rt = new FjsRuntime();
-        rt.maxSteps = 1;
+        FjsRuntime rt = new FjsRuntime(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_STEPS => 1 }));
         try {
             rt.run('return 1', null);
             System.assert(false, 'Expected the quota to run out');
@@ -152,8 +151,7 @@ private class FjsVmTest {
 
     @IsTest
     static void stopsAtStepQuota() {
-        FjsRuntime rt = new FjsRuntime();
-        rt.maxSteps = 5000;
+        FjsRuntime rt = new FjsRuntime(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_STEPS => 5000 }));
         try {
             rt.run('let i = 0\ntry { while (true) { i++ } } finally { i = -1 }', null);
             System.assert(false, 'Expected the quota to run out');
@@ -191,7 +189,7 @@ private class FjsVmTest {
         public void begin() {
             checks = 0;
         }
-        public void check() {
+        public void check(Integer instructions) {
             checks++;
             if (checks > limitChecks) {
                 throw FjsQuota.exceeded('Exceeded the custom quota');
@@ -267,7 +265,70 @@ private class FjsVmTest {
             new List<Object>{ 'undefined', 'undefined', 'undefined', 'string', 'function', 'object' },
             new FjsRuntime(new List<FjsPlugin>{ new GreetingPlugin() }).run(src, null)
         );
-        System.assertEquals('HELLO', new FjsRuntime(new Map<String, Object>(), new List<FjsPlugin>{ new GreetingPlugin() }).run('return shout(greeting)', null));
+        System.assertEquals('HELLO', new FjsRuntime(new Map<String, Object>(), null, new List<FjsPlugin>{ new GreetingPlugin() }).run('return shout(greeting)', null));
+    }
+
+    @IsTest
+    static void usesTheDefaultForEachArgumentNotGiven() {
+        String src = 'return typeof SObject';
+        System.assertEquals('object', new FjsRuntime(null, null, null).run(src, null), 'null plugins means the default plugin');
+        System.assertEquals('undefined', new FjsRuntime(null, null, new List<FjsPlugin>()).run(src, null), 'An empty list applies none');
+        System.assertEquals('object', new FjsRuntime(new Map<String, Object>{ FjsRuntime.STRICT_RECORD_READS => true }).run(src, null));
+        InstructionLimit limiter = new InstructionLimit();
+        limiter.max = 10;
+        for (FjsRuntime rt : new List<FjsRuntime>{ new FjsRuntime(limiter), new FjsRuntime(null, limiter, null) }) {
+            System.assertEquals('object', rt.run(src, null), 'The default plugin is applied');
+            try {
+                rt.run('let i = 0\nwhile (true) { i++ }', null);
+                System.assert(false);
+            } catch (FjsException e) {
+                System.assertEquals('QuotaExceeded', e.errorKind);
+                System.assert(e.getMessage().startsWith('Exceeded 10 instructions'), e.getMessage());
+            }
+        }
+        try {
+            new FjsRuntime(new Map<String, Object>{ 'typo' => true }, null, null);
+            System.assert(false);
+        } catch (FjsException e) {
+            System.assertEquals('Unknown setting: typo', e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void rejectsBadQuotaSettings() {
+        Map<Map<String, Object>, String> cases = new Map<Map<String, Object>, String>{
+            new Map<String, Object>{ 'maxCpu' => 1 } => 'Unknown quota setting: maxCpu',
+            new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => '100' } => 'The quota setting maxCpuMs must be an integer of 0 or more (got 100)',
+            new Map<String, Object>{ FjsLimitsQuota.MAX_STEPS => 1.5 } => 'The quota setting maxSteps must be an integer of 0 or more (got 1.5)',
+            new Map<String, Object>{ FjsLimitsQuota.RESERVED_CPU_MS => -1 } => 'The quota setting reservedCpuMs must be an integer of 0 or more (got -1)',
+            new Map<String, Object>{ FjsLimitsQuota.RESERVED_HEAP_BYTES => null } => 'The quota setting reservedHeapBytes must be an integer of 0 or more (got null)'
+        };
+        for (Map<String, Object> config : cases.keySet()) {
+            try {
+                new FjsLimitsQuota(config);
+                System.assert(false, String.valueOf(config));
+            } catch (FjsException e) {
+                System.assertEquals(cases.get(config), e.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void stopsAtTheCpuBudgetOfEachRun() {
+        FjsRuntime rt = new FjsRuntime(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => 100 }));
+        for (Integer run = 0; run < 2; run++) {
+            Integer t0 = Limits.getCpuTime();
+            try {
+                rt.run('let s = 0\nwhile (true) { s++ }', null);
+                System.assert(false);
+            } catch (FjsException e) {
+                System.assertEquals('QuotaExceeded', e.errorKind);
+                System.assert(e.getMessage().startsWith('Exceeded the CPU time quota'), e.getMessage());
+            }
+            Integer used = Limits.getCpuTime() - t0;
+            System.assert(used >= 100 && used < 1000, 'The budget is counted from the start of each run: ' + used + 'ms');
+        }
+        System.assertEquals(3, rt.run('return 1 + 2', null), 'A short run after an exhausted budget gets a new budget');
     }
 
     @IsTest
@@ -291,7 +352,7 @@ private class FjsVmTest {
     @IsTest
     static void usesCustomQuotaPolicy() {
         StepOnlyQuota policy = new StepOnlyQuota(3);
-        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
+        FjsRuntime rt = new FjsRuntime(null, policy, new List<FjsPlugin>());
         System.assertEquals(3, rt.run('return 1 + 2', null));
         try {
             rt.run('let i = 0\nwhile (true) { i++ }', null);
@@ -306,7 +367,7 @@ private class FjsVmTest {
     static void countsRegexWorkInTheQuota() {
         // The script runs only a few instructions; the checks come from the matching work
         StepOnlyQuota policy = new StepOnlyQuota(3);
-        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
+        FjsRuntime rt = new FjsRuntime(null, policy, new List<FjsPlugin>());
         String src = 'return s.replace(/a/g, "b").length';
         System.assertEquals(500, rt.run(src, new Map<String, Object>{ 's' => 'a'.repeat(500) }));
         try {
@@ -323,7 +384,7 @@ private class FjsVmTest {
         String src = 'let x = 0;\n' + 'x = x + 1;\n'.repeat(2000) + 'return x';
         StepOnlyQuota policy = new StepOnlyQuota(3);
         try {
-            new FjsRuntime(new List<FjsPlugin>()).quota(policy).run(src, null);
+            new FjsRuntime(null, policy, new List<FjsPlugin>()).run(src, null);
             System.assert(false, 'Expected the quota to run out');
         } catch (FjsException e) {
             System.assertEquals('QuotaExceeded', e.errorKind);
@@ -378,7 +439,7 @@ private class FjsVmTest {
     static void countsJsonWorkInTheQuota() {
         // The script runs only a few instructions; the checks come from converting the values
         StepOnlyQuota policy = new StepOnlyQuota(3);
-        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
+        FjsRuntime rt = new FjsRuntime(null, policy, new List<FjsPlugin>());
         String small = '[' + '1,'.repeat(499) + '1]';
         String large = '[' + '1,'.repeat(19999) + '1]';
         System.assertEquals(500, rt.run('return JSON.parse(s).length', new Map<String, Object>{ 's' => small }));
@@ -462,7 +523,7 @@ private class FjsVmTest {
         }
         Map<String, Object> inputs = new Map<String, Object>{ 'a' => items };
         StepOnlyQuota policy = new StepOnlyQuota(1000000);
-        FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>()).quota(policy);
+        FjsRuntime rt = new FjsRuntime(null, policy, new List<FjsPlugin>());
         rt.run('return a.length', inputs);
         Integer base = policy.checks;
         rt.run('a.sort(); return a.length', inputs);
@@ -640,9 +701,24 @@ private class FjsVmTest {
         );
     }
 
+    // A custom policy that limits the number of instructions, with a limit the test can change between runs
+    private class InstructionLimit implements FjsQuotaPolicy {
+        public Integer max = 5000000;
+        public void begin() {
+        }
+        public void check(Integer instructions) {
+            if (instructions > max) {
+                throw FjsQuota.exceeded('Exceeded ' + max + ' instructions');
+            }
+        }
+        public void checkResources(String functionName, Map<String, Integer> needs) {
+        }
+    }
+
     @IsTest
     static void reusesTheMachineAcrossRuns() {
-        FjsRuntime rt = new FjsRuntime();
+        InstructionLimit limiter = new InstructionLimit();
+        FjsRuntime rt = new FjsRuntime(limiter);
         System.assertEquals(3, rt.evaluate('a + b', new Map<String, Object>{ 'a' => 1, 'b' => 2 }));
         System.assertEquals('undefined', rt.evaluate('typeof b', new Map<String, Object>{ 'a' => 1 }), 'Inputs of the previous run are not visible');
         try {
@@ -663,14 +739,14 @@ private class FjsVmTest {
         } catch (FjsException e) {
             System.assertEquals('Error', e.errorKind);
         }
-        rt.maxSteps = 50;
+        limiter.max = 50;
         try {
             rt.run('let i = 0\nwhile (true) { i++ }', null);
             System.assert(false);
         } catch (FjsException e) {
             System.assertEquals('QuotaExceeded', e.errorKind);
         }
-        rt.maxSteps = 5000000;
+        limiter.max = 5000000;
         System.assertEquals(55, rt.run('let s = 0\nfor (let i = 1; i <= 10; i++) s += i\nreturn s', null), 'A run after an error or an exhausted quota starts from a clean state');
     }
 }

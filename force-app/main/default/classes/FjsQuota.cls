@@ -11,6 +11,8 @@ public with sharing class FjsQuota {
     public class State {
         FjsQuotaPolicy policy;
         Integer counter = 0;
+        // VM instructions executed so far in this run, as last reported by the VM
+        Integer instructions = 0;
         Boolean externalCalled = false;
         String currentExternal;
     }
@@ -82,8 +84,16 @@ public with sharing class FjsQuota {
 
     public static void check() {
         if (current != null && current.policy != null) {
-            current.policy.check();
+            current.policy.check(current.instructions);
         }
+    }
+
+    /** Called by the VM at its check points: records how many instructions the run has executed, and checks. */
+    public static void checkInstructions(Integer instructions) {
+        if (current != null) {
+            current.instructions = instructions;
+        }
+        check();
     }
 
     public static FjsException exceeded(String message) {

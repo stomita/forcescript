@@ -315,7 +315,7 @@ private class FjsRecordsTest {
 
     @IsTest
     static void checksEveryResourceTheDefaultQuotaKnows() {
-        FjsLimitsQuota policy = new FjsLimitsQuota(0, 0);
+        FjsLimitsQuota policy = new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.RESERVED_CPU_MS => 0, FjsLimitsQuota.RESERVED_HEAP_BYTES => 0 });
         policy.begin();
         Map<String, Integer> needs = new Map<String, Integer>();
         for (String r : new List<String>{
@@ -354,7 +354,7 @@ private class FjsRecordsTest {
         public Map<String, Integer> needs;
         public void begin() {
         }
-        public void check() {
+        public void check(Integer instructions) {
         }
         public void checkResources(String functionName, Map<String, Integer> needs) {
             this.needs = needs;
@@ -365,7 +365,7 @@ private class FjsRecordsTest {
     static void asksTheFunctionWhatItUsesBeforeEachCall() {
         RecordingQuota policy = new RecordingQuota();
         Noop fn = new Noop();
-        FjsRuntime rt = new FjsRuntime().quota(policy).register('noop', fn);
+        FjsRuntime rt = new FjsRuntime(policy).register('noop', fn);
         fn.result = new Map<String, Integer>{ 'dmlRows' => 2, 'dmlStatements' => 1 };
         rt.run('noop([new SObject.Account({ Name: "a" }), new SObject.Account({ Name: "b" })])', null);
         System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 1, 'dmlRows' => 2 }, policy.needs);

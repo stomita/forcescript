@@ -25,7 +25,7 @@ public with sharing class FjsScript {
         // Compiling a large source takes seconds of CPU time. Without a quota from a runtime, the default one is used
         Boolean ownQuota = !FjsQuota.isActive();
         if (ownQuota) {
-            FjsQuota.begin(new FjsLimitsQuota(1000, 1000000));
+            FjsQuota.begin(new FjsLimitsQuota());
         }
         try {
             p = compileSource(mode, source);

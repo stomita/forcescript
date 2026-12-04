@@ -1,21 +1,17 @@
 /**
- * A runtime. Holds settings (quotas and so on) and runs programs. It holds no state of an individual run.
+ * A runtime. Holds the settings, the quota policy, the external functions and the defined values, and runs programs.
+ * It holds no state of an individual run. The settings and the quota policy are fixed when it is created.
  */
 public with sharing class FjsRuntime {
-    public Integer reserveCpuMs = 1000;
-    public Integer reserveHeapBytes = 1000000;
-    public Integer maxSteps = 5000000;
-    public Integer maxDepth = 200;
-    // The quota policy. If null, FjsLimitsQuota is used with reserveCpuMs and reserveHeapBytes
-    public FjsQuotaPolicy quotaPolicy;
+    // The quota policy given to the constructor, or the default FjsLimitsQuota
+    private FjsQuotaPolicy quotaPolicy;
     private Map<String, FjsMarshal.HostFn> functions = new Map<String, FjsMarshal.HostFn>();
     private Map<String, Object> definitions = new Map<String, Object>();
     // Settings given to the constructor (see the keys below)
     private Boolean strictRecordReads = false;
-    // Reused across runs: the table of registered functions and defined values (rebuilt when registrations change), the VM, and the default quota policy
+    // Reused across runs: the table of registered functions and defined values (rebuilt when registrations change), and the VM
     private Map<String, Object> hostNames;
     private FjsVm vm;
-    private FjsLimitsQuota defaultQuota;
 
     // ---- Settings (the keys of the config map) ----
 
@@ -25,28 +21,35 @@ public with sharing class FjsRuntime {
      */
     public static final String STRICT_RECORD_READS = 'strictRecordReads';
 
-    /** A runtime with the default settings and the default plugin (FjsSObjectPlugin). */
+    /** A runtime with the default settings, the default quota policy and the default plugin (FjsSObjectPlugin). */
     public FjsRuntime() {
-        this(new Map<String, Object>(), defaultPlugins());
+        this(null, null, null);
     }
 
-    /** A runtime with the given settings (keys such as STRICT_RECORD_READS) and the default plugin. */
+    /** A runtime with the given settings (keys such as STRICT_RECORD_READS) and the defaults for the rest. */
     public FjsRuntime(Map<String, Object> config) {
-        this(config, defaultPlugins());
+        this(config, null, null);
     }
 
-    /** A runtime with the default settings and the given plugins only (an empty list applies none). */
+    /** A runtime with the given quota policy (such as an FjsLimitsQuota with a budget) and the defaults for the rest. */
+    public FjsRuntime(FjsQuotaPolicy quota) {
+        this(null, quota, null);
+    }
+
+    /** A runtime with the given plugins only (an empty list applies none) and the defaults for the rest. */
     public FjsRuntime(List<FjsPlugin> plugins) {
-        this(new Map<String, Object>(), plugins);
+        this(null, null, plugins);
     }
 
     /**
-     * A runtime with the given settings and the given plugins only. A key that is not a setting, or a value of the
-     * wrong type, is an FjsException.
+     * A runtime with the given settings, quota policy and plugins. null means the default for that argument: no
+     * settings changed, the default FjsLimitsQuota, and the default plugin. A key that is not a setting, or a value
+     * of the wrong type, is an FjsException.
      */
-    public FjsRuntime(Map<String, Object> config, List<FjsPlugin> plugins) {
+    public FjsRuntime(Map<String, Object> config, FjsQuotaPolicy quota, List<FjsPlugin> plugins) {
         applyConfig(config == null ? new Map<String, Object>() : config);
-        for (FjsPlugin p : plugins == null ? new List<FjsPlugin>() : plugins) {
+        quotaPolicy = quota == null ? new FjsLimitsQuota() : quota;
+        for (FjsPlugin p : plugins == null ? defaultPlugins() : plugins) {
             p.apply(this);
         }
     }
@@ -67,12 +70,6 @@ public with sharing class FjsRuntime {
                 throw new FjsException('Unknown setting: ' + key);
             }
         }
-    }
-
-    /** Replaces the quota policy. */
-    public FjsRuntime quota(FjsQuotaPolicy policy) {
-        quotaPolicy = policy;
-        return this;
     }
 
     /**
@@ -107,11 +104,6 @@ public with sharing class FjsRuntime {
         return this;
     }
 
-    public FjsRuntime reserveCpuMs(Integer ms) {
-        reserveCpuMs = ms;
-        return this;
-    }
-
     /** Compiles in program mode (using the cache) and runs. The compilation is also within this runtime's quota. */
     public Object run(String source, Map<String, Object> inputs) {
         return run(source, inputs, null);
@@ -137,7 +129,7 @@ public with sharing class FjsRuntime {
     }
 
     private FjsProgram compileWithinQuota(String mode, String source) {
-        FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy());
+        FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
         try {
             return mode == 'program' ? FjsScript.compile(source) : FjsScript.compileExpression(source);
         } finally {
@@ -145,22 +137,12 @@ public with sharing class FjsRuntime {
         }
     }
 
-    private FjsQuotaPolicy quotaPolicy() {
-        if (quotaPolicy != null) {
-            return quotaPolicy;
-        }
-        if (defaultQuota == null || defaultQuota.reserveCpuMs != reserveCpuMs || defaultQuota.reserveHeapBytes != reserveHeapBytes) {
-            defaultQuota = new FjsLimitsQuota(reserveCpuMs, reserveHeapBytes);
-        }
-        return defaultQuota;
-    }
-
     public Object execute(FjsProgram program, Map<String, Object> inputs) {
         return execute(program, inputs, null);
     }
 
     public Object execute(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
-        FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy());
+        FjsQuota.State previousQuota = FjsQuota.begin(quotaPolicy);
         Boolean previousStrictReads = FjsRecords.strictReads;
         FjsRecords.strictReads = strictRecordReads;
         try {
@@ -188,14 +170,14 @@ public with sharing class FjsRuntime {
             // Reuses the VM. Creates a separate one only when run is called on the same runtime from inside an external function (the reused VM is in the middle of a run)
             FjsVm machine;
             if (vm == null || vm.busy) {
-                machine = new FjsVm(program, hostNames, maxSteps, maxDepth);
-                machine.reset(program, hostNames, inputNames, maxSteps, maxDepth);
+                machine = new FjsVm(program, hostNames);
+                machine.reset(program, hostNames, inputNames);
                 if (vm == null) {
                     vm = machine;
                 }
             } else {
                 machine = vm;
-                machine.reset(program, hostNames, inputNames, maxSteps, maxDepth);
+                machine.reset(program, hostNames, inputNames);
             }
             machine.busy = true;
             try {
