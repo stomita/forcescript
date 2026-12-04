@@ -14,15 +14,15 @@ An external function is an Apex class that implements `FjsFunction`. Register it
 public class FindAccounts implements FjsFunction {
     public FjsSignature signature() {
         return new FjsSignature()
-            .param('names', FjsType.STRING_LIST)
+            .param('ids', FjsType.ID_SET)
             .param('limit', FjsType.DECIMAL_VALUE).optional()
             .returns(FjsType.SOBJECT_LIST, 'Account');
     }
 
     public Object call(List<Object> args, FjsCallInfo info) {
-        List<String> names = (List<String>) args[0];
+        Set<Id> ids = (Set<Id>) args[0];
         Integer lim = info.isOmitted(1) ? 100 : ((Decimal) args[1]).intValue();
-        return [SELECT Id, Name FROM Account WHERE Name IN :names WITH USER_MODE LIMIT :lim];
+        return [SELECT Id, Name FROM Account WHERE Id IN :ids WITH USER_MODE LIMIT :lim];
     }
 }
 ```
