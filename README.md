@@ -35,8 +35,8 @@ Compiled programs are cached within the transaction, and `rt.compile` / `rt.comp
 
 When AI agents work with Salesforce through MCP or tool-calling clients, multi-step queries quickly become slow, noisy and costly. A key motivation for ForceScript is server-side code mode (similar to Cloudflare's Code Mode):
 
-- Without a server-side script layer: the agent makes repeated API round trips and pulls raw Salesforce records into the LLM's context window just to filter, join, and rank them. Every round trip costs model tokens, and where actions are billed per call, money too.
-- With ForceScript: the agent sends one script into Salesforce, joins and aggregates records inside Salesforce, and receives only the concise result.
+- Without a server-side script layer: the agent makes repeated API round trips and pulls raw Salesforce records into the LLM's context window just to filter, join, and rank them. Salesforce bills outside AI agents per action, so every one of those calls is also a billed action.
+- With ForceScript: the agent sends one script into Salesforce, joins and aggregates records inside Salesforce, and receives only the concise result, in one call instead of many.
 
 ForceScript is built as a general-purpose glue runtime, not just for AI agents. Whether scripts are written by AI models, admins, or business users, the runtime lets you expose real programmability inside guardrails you control:
 
