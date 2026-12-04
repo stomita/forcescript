@@ -8,7 +8,9 @@ ForceScript is a scripting runtime for Apex that executes glue logic written in 
 
 ```apex
 FjsRuntime rt = new FjsRuntime()
-    .register('findAccounts', new FindAccounts()); // an FjsFunction defined by the host
+    // Register an external function the script can call: FindAccounts is a host Apex class
+    // that implements FjsFunction and looks up accounts by Id
+    .register('findAccounts', new FindAccounts());
 
 // Program mode: the source is the body of a function
 String script =
