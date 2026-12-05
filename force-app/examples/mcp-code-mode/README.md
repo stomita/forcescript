@@ -26,14 +26,22 @@ ForceScript in the org: deploy `force-app/main` from this repository, or install
 sf project deploy start --source-dir force-app/examples/mcp-code-mode
 ```
 
-## Add the action to an MCP server
+Besides the action, this deploys:
 
-Salesforce hosted MCP servers can expose invocable actions as tools on a custom server
-([Build Custom MCP Servers](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/custom-servers.html),
-[Invocable Actions](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/invocable-actions.html)).
-In Setup, open Integration > Salesforce MCP Servers, create a custom server or edit one, and add the invocable action
-`CodeModeAction` ("Run a ForceScript script") as a tool. Then connect your MCP client to that server as described in
-[Connect Claude with Salesforce Hosted MCP Servers](https://developer.salesforce.com/blogs/2026/05/connect-claude-with-salesforce-hosted-mcp-servers).
+- The custom MCP server `forcescript` ("ForceScript Code Mode"), with the action as its only tool.
+- The External Client App `ForceScript_MCP`, the OAuth client that MCP clients sign in with. It allows the scopes
+  `mcp_api` and `refresh_token`, needs no client secret, and its callback URL is Claude's
+  (`https://claude.ai/api/mcp/auth_callback`). For another MCP client, change the callback URL in Setup.
+
+## Connect an MCP client
+
+1. In Setup, open MCP Servers (under API Catalog), open ForceScript Code Mode and click Activate. Copy its server URL,
+   such as `https://api.salesforce.com/platform/mcp/v1/d/<your-domain>/custom/forcescript`.
+2. In Setup, open External Client App Manager, open ForceScript MCP, and copy the consumer key from its OAuth settings.
+   A newly deployed External Client App can take up to 30 minutes to start working.
+3. In the MCP client, add a connector with the server URL, and use the consumer key as the OAuth client ID with no
+   client secret. For Claude, see
+   [Connect Claude with Salesforce Hosted MCP Servers](https://developer.salesforce.com/blogs/2026/05/connect-claude-with-salesforce-hosted-mcp-servers).
 
 The tool's description and its input descriptions tell the agent the language, the functions and an example, so a
 prompt in plain words is enough.

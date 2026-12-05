@@ -40,7 +40,7 @@ global with sharing class CodeModeAction {
 
     @InvocableMethod(
         label='Run a ForceScript script'
-        description='Runs a script inside Salesforce and returns only its result. Use it to query, join, filter, aggregate and rank Salesforce records in one call instead of many. The script reads data with query(soql) and describe(objectName), and can change data with update(records), all with the permissions of the running user. See the Script input for the language and an example.'
+        description='Runs a ForceScript script inside Salesforce and returns its result. See the Script input for the language and the functions the script can call.'
     )
     global static List<Response> run(List<Request> requests) {
         List<Response> out = new List<Response>();
