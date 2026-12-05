@@ -1,4 +1,9 @@
-# ForceScript
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img alt="ForceScript" src="docs/images/logo.svg" width="360">
+  </picture>
+</h1>
 
 Run JavaScript-like scripts, supplied at runtime, inside Salesforce Apex—working directly on records and calling only the functions your host exposes.
 
