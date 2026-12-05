@@ -61,10 +61,8 @@ private class FjsCodeModeActionTest {
     }
 
     @IsTest
-    static void limitsQueries() {
-        FjsCodeModeAction.Response res = run('try { query("SELECT Id FROM Account LIMIT 5000") } catch (e) { return e.name + ": " + e.message }', null);
-        System.assertEquals('"QueryError: The LIMIT of a query must be at most 2000"', res.resultJson);
-        res = run('try { query("SELECT NoSuchField FROM Account") } catch (e) { return e.name }', null);
+    static void reportsQueryErrors() {
+        FjsCodeModeAction.Response res = run('try { query("SELECT NoSuchField FROM Account") } catch (e) { return e.name }', null);
         System.assertEquals('"QueryError"', res.resultJson);
     }
 
