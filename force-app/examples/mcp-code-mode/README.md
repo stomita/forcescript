@@ -4,7 +4,7 @@ This sample lets an AI agent use ForceScript as server-side code mode through a 
 sends one script; the script queries, joins, filters and aggregates records inside Salesforce, and only its result goes
 back to the agent.
 
-It consists of one invocable action, `FjsCodeModeAction` ("Run a ForceScript script"), which runs the script with three
+It consists of one invocable action, `CodeModeAction` ("Run a ForceScript script"), which runs the script with three
 external functions:
 
 | Function | What it does |
@@ -32,7 +32,7 @@ Salesforce hosted MCP servers can expose invocable actions as tools on a custom 
 ([Build Custom MCP Servers](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/custom-servers.html),
 [Invocable Actions](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/invocable-actions.html)).
 In Setup, open Integration > Salesforce MCP Servers, create a custom server or edit one, and add the invocable action
-`FjsCodeModeAction` ("Run a ForceScript script") as a tool. Then connect your MCP client to that server as described in
+`CodeModeAction` ("Run a ForceScript script") as a tool. Then connect your MCP client to that server as described in
 [Connect Claude with Salesforce Hosted MCP Servers](https://developer.salesforce.com/blogs/2026/05/connect-claude-with-salesforce-hosted-mcp-servers).
 
 The tool's description and its input descriptions tell the agent the language, the functions and an example, so a
@@ -63,4 +63,4 @@ The agent receives only the resulting list, for example `[{"name":"Acme","contac
 
 A script reaches Salesforce only through the three functions above, and each of them acts with the permissions of the
 user running the action (user mode for queries and updates, and only the fields that user can read for `describe`).
-`update` changes data: remove it from `FjsCodeModeAction` if the tool should only read.
+`update` changes data: remove it from `CodeModeAction` if the tool should only read.

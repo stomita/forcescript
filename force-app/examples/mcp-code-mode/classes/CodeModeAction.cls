@@ -3,7 +3,7 @@
  * Add this invocable action as a tool on a custom Salesforce hosted MCP server. The script reaches Salesforce data only
  * through the external functions registered below, all of which act with the running user's permissions.
  */
-global with sharing class FjsCodeModeAction {
+global with sharing class CodeModeAction {
     // CPU time one script may use, counted from the start of the run
     @TestVisible
     private static Integer maxCpuMs = 3000;
