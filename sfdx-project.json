@@ -17,6 +17,7 @@
   "sfdcLoginUrl": "https://login.salesforce.com",
   "sourceApiVersion": "67.0",
   "packageAliases": {
-    "ForceScript": "0HoHt000000sXvwKAE"
+    "ForceScript": "0HoHt000000sXvwKAE",
+    "ForceScript@0.1.0-1": "04tHt000000xRuVIAU"
   }
 }
