@@ -1,12 +1,22 @@
 {
   "packageDirectories": [
     {
-      "path": "force-app",
-      "default": true
+      "versionName": "ver 0.1",
+      "versionNumber": "0.1.0.NEXT",
+      "path": "force-app/main",
+      "default": true,
+      "package": "ForceScript",
+      "versionDescription": "A scripting runtime that runs JavaScript-like scripts, supplied at runtime, inside Salesforce Apex"
+    },
+    {
+      "path": "force-app/examples/mcp-code-mode"
     }
   ],
   "name": "forcescript",
   "namespace": "",
   "sfdcLoginUrl": "https://login.salesforce.com",
-  "sourceApiVersion": "67.0"
+  "sourceApiVersion": "67.0",
+  "packageAliases": {
+    "ForceScript": "0HoHt000000sXvwKAE"
+  }
 }

@@ -85,12 +85,16 @@ In all three cases, authors can deliver logic without developer permissions, whi
 A scratch org definition is provided in `config/project-scratch-def.json`.
 
 ```bash
-# Deploy the Apex source
-sf project deploy start --source-dir force-app
+# Deploy the runtime
+sf project deploy start --source-dir force-app/main
 
 # Run the Apex test suite
 sf apex run test --test-level RunLocalTests
 ```
+
+`force-app/main` is the runtime. `force-app/examples` holds samples, which are not part of the runtime:
+[MCP code mode](force-app/examples/mcp-code-mode/README.md) lets an AI agent run scripts through a Salesforce hosted MCP
+server.
 
 ## Limitations
 
