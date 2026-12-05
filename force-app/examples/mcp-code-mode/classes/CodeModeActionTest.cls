@@ -71,6 +71,21 @@ private class CodeModeActionTest {
     }
 
     @IsTest
+    static void returnsChildRecordsAsArrays() {
+        CodeModeAction.Response res = run(
+            'const a = query("SELECT Name, (SELECT LastName FROM Contacts ORDER BY LastName) FROM Account WHERE Name = \'Acme\'").records[0];\n' +
+            'return { inScript: a.Contacts.map(c => c.LastName), record: a };',
+            null
+        );
+        System.assertEquals(null, res.errorName, '' + res.errorMessage);
+        Map<String, Object> result = (Map<String, Object>) JSON.deserializeUntyped(res.resultJson);
+        System.assertEquals(new List<Object>{ 'One', 'Two' }, result.get('inScript'));
+        List<Object> contacts = (List<Object>) ((Map<String, Object>) result.get('record')).get('Contacts');
+        System.assertEquals('One', ((Map<String, Object>) contacts[0]).get('LastName'));
+        System.assertEquals(2, contacts.size());
+    }
+
+    @IsTest
     static void reportsQueryErrors() {
         CodeModeAction.Response res = run('try { query("SELECT NoSuchField FROM Account") } catch (e) { return e.name }', null);
         System.assertEquals('"QueryError"', res.resultJson);

@@ -60,7 +60,7 @@ global with sharing class CodeModeAction {
                 .register('query', new QueryFunction())
                 .register('describe', new DescribeFunction())
                 .register('update', new UpdateFunction());
-            res.resultJson = JSON.serialize(rt.run(req.script, inputs));
+            res.resultJson = JSON.serialize(toJsonValue(rt.run(req.script, inputs)));
         } catch (FjsException e) {
             res.errorName = e.name;
             res.errorMessage = e.getMessage();
@@ -73,6 +73,42 @@ global with sharing class CodeModeAction {
             res.errorMessage = 'Inputs must be a JSON object, not an array or a value';
         }
         return res;
+    }
+
+    /**
+     * Converts a result so that JSON.serialize writes the child records of a parent-child subquery as an array, as the
+     * script sees them, instead of the REST form { totalSize, done, records }.
+     */
+    private static Object toJsonValue(Object value) {
+        // Checked before SObject: a list of child records is also an instance of SObject.
+        if (value instanceof List<Object>) {
+            List<Object> out = new List<Object>();
+            for (Object item : (List<Object>) value) {
+                out.add(toJsonValue(item));
+            }
+            return out;
+        }
+        if (value instanceof SObject) {
+            SObject record = (SObject) value;
+            Map<String, Object> out = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(record));
+            Map<String, Object> fields = record.getPopulatedFieldsAsMap();
+            for (String name : fields.keySet()) {
+                Object field = fields.get(name);
+                if (field instanceof SObject) {
+                    out.put(name, toJsonValue(field));
+                }
+            }
+            return out;
+        }
+        if (value instanceof Map<String, Object>) {
+            Map<String, Object> out = new Map<String, Object>();
+            Map<String, Object> source = (Map<String, Object>) value;
+            for (String key : source.keySet()) {
+                out.put(key, toJsonValue(source.get(key)));
+            }
+            return out;
+        }
+        return value;
     }
 
     // ---- External functions ----
