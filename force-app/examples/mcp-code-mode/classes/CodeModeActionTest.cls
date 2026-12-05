@@ -21,7 +21,7 @@ private class CodeModeActionTest {
 
     @IsTest
     static void readsRecords() {
-        CodeModeAction.Response res = run('return query("SELECT Name FROM Account ORDER BY Name").map(a => a.Name)', null);
+        CodeModeAction.Response res = run('return query("SELECT Name FROM Account ORDER BY Name").records.map(a => a.Name)', null);
         System.assertEquals(null, res.errorName, '' + res.errorMessage);
         System.assertEquals('["Acme","Globex"]', res.resultJson);
     }
@@ -30,15 +30,18 @@ private class CodeModeActionTest {
     static void countsRows() {
         CodeModeAction.Response res = run('return query("select count() from Account where Name != null")', null);
         System.assertEquals(null, res.errorName, '' + res.errorMessage);
-        System.assertEquals('2', res.resultJson);
+        System.assertEquals(
+            new Map<String, Object>{ 'totalSize' => 2, 'records' => new List<Object>() },
+            JSON.deserializeUntyped(res.resultJson)
+        );
     }
 
     @IsTest
     static void aggregatesAcrossTwoObjects() {
         String script =
-            'const accounts = query("SELECT Id, Name FROM Account");\n' +
+            'const accounts = query("SELECT Id, Name FROM Account").records;\n' +
             'const counts = {};\n' +
-            'for (const c of query("SELECT AccountId FROM Contact")) counts[c.AccountId] = (counts[c.AccountId] ?? 0) + 1;\n' +
+            'for (const c of query("SELECT AccountId FROM Contact").records) counts[c.AccountId] = (counts[c.AccountId] ?? 0) + 1;\n' +
             'return accounts.filter(a => (counts[a.Id] ?? 0) >= min).map(a => ({ name: a.Name, contacts: counts[a.Id] }));';
         CodeModeAction.Response res = run(script, '{"min": 2}');
         System.assertEquals(null, res.errorName, '' + res.errorMessage);
@@ -59,7 +62,7 @@ private class CodeModeActionTest {
     @IsTest
     static void updatesRecords() {
         String script =
-            'const a = query("SELECT Id FROM Account WHERE Name = \'Acme\'")[0];\n' +
+            'const a = query("SELECT Id FROM Account WHERE Name = \'Acme\'").records[0];\n' +
             'return update([new SObject.Account({ Id: a.Id, Name: "Acme Corp" })]);';
         CodeModeAction.Response res = run(script, null);
         System.assertEquals(null, res.errorName, '' + res.errorMessage);

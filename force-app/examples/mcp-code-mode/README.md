@@ -9,7 +9,7 @@ external functions:
 
 | Function | What it does |
 |---|---|
-| `query(soql)` | Runs a SOQL query in user mode and returns the records, or the number of rows for `SELECT COUNT()`. Rows count toward the Salesforce query row limit, so add a `LIMIT` where results may be large. An invalid query is an error the script can catch (`QueryError`). |
+| `query(soql)` | Runs a SOQL query in user mode and returns `{ totalSize, records }`. For `SELECT COUNT()`, `totalSize` is the count and `records` is empty. Rows count toward the Salesforce query row limit, so add a `LIMIT` where results may be large. An invalid query is an error the script can catch (`QueryError`). |
 | `describe(objectName)` | Returns the fields of an object that the user can read, as `[{ name, label, type }]`. |
 | `update(records)` | Updates the records in user mode and returns how many were updated. This changes data. |
 
@@ -55,9 +55,9 @@ Prompt to the agent:
 A script the agent might send:
 
 ```js
-const accounts = query("SELECT Id, Name FROM Account LIMIT 2000");
+const accounts = query("SELECT Id, Name FROM Account LIMIT 2000").records;
 const counts = {};
-for (const c of query("SELECT AccountId FROM Contact LIMIT 2000")) {
+for (const c of query("SELECT AccountId FROM Contact LIMIT 2000").records) {
   counts[c.AccountId] = (counts[c.AccountId] ?? 0) + 1;
 }
 return accounts
