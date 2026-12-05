@@ -9,7 +9,7 @@ external functions:
 
 | Function | What it does |
 |---|---|
-| `query(soql)` | Runs a SOQL query in user mode and returns the records. Rows count toward the Salesforce query row limit, so add a `LIMIT` where results may be large. An invalid query is an error the script can catch (`QueryError`). |
+| `query(soql)` | Runs a SOQL query in user mode and returns the records, or the number of rows for `SELECT COUNT()`. Rows count toward the Salesforce query row limit, so add a `LIMIT` where results may be large. An invalid query is an error the script can catch (`QueryError`). |
 | `describe(objectName)` | Returns the fields of an object that the user can read, as `[{ name, label, type }]`. |
 | `update(records)` | Updates the records in user mode and returns how many were updated. This changes data. |
 

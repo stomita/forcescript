@@ -11,7 +11,7 @@ global with sharing class CodeModeAction {
     global class Request {
         @InvocableVariable(
             label='Script'
-            description='ForceScript source: a subset of JavaScript run as the body of a function, so it must end with a return statement whose value is the result. Language reference: https://github.com/stomita/forcescript/blob/main/docs/language.md. External functions available to the script: query(soql: string) returns the records of a SOQL query (rows count toward the Salesforce query row limit, so add a LIMIT where results may be large); describe(objectName: string) returns the fields of an object as [{ name, label, type }]; update(records: record[]) updates the records and returns how many were updated (this changes data). Records are read-only in the script: to update, build new records with new SObject.Account({ Id: a.Id, Name: "x" }). Example: const opps = query("SELECT AccountId, Amount FROM Opportunity WHERE IsWon = true LIMIT 2000"); const totals = {}; for (const o of opps) totals[o.AccountId] = (totals[o.AccountId] ?? 0) + o.Amount; return totals;'
+            description='ForceScript source: a subset of JavaScript run as the body of a function, so it must end with a return statement whose value is the result. Language reference: https://github.com/stomita/forcescript/blob/main/docs/language.md. External functions available to the script: query(soql: string) returns the records of a SOQL query, or the number of rows for SELECT COUNT() (rows count toward the Salesforce query row limit, so add a LIMIT where results may be large); describe(objectName: string) returns the fields of an object as [{ name, label, type }]; update(records: record[]) updates the records and returns how many were updated (this changes data). Records are read-only in the script: to update, build new records with new SObject.Account({ Id: a.Id, Name: "x" }). Example: const opps = query("SELECT AccountId, Amount FROM Opportunity WHERE IsWon = true LIMIT 2000"); const totals = {}; for (const o of opps) totals[o.AccountId] = (totals[o.AccountId] ?? 0) + o.Amount; return totals;'
             required=true
         )
         global String script;
@@ -77,11 +77,14 @@ global with sharing class CodeModeAction {
 
     // ---- External functions ----
 
-    /** query(soql): the records of a SOQL query, run in user mode. */
+    /** query(soql): the records of a SOQL query, or the count for SELECT COUNT(), run in user mode. */
     @TestVisible
     private class QueryFunction implements FjsFunction, FjsUsage {
+        // Apex runs SELECT COUNT() only through Database.countQuery, which returns a number.
+        private final Pattern COUNT_QUERY = Pattern.compile('(?is)^\\s*SELECT\\s+COUNT\\s*\\(\\s*\\)\\s+FROM\\b.*');
+
         public FjsSignature signature() {
-            return new FjsSignature().param('soql', FjsType.STRING_VALUE).returns(FjsType.SOBJECT_LIST);
+            return new FjsSignature().param('soql', FjsType.STRING_VALUE).returns(FjsType.ANY_VALUE);
         }
 
         public Map<String, Integer> estimate(List<Object> args, FjsCallInfo info) {
@@ -91,6 +94,9 @@ global with sharing class CodeModeAction {
         public Object call(List<Object> args, FjsCallInfo info) {
             String soql = (String) args[0];
             try {
+                if (COUNT_QUERY.matcher(soql).matches()) {
+                    return Database.countQuery(soql, AccessLevel.USER_MODE);
+                }
                 return Database.query(soql, AccessLevel.USER_MODE);
             } catch (QueryException e) {
                 throw FjsBusinessException.create('QueryError', e.getMessage());

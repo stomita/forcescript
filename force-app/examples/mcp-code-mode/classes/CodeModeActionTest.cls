@@ -27,6 +27,13 @@ private class CodeModeActionTest {
     }
 
     @IsTest
+    static void countsRows() {
+        CodeModeAction.Response res = run('return query("select count() from Account where Name != null")', null);
+        System.assertEquals(null, res.errorName, '' + res.errorMessage);
+        System.assertEquals('2', res.resultJson);
+    }
+
+    @IsTest
     static void aggregatesAcrossTwoObjects() {
         String script =
             'const accounts = query("SELECT Id, Name FROM Account");\n' +
