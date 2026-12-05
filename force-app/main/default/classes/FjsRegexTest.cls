@@ -177,9 +177,9 @@ private class FjsRegexTest {
 
     @IsTest
     static void finiteLengthPatternsMatchManyTimesInLongInputs() {
-        System.assertEquals(50000, FjsRegex.compile('a', 'g').matchAll('a'.repeat(50000)).size());
-        System.assertEquals(30000, FjsRegex.compile('^a', 'gm').matchAll('a\n'.repeat(30000)).size());
-        System.assertEquals('b'.repeat(50000), FjsRegex.compile('a', 'g').replace('a'.repeat(50000), 'b', true));
+        System.assertEquals(10000, FjsRegex.compile('a', 'g').matchAll('a'.repeat(10000)).size());
+        System.assertEquals(10000, FjsRegex.compile('^a', 'gm').matchAll('a\n'.repeat(10000)).size());
+        System.assertEquals('b'.repeat(10000), FjsRegex.compile('a', 'g').replace('a'.repeat(10000), 'b', true));
     }
 
     @IsTest

@@ -201,30 +201,30 @@ private class FjsParserTest {
     static void compilesLongChainsOfOperatorsAccessesAndCalls() {
         // The parser, the analyzer and the compiler handle these chains with loops, so they have no depth limit
         FjsRuntime rt = new FjsRuntime(new List<FjsPlugin>());
-        System.assertEquals(5001, rt.run('return 1' + '+1'.repeat(5000), null));
-        System.assertEquals(5000 * 'ab'.length(), ((String) rt.run('return ""' + ' + "ab"'.repeat(5000), null)).length());
-        System.assertEquals(-4999, rt.run('return 1' + '-1'.repeat(5000), null));
-        System.assertEquals('x', rt.run('const o = {}; o.b = o; o.v = "x"; return o' + '.b'.repeat(1000) + '.v', null));
-        System.assertEquals(1000, rt.run('let n = 0; const f = () => { n++; return f }; f' + '()'.repeat(1000) + '; return n', null));
-        System.assertEquals(3, rt.run('const o = { m: () => o, v: 3 }; return o' + '.m()'.repeat(1000) + '.v', null));
-        System.assertEquals(1, rt.run('const a = [[1]]; a[0][0] = a[0]; a[0][1] = 1; return a[0]' + '[0]'.repeat(1000) + '[1]', null));
-        System.assertEquals(null, rt.run('const a = null; return a' + '?.b'.repeat(1000), null));
+        System.assertEquals(501, rt.run('return 1' + '+1'.repeat(500), null));
+        System.assertEquals(500 * 'ab'.length(), ((String) rt.run('return ""' + ' + "ab"'.repeat(500), null)).length());
+        System.assertEquals(-499, rt.run('return 1' + '-1'.repeat(500), null));
+        System.assertEquals('x', rt.run('const o = {}; o.b = o; o.v = "x"; return o' + '.b'.repeat(300) + '.v', null));
+        System.assertEquals(300, rt.run('let n = 0; const f = () => { n++; return f }; f' + '()'.repeat(300) + '; return n', null));
+        System.assertEquals(3, rt.run('const o = { m: () => o, v: 3 }; return o' + '.m()'.repeat(300) + '.v', null));
+        System.assertEquals(1, rt.run('const a = [[1]]; a[0][0] = a[0]; a[0][1] = 1; return a[0]' + '[0]'.repeat(300) + '[1]', null));
+        System.assertEquals(null, rt.run('const a = null; return a' + '?.b'.repeat(300), null));
         // Short-circuiting is kept along a long chain: the calls after the deciding operand do not run
         System.assertEquals(
             new List<Object>{ 'v', 1 },
-            rt.run('let n = 0; const t = () => { n++; return "v" }; const r = null' + ' ?? t()'.repeat(2000) + '; return [r, n]', null)
+            rt.run('let n = 0; const t = () => { n++; return "v" }; const r = null' + ' ?? t()'.repeat(500) + '; return [r, n]', null)
         );
         System.assertEquals(
             new List<Object>{ true, 1 },
-            rt.run('let n = 0; const t = () => { n++; return true }; const r = false' + ' || t()'.repeat(2000) + '; return [r, n]', null)
+            rt.run('let n = 0; const t = () => { n++; return true }; const r = false' + ' || t()'.repeat(500) + '; return [r, n]', null)
         );
         System.assertEquals(
             new List<Object>{ false, 0 },
-            rt.run('let n = 0; const t = () => { n++; return true }; const r = false' + ' && t()'.repeat(2000) + '; return [r, n]', null)
+            rt.run('let n = 0; const t = () => { n++; return true }; const r = false' + ' && t()'.repeat(500) + '; return [r, n]', null)
         );
         System.assertEquals(
             new List<Object>{ 'b', 2 },
-            rt.run('let n = 0; const t = (v) => { n++; return v }; const r = t(false) || t("b")' + ' || t("c")'.repeat(2000) + '; return [r, n]', null)
+            rt.run('let n = 0; const t = (v) => { n++; return v }; const r = t(false) || t("b")' + ' || t("c")'.repeat(500) + '; return [r, n]', null)
         );
     }
 

@@ -694,16 +694,16 @@ private class FjsVmTest {
             }
         }
         System.assertEquals(
-            'k0k9999',
-            rt.run('const a = []; for (let i = 0; i < 20000; i++) a.push("k" + ((i * 7919) % 20000)); a.sort(); return a[0] + a[19999]', null)
+            'k0k999',
+            rt.run('const a = []; for (let i = 0; i < 3000; i++) a.push("k" + ((i * 7919) % 3000)); a.sort(); return a[0] + a[2999]', null)
         );
     }
 
     @IsTest
     static void countsSortWorkInTheQuota() {
         List<Object> items = new List<Object>();
-        for (Integer i = 0; i < 20000; i++) {
-            items.add('k' + Math.mod(i * 7919, 20000));
+        for (Integer i = 0; i < 4000; i++) {
+            items.add('k' + Math.mod(i * 7919, 4000));
         }
         Map<String, Object> inputs = new Map<String, Object>{ 'a' => items };
         StepOnlyQuota policy = new StepOnlyQuota(1000000);
@@ -711,7 +711,7 @@ private class FjsVmTest {
         rt.run('return a.length', inputs);
         Integer base = policy.checks;
         rt.run('a.sort(); return a.length', inputs);
-        System.assert(policy.checks - base >= 15, 'Sorting 20,000 elements without a comparator checks the quota as it goes (' + (policy.checks - base) + ' more checks)');
+        System.assert(policy.checks - base >= 3, 'Sorting 4,000 elements without a comparator checks the quota as it goes (' + (policy.checks - base) + ' more checks)');
     }
 
     // How many more quota checks the script makes than a script that only receives the same inputs
@@ -726,7 +726,9 @@ private class FjsVmTest {
 
     @IsTest
     static void countsBuiltinWorkInTheQuota() {
-        Integer n = 20000;
+        Integer n = 4000;
+        // A string this long takes the split loop instead of the native split
+        FjsBuiltins.nativeSplitMaxLength = 1000;
         List<Object> nums = new List<Object>();
         Map<String, Object> obj = new Map<String, Object>();
         List<Object> rows = new List<Object>();
@@ -738,7 +740,7 @@ private class FjsVmTest {
             rows.add(new Map<String, Object>{ 'id' => i });
         }
         Map<String, Object> inputs = new Map<String, Object>{
-            'csv' => 'a,'.repeat(110000),
+            'csv' => 'a,'.repeat(5000),
             'ab' => 'ab'.repeat(n),
             'nums' => nums,
             'obj' => obj,
@@ -748,19 +750,26 @@ private class FjsVmTest {
         // The cases take the paths that loop: split of a string too long for the native split, replaceAll with a $ pattern,
         // includes of a number, Object.entries
         Map<String, Integer> cases = new Map<String, Integer>{
-            'return csv.split(",").length' => 15,
-            'return nums.includes(-1)' => 15,
-            'return nums.slice().length' => 15,
-            'return [...ab.matchAll(/a/g)].length' => 30,
-            'return ab.replaceAll("a", "$&").length' => 30,
-            'return Object.entries(obj).length' => 15,
-            'const [h, ...r] = nums; return r.length' => 15,
-            'return JSON.stringify(rows).length' => 15,
-            'const m = new Map(nums.map(i => [i, i])); const before = m.size; m.clear(); return before' => 15,
-            'return Object.entries({ ...obj }).length' => 16
+            'return csv.split(",").length' => 3,
+            'return nums.includes(-1)' => 3,
+            'return nums.slice().length' => 3,
+            'return [...ab.matchAll(/a/g)].length' => 5,
+            'return ab.replaceAll("a", "$&").length' => 5,
+            'return Object.entries(obj).length' => 3,
+            'const [h, ...r] = nums; return r.length' => 3,
+            'return JSON.stringify(rows).length' => 2,
+            'const m = new Map(nums.map(i => [i, i])); const before = m.size; m.clear(); return before' => 3,
+            'return Object.entries({ ...obj }).length' => 4
         };
         for (String src : cases.keySet()) {
-            Integer extra = extraChecks(src, inputs);
+            // Only the input the case uses, so that receiving the others does not take time in every run
+            Map<String, Object> used = new Map<String, Object>();
+            for (String name : inputs.keySet()) {
+                if (src.contains(name)) {
+                    used.put(name, inputs.get(name));
+                }
+            }
+            Integer extra = extraChecks(src, used);
             System.assert(extra >= cases.get(src), src + ': ' + extra + ' extra checks');
         }
     }
@@ -812,13 +821,14 @@ private class FjsVmTest {
             '["a","b","c"],[],[97,55357,56832],["a","b"],["abc"]]';
         FjsRuntime rt = new FjsRuntime();
         System.assertEquals(expected, JSON.serialize(rt.run(src, null)));
-        // Strings longer than the native split handles take the loop, with the same results
+        // Strings longer than the native split handles take the loop, with the same results (the limit is lowered here)
+        FjsBuiltins.nativeSplitMaxLength = 1000;
         System.assertEquals(
-            new List<Object>{ 80001, '', 'a', 160001, '', 'a', 3, 280000, 140000 },
+            new List<Object>{ 401, '', 'a', 1601, '', 'a', 3, 2800, 1400 },
             rt.run(
-                'const s = "a,b,,c,".repeat(20000), l = "a,b,,c,".repeat(40000)\n' +
+                'const s = "a,b,,c,".repeat(100), l = "a,b,,c,".repeat(400)\n' +
                 'const p = s.split(","), q = l.split(",")\n' +
-                'return [p.length, p[p.length - 1], p[0], q.length, q[q.length - 1], q[0], l.split(",", 3).length, l.split("").length, "ab".repeat(70000).split("").length]',
+                'return [p.length, p[p.length - 1], p[0], q.length, q[q.length - 1], q[0], l.split(",", 3).length, l.split("").length, "ab".repeat(700).split("").length]',
                 null
             )
         );

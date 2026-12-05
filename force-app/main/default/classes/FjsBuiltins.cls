@@ -1523,7 +1523,9 @@ public with sharing class FjsBuiltins {
     }
 
     // Above this length, String.split with a regex can stop the transaction with an uncatchable "Regex too complicated"
-    private static final Integer NATIVE_SPLIT_MAX_LENGTH = 200000;
+    // Not final so that tests can lower it and reach the loop without building a very long string
+    @TestVisible
+    private static Integer nativeSplitMaxLength = 200000;
 
     private static Object invokeString(FjsVm vm, Fn f, String s, List<Object> args) {
         Integer id = f.id;
@@ -1653,7 +1655,7 @@ public with sharing class FjsBuiltins {
                 return new FjsArray(new List<Object>{ s });
             }
             String sep = FjsValues.toStr(sepArg);
-            if (len < NATIVE_SPLIT_MAX_LENGTH) {
+            if (len < nativeSplitMaxLength) {
                 return new FjsArray(nativeSplit(s, sep, lim));
             }
             Integer work = 0;
