@@ -1,7 +1,7 @@
 /**
  * A quota policy: decides how much a run may use. The runtime calls begin once when a run starts (for rt.run and
  * rt.evaluate, before compiling), check at fixed points while it runs, checkResources before an external function
- * that declares what it uses (FjsUsage), and end once when the run finishes in any way.
+ * (see checkResources), and end once when the run finishes in any way.
  * To stop a run, throw the exception returned by FjsQuota.exceeded(...): the run ends with QuotaExceeded, which
  * scripts cannot catch. The default implementation is FjsLimitsQuota (it reads the Apex governor limits).
  *
@@ -22,8 +22,10 @@ public interface FjsQuotaPolicy {
      */
     void check(Integer instructions);
     /**
-     * Called before an external function that implements FjsUsage. needs maps each resource name to the amount the
-     * call needs. Throws the exception returned by FjsQuota.exceeded(...) if any is not left.
+     * Called before an external function that implements FjsUsage, and in program mode before every external
+     * function. needs maps each resource name to the amount the call needs; in program mode it includes the DML
+     * statements of the run's savepoint (FjsLimitsQuota.DML_STATEMENTS). Throws the exception returned by
+     * FjsQuota.exceeded(...) if any is not left.
      */
     void checkResources(String functionName, Map<String, Integer> needs);
     /**

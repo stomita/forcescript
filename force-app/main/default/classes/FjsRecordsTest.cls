@@ -388,12 +388,13 @@ private class FjsRecordsTest {
         RecordingQuota policy = new RecordingQuota();
         FindWithLimit fn = new FindWithLimit();
         FjsRuntime rt = new FjsRuntime(policy).register('find', fn);
-        rt.run('find()', null);
+        // Expression mode, where the run adds nothing of its own to what the function needs
+        rt.evaluate('find()', null);
         System.assertEquals(new Map<String, Integer>{ 'queryRows' => 100 }, policy.needs, 'An omitted argument');
         System.assert(fn.estimateInfo === fn.callInfo, 'estimate and call receive the same FjsCallInfo');
-        rt.run('find(null)', null);
+        rt.evaluate('find(null)', null);
         System.assertEquals(new Map<String, Integer>{ 'queryRows' => 50000 }, policy.needs, 'An explicit null');
-        rt.run('find(7)', null);
+        rt.evaluate('find(7)', null);
         System.assertEquals(new Map<String, Integer>{ 'queryRows' => 7 }, policy.needs);
         System.assertEquals(new List<Boolean>{ true, false, false }, fn.omittedSeen);
     }
@@ -404,16 +405,19 @@ private class FjsRecordsTest {
         Noop fn = new Noop();
         FjsRuntime rt = new FjsRuntime(policy).register('noop', fn);
         fn.result = new Map<String, Integer>{ 'dmlRows' => 2, 'dmlStatements' => 1 };
-        rt.run('noop([new SObject.Account({ Name: "a" }), new SObject.Account({ Name: "b" })])', null);
+        rt.evaluate('noop([new SObject.Account({ Name: "a" }), new SObject.Account({ Name: "b" })])', null);
         System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 1, 'dmlRows' => 2 }, policy.needs);
         System.assert(fn.seen[0] instanceof List<Account>, 'The function sees the arguments as call receives them');
+        // In program mode the run adds the DML statements of its savepoint
+        rt.run('noop([])', null);
+        System.assertEquals(new Map<String, Integer>{ 'dmlStatements' => 1 + FjsQuota.SAVEPOINT_DML_STATEMENTS, 'dmlRows' => 2 }, policy.needs);
         policy.needs = null;
         fn.result = null;
-        rt.run('noop([])', null);
+        rt.evaluate('noop([])', null);
         System.assertEquals(null, policy.needs, 'Nothing is checked when the function needs nothing');
         fn.result = new Map<String, Integer>{ 'dmlRows' => -1 };
         try {
-            rt.run('noop([])', null);
+            rt.evaluate('noop([])', null);
             System.assert(false, 'Expected an error');
         } catch (FjsException e) {
             System.assertEquals('HostContractViolation', e.name);

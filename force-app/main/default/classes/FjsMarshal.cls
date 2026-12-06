@@ -173,11 +173,25 @@ public with sharing class FjsMarshal {
             converted.add(toHostArg(prm.type, prm.sobjectType, v, where0));
         }
         FjsCallInfo info = new FjsCallInfo(fn.name, omitted);
-        if (fn.usage != null) {
-            Map<String, Integer> needs = needs(fn, converted, info);
-            if (needs != null) {
-                FjsQuota.checkResources(fn.name, needs);
-            }
+        Map<String, Integer> needs = fn.usage == null ? null : needs(fn, converted, info);
+        // In program mode, a savepoint set before the run's first external function makes the run's DML undoable.
+        // An active savepoint makes callouts fail, so it is released (or not set) before a function that declares
+        // callouts, as long as no DML has happened since it was set
+        Boolean undoesDml = FjsQuota.undoesDml;
+        Boolean declaresCallouts = needs != null && positive(needs, FjsLimitsQuota.CALLOUTS);
+        Boolean savepoint = undoesDml && !declaresCallouts;
+        if (savepoint) {
+            needs = needs == null ? new Map<String, Integer>() : new Map<String, Integer>(needs);
+            needs.put(FjsLimitsQuota.DML_STATEMENTS, nonNull(needs.get(FjsLimitsQuota.DML_STATEMENTS)) + FjsQuota.savepointStatementsNeeded());
+        }
+        if (needs != null) {
+            FjsQuota.checkResources(fn.name, needs);
+        }
+        if (undoesDml && declaresCallouts) {
+            FjsQuota.releaseUnusedSavepoint();
+        }
+        if (savepoint) {
+            FjsQuota.ensureSavepoint();
         }
         FjsQuota.externalCalled = true;
         FjsQuota.currentExternal = fn.name;
@@ -204,6 +218,15 @@ public with sharing class FjsMarshal {
         }
         FjsQuota.check();
         return fromHostReturn(fn, ret);
+    }
+
+    private static Boolean positive(Map<String, Integer> needs, String resource) {
+        Integer amount = needs.get(resource);
+        return amount != null && amount > 0;
+    }
+
+    private static Integer nonNull(Integer n) {
+        return n == null ? 0 : n;
     }
 
     private static Map<String, Integer> needs(HostFn fn, List<Object> converted, FjsCallInfo info) {

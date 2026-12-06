@@ -15,7 +15,16 @@ public with sharing class FjsQuota {
         Integer instructions = 0;
         Boolean externalCalled = false;
         String currentExternal;
+        // Whether the run's DML is rolled back if the run fails (program mode)
+        Boolean undoesDml = false;
+        // Set before the run's first external function in program mode; rolled back if the run fails
+        Savepoint savepoint;
+        // DML statements used when the savepoint was set
+        Integer dmlStatementsAtSavepoint;
     }
+
+    // DML statements a savepoint costs: setting it, rolling back to it and releasing it
+    public static final Integer SAVEPOINT_DML_STATEMENTS = 3;
 
     private static State current;
 
@@ -68,6 +77,63 @@ public with sharing class FjsQuota {
         current = previous;
     }
 
+    /** Whether the current run rolls back its DML if it fails. Program mode does; expression mode does not. */
+    public static Boolean undoesDml {
+        get {
+            return current != null && current.undoesDml;
+        }
+        set {
+            if (current != null) {
+                current.undoesDml = value;
+            }
+        }
+    }
+
+    /** The DML statements that the run's savepoint still needs: all of them if it is not set yet. */
+    public static Integer savepointStatementsNeeded() {
+        return current != null && current.savepoint != null ? SAVEPOINT_DML_STATEMENTS - 1 : SAVEPOINT_DML_STATEMENTS;
+    }
+
+    /** Sets the run's savepoint, unless it is already set, so that the DML that follows can be rolled back. */
+    public static void ensureSavepoint() {
+        if (current != null && current.savepoint == null) {
+            current.savepoint = Database.setSavepoint();
+            current.dmlStatementsAtSavepoint = Limits.getDmlStatements();
+        }
+    }
+
+    /**
+     * Releases the run's savepoint if no DML has happened since it was set. An active savepoint makes callouts fail,
+     * so this is done before an external function that declares callouts.
+     */
+    public static void releaseUnusedSavepoint() {
+        if (current != null && current.savepoint != null && Limits.getDmlStatements() == current.dmlStatementsAtSavepoint) {
+            releaseSavepoint();
+        }
+    }
+
+    // Undoes the run's DML, then releases the savepoint so that it does not block callouts after the run
+    private static void rollbackSavepoint() {
+        if (current == null || current.savepoint == null) {
+            return;
+        }
+        try {
+            Database.rollback(current.savepoint);
+        } catch (Exception e) {
+            // The savepoint no longer exists (host code rolled back or released an earlier one); nothing to undo
+        }
+        releaseSavepoint();
+    }
+
+    private static void releaseSavepoint() {
+        try {
+            Database.releaseSavepoint(current.savepoint);
+        } catch (Exception e) {
+            // Already released together with an earlier savepoint
+        }
+        current.savepoint = null;
+    }
+
     /** Records the exact number of VM instructions the run has executed (the VM reports it when it stops). */
     public static void recordInstructions(Integer instructions) {
         if (current != null) {
@@ -76,8 +142,9 @@ public with sharing class FjsQuota {
     }
 
     /**
-     * Ends a run that produced its result: calls the policy's end with the run's instructions, then restores the
-     * previous state. What end throws (other than ForceScript's own errors) ends the run as ExternalError.
+     * Ends a run that produced its result: calls the policy's end with the run's instructions, releases the run's
+     * savepoint, then restores the previous state. What end throws (other than ForceScript's own errors) ends the run
+     * as ExternalError, and the run's DML is rolled back.
      */
     public static void end(State previous) {
         try {
@@ -85,8 +152,12 @@ public with sharing class FjsQuota {
                 try {
                     current.policy.end(current.instructions);
                 } catch (Exception e) {
+                    rollbackSavepoint();
                     throw policyError(e);
                 }
+            }
+            if (current != null && current.savepoint != null) {
+                releaseSavepoint();
             }
         } finally {
             current = previous;
@@ -94,11 +165,13 @@ public with sharing class FjsQuota {
     }
 
     /**
-     * Ends a run that is already failing: calls the policy's end with the run's instructions, then restores the
-     * previous state. What end throws is ignored, so that the host gets the error that ended the run.
+     * Ends a run that is already failing: rolls back the run's DML, calls the policy's end with the run's
+     * instructions, then restores the previous state. What end throws is ignored, so that the host gets the error
+     * that ended the run.
      */
     public static void endAfterFailure(State previous) {
         try {
+            rollbackSavepoint();
             if (current != null && current.policy != null) {
                 try {
                     current.policy.end(current.instructions);
