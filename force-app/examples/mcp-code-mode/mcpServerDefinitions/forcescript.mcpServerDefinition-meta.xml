@@ -13,7 +13,7 @@
         <openWorld>false</openWorld>
         <readOnly>false</readOnly>
         <returnDirect>false</returnDirect>
-        <toolName>runScriptRunScript</toolName>
-        <toolTitle>runScript</toolTitle>
+        <toolName>runScript</toolName>
+        <toolTitle>Run Script</toolTitle>
     </tools>
 </McpServerDefinition>
