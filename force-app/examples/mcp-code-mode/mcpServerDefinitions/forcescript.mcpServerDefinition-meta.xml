@@ -16,4 +16,18 @@
         <toolName>runScript</toolName>
         <toolTitle>Run Script</toolTitle>
     </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>ar:RunScriptReadOnly</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>runScriptReadOnly</operation>
+        </apiDefinition>
+        <destructive>false</destructive>
+        <idempotent>true</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>true</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>runScriptReadOnly</toolName>
+        <toolTitle>Run Script (Read Only)</toolTitle>
+    </tools>
 </McpServerDefinition>

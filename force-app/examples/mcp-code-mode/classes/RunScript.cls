@@ -3,7 +3,7 @@
  * The endpoint is registered in the API Catalog by the RunScript external service registration, whose OpenAPI
  * document describes the tool to agents, and is added as a tool on a custom Salesforce hosted MCP server.
  * The script reaches Salesforce data only through the external functions registered below, all of which act with the
- * running user's permissions.
+ * running user's permissions. RunScriptReadOnly runs scripts the same way without update().
  *
  * Request body: { "script": "...", "inputs": { ... } }
  * Response body: { "result": <the value the script returned> } or { "error": { "name", "message", "line" } }
@@ -16,12 +16,17 @@ global with sharing class RunScript {
 
     @HttpPost
     global static void run() {
-        RestResponse response = RestContext.response;
-        response.addHeader('Content-Type', 'application/json');
-        response.responseBody = Blob.valueOf(JSON.serialize(handle(RestContext.request.requestBody)));
+        respond(true);
     }
 
-    private static Map<String, Object> handle(Blob requestBody) {
+    /** Runs the script in the current REST request and writes the response. update() is registered only if canUpdate. */
+    public static void respond(Boolean canUpdate) {
+        RestResponse response = RestContext.response;
+        response.addHeader('Content-Type', 'application/json');
+        response.responseBody = Blob.valueOf(JSON.serialize(handle(RestContext.request.requestBody, canUpdate)));
+    }
+
+    private static Map<String, Object> handle(Blob requestBody, Boolean canUpdate) {
         Map<String, Object> body;
         try {
             body = (Map<String, Object>) JSON.deserializeUntyped(requestBody == null ? '' : requestBody.toString());
@@ -39,8 +44,10 @@ global with sharing class RunScript {
         try {
             FjsRuntime rt = new FjsRuntime(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => maxCpuMs }))
                 .register('query', new QueryFunction())
-                .register('describe', new DescribeFunction())
-                .register('update', new UpdateFunction());
+                .register('describe', new DescribeFunction());
+            if (canUpdate) {
+                rt.register('update', new UpdateFunction());
+            }
             Object result = rt.run((String) script, inputs == null ? new Map<String, Object>() : (Map<String, Object>) inputs);
             return new Map<String, Object>{ 'result' => toJsonValue(result) };
         } catch (FjsException e) {

@@ -15,7 +15,8 @@ paths:
     post:
       summary: Run a ForceScript script
       description: |-
-        Runs a ForceScript script inside Salesforce and returns the value it returns.
+        Runs a ForceScript script inside Salesforce and returns the value it returns. The script can read and
+        change data. When the task only reads data, use runScriptReadOnly instead.
         See the script property for the language and the functions the script can call.
       operationId: runScript
       requestBody:
