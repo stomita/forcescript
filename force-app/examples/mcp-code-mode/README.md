@@ -37,7 +37,7 @@ sf project deploy start --source-dir force-app/examples/mcp-code-mode
 Besides the Apex class, this deploys:
 
 - The external service registration `RunScript`, which puts the endpoint in the API Catalog.
-- The custom MCP server `forcescript` ("ForceScript Code Mode"), with the endpoint's `runScript` operation as its only
+- The custom MCP server `forcescript` ("ForceScript"), with the endpoint's `runScript` operation as its only
   tool.
 - The External Client App `ForceScript_MCP`, the OAuth client that MCP clients sign in with. It allows the scopes
   `mcp_api` and `refresh_token`, needs no client secret, and its callback URL is Claude's
@@ -45,7 +45,7 @@ Besides the Apex class, this deploys:
 
 ## Connect an MCP client
 
-1. In Setup, open MCP Servers (under API Catalog), open ForceScript Code Mode and click Activate. Copy its server URL,
+1. In Setup, open MCP Servers (under API Catalog), open ForceScript and click Activate. Copy its server URL,
    such as `https://api.salesforce.com/platform/mcp/v1/d/<your-domain>/custom/forcescript`.
 2. In Setup, open External Client App Manager, open ForceScript MCP, and copy the consumer key from its OAuth settings.
    A newly deployed External Client App can take up to 30 minutes to start working.

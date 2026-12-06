@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <McpServerDefinition xmlns="http://soap.sforce.com/2006/04/metadata">
     <description>Runs ForceScript scripts inside Salesforce.</description>
-    <masterLabel>ForceScript Code Mode</masterLabel>
+    <masterLabel>ForceScript</masterLabel>
     <tools>
         <apiDefinition>
             <apiIdentifier>ar:RunScript</apiIdentifier>
