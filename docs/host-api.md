@@ -133,6 +133,33 @@ The script's `catch` and `finally` do not run for `QuotaExceeded`, `HostContract
 An `FjsException` without a `name` reports a mistake in how the host uses the API, such as an invalid name given
 to `register`.
 
+## Transactions
+
+The runtime does not control transactions. What external functions change during a run (DML, and what triggers and
+flows do in response) stays when the run ends with an error, unless the host rolls it back. A host that wants a failed
+run to change nothing runs it inside a savepoint:
+
+```apex
+Savepoint sp = Database.setSavepoint();
+try {
+    Object result = rt.run(script, inputs);
+    Database.releaseSavepoint(sp);
+    return result;
+} catch (FjsException e) {
+    Database.rollback(sp);
+    Database.releaseSavepoint(sp);
+    throw e;
+}
+```
+
+- A savepoint counts as one DML statement, and so do the rollback and the release.
+- While a savepoint is active, callouts fail, so release it before the host or a later run makes a callout. An
+  external function that makes callouts cannot run inside the savepoint.
+- Static variables are not reverted, and records inserted during the run keep their Ids in memory after a rollback.
+
+To run a script that must not change anything, see the read-only settings in
+[External function calls in Quota](quota.md#external-function-calls).
+
 A run can also end the whole transaction instead of throwing an `FjsException`: when it reaches an Apex governor limit
 before the quota stops it, Apex throws `System.LimitException`, which nobody can catch. The quota normally prevents
 this, but not always, for example when a script allocates a lot of heap very quickly (see

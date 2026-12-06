@@ -173,12 +173,8 @@ public with sharing class FjsMarshal {
             converted.add(toHostArg(prm.type, prm.sobjectType, v, where0));
         }
         FjsCallInfo info = new FjsCallInfo(fn.name, omitted);
-        if (fn.usage != null) {
-            Map<String, Integer> needs = needs(fn, converted, info);
-            if (needs != null) {
-                FjsQuota.checkResources(fn.name, needs);
-            }
-        }
+        Map<String, Integer> needs = fn.usage == null ? null : needs(fn, converted, info);
+        FjsQuota.checkResources(fn.name, needs == null ? new Map<String, Integer>() : needs);
         FjsQuota.externalCalled = true;
         FjsQuota.currentExternal = fn.name;
         Object ret;
@@ -202,6 +198,7 @@ public with sharing class FjsMarshal {
         } finally {
             FjsQuota.currentExternal = null;
         }
+        FjsQuota.checkAfterCall();
         FjsQuota.check();
         return fromHostReturn(fn, ret);
     }

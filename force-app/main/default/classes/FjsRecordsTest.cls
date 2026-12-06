@@ -358,8 +358,12 @@ private class FjsRecordsTest {
         }
         public void check(Integer instructions) {
         }
+        public Integer afterCalls = 0;
         public void checkResources(String functionName, Map<String, Integer> needs) {
             this.needs = needs;
+        }
+        public void checkAfterCall() {
+            afterCalls++;
         }
     }
 
@@ -410,7 +414,7 @@ private class FjsRecordsTest {
         policy.needs = null;
         fn.result = null;
         rt.run('noop([])', null);
-        System.assertEquals(null, policy.needs, 'Nothing is checked when the function needs nothing');
+        System.assertEquals(new Map<String, Integer>(), policy.needs, 'A function that declares nothing is still checked, with no needs');
         fn.result = new Map<String, Integer>{ 'dmlRows' => -1 };
         try {
             rt.run('noop([])', null);

@@ -39,11 +39,15 @@ the execution alone.
 
 ## The default policy: FjsLimitsQuota
 
-A runtime created without a policy uses `FjsLimitsQuota` with its default settings. It watches three things: CPU time,
-heap, and the number of instructions. A run stops at whichever of these comes first:
+A runtime created without a policy uses `FjsLimitsQuota` with its default settings. While the script runs, it watches
+CPU time, heap and the number of instructions. A run stops at whichever of these comes first:
 
 - the budget of the run: the CPU time, heap and instructions one run may use, counted from the start of that run;
 - the Apex governor limit of CPU time or heap, minus what is reserved for the host.
+
+The other governor limits (queries, query rows, DML statements, DML rows, callouts, future calls, queueable jobs and
+email invocations) are used only inside external functions, so `FjsLimitsQuota` checks them around each external
+function call (see [External function calls](#external-function-calls)).
 
 ### Settings
 
@@ -65,6 +69,8 @@ FjsRuntime rt = new FjsRuntime(quota);
 | `MAX_STEPS` | The number of instructions one run may execute | 5,000,000 |
 | `RESERVED_CPU_MS` | How far below the governor limit of CPU time a run stops (milliseconds), left for the host | 1,000 |
 | `RESERVED_HEAP_BYTES` | How far below the governor limit of heap a run stops (bytes), left for the host | 1,000,000 |
+| `MAX_QUERIES`, `MAX_QUERY_ROWS`, `MAX_DML_STATEMENTS`, `MAX_DML_ROWS`, `MAX_CALLOUTS`, `MAX_FUTURE_CALLS`, `MAX_QUEUEABLE_JOBS`, `MAX_EMAIL_INVOCATIONS` | How much of that governor limit one run may use, counted from the start of the run | No budget |
+| `RESERVED_QUERIES`, `RESERVED_QUERY_ROWS`, `RESERVED_DML_STATEMENTS`, `RESERVED_DML_ROWS`, `RESERVED_CALLOUTS`, `RESERVED_FUTURE_CALLS`, `RESERVED_QUEUEABLE_JOBS`, `RESERVED_EMAIL_INVOCATIONS` | How much of that governor limit is left for the host | 0 |
 
 Each value must be an `Integer` of 0 or more. A key that is not a setting is an `FjsException` (`Unknown quota setting:
 ...`), and so is a value that is not an `Integer` of 0 or more.
@@ -82,6 +88,32 @@ The budget (`MAX_*`) and the reserve (`RESERVED_*`) answer different questions:
 With the default settings, a synchronous transaction (CPU limit 10,000 ms) stops a script when the transaction's CPU
 time passes 9,000 ms.
 
+### External function calls
+
+Before every external function call, whether or not the function implements `FjsUsage`, `FjsLimitsQuota` checks each
+governor limit the function declares, and each one that has a budget or a reserve: what the function declares (0 if
+it declares nothing) must fit within the budget of the run and leave the reserve. Otherwise the run stops with
+`QuotaExceeded` and the function is not called.
+
+Right after the function returns, it checks again: the run must still be within each budget and above each reserve.
+A function can use more than it declares, or declare nothing, so this is where such a call is caught. The call has
+already done its work by then; the run stops before the script goes on. A single call can still reach a governor limit
+inside the function, which no check can prevent.
+
+To run scripts read-only, set `MAX_DML_STATEMENTS` and `MAX_DML_ROWS` to 0:
+
+```apex
+FjsRuntime rt = new FjsRuntime(new FjsLimitsQuota(new Map<String, Object>{
+    FjsLimitsQuota.MAX_DML_STATEMENTS => 0,
+    FjsLimitsQuota.MAX_DML_ROWS => 0
+}));
+```
+
+A function that declares DML is then stopped before the call. A function that does DML without declaring it is caught
+right after the call, when the DML has already run; to undo it, the host runs the script inside a savepoint (see
+[Transactions in Host API](host-api.md#transactions)). DML done by triggers and flows that the function's DML starts
+counts too.
+
 ### What the reserve covers
 
 The reserve has to cover two things:
@@ -92,9 +124,9 @@ The reserve has to cover two things:
 
 Every builtin checks as it goes, so the work between two checks is short compared with the default reserve.
 
-External functions are not covered by the reserve. The runtime cannot stop the host's code while it runs. An external
-function that uses much CPU time or heap declares it with `FjsUsage` (`CPU_MS`, `HEAP_BYTES`, below), so that the run
-stops before the call when not enough is left.
+External functions are not covered by the CPU and heap reserves. The runtime cannot stop the host's code while it
+runs. An external function that uses much CPU time or heap declares it with `FjsUsage` (`CPU_MS`, `HEAP_BYTES`, below),
+so that the run stops before the call when not enough is left.
 
 The heap is checked less often than CPU time: reading the heap size is slow when the heap holds many objects, so the
 policy reads it only when CPU time has advanced at least 10 ms (or ten times the cost of the last heap read) since the
@@ -138,7 +170,8 @@ A host that needs other limits implements `FjsQuotaPolicy`:
 |---|---|---|
 | `void begin()` | Once at the start of each run (for `rt.run` and `rt.evaluate`, before compiling), and once for each `rt.compile` or `rt.compileExpression` | Records where the run starts (for example the CPU time now, to count a budget from) |
 | `void check(Integer instructions)` | At every check point listed in [How a run stops](#how-a-run-stops) | Decides whether the run may go on. `instructions` is the number of instructions the run has executed, as of the virtual machine's last check point: up to 1,024 behind, and 0 while compiling |
-| `void checkResources(String functionName, Map<String, Integer> needs)` | Before each call to an external function that implements `FjsUsage` and returns something to check | Decides whether what the function needs is left |
+| `void checkResources(String functionName, Map<String, Integer> needs)` | Before every call to an external function. `needs` is what the function declares with `FjsUsage`, and empty if it declares nothing | Decides whether the call may go ahead |
+| `void checkAfterCall()` | Right after an external function returns normally (not when it throws) | Decides whether the run may go on after what the call used |
 | `void end(Integer instructions)` | Once when the run finishes, whether it returns a result or ends with an error | Records what the run used. `instructions` is the exact number of instructions the run executed |
 
 ### Instructions
@@ -180,6 +213,9 @@ public class InstructionsOnly implements FjsQuotaPolicy {
     public void checkResources(String functionName, Map<String, Integer> needs) {
     }
 
+    public void checkAfterCall() {
+    }
+
     public void end(Integer instructions) {
     }
 }
@@ -213,6 +249,9 @@ public class DailyInstructions implements FjsQuotaPolicy {
     public void checkResources(String functionName, Map<String, Integer> needs) {
     }
 
+    public void checkAfterCall() {
+    }
+
     public void end(Integer instructions) {
         usedAfter = usedBefore + instructions;
     }
@@ -232,7 +271,8 @@ policy that does.
 
 An external function that uses governor limits also implements `FjsUsage`. Before each call, after the arguments are
 checked, the quota policy checks that what `estimate` returns is left. If it is not, the run stops with
-`QuotaExceeded` and the function is not called.
+`QuotaExceeded` and the function is not called. A function that does not declare what it uses is checked only after
+the call, when it has already used it (see [External function calls](#external-function-calls)).
 
 ```apex
 public class SaveRecords implements FjsFunction, FjsUsage {
@@ -275,6 +315,7 @@ These kinds of error stop a run without running the script's `catch` or `finally
 - `InternalError`: an unexpected Apex exception inside ForceScript itself.
 
 After any of them, the host's transaction is still alive, and the host can go on with the reserve. What the script
-changed through external functions is not undone; check `externalCalled` before running the script again. A run that
+changed through external functions is not undone unless the host rolls it back (see
+[Transactions in Host API](host-api.md#transactions)); check `externalCalled` before running the script again. A run that
 passes a governor limit instead (see [What the quota cannot stop](#what-the-quota-cannot-stop)) does not reach the host
 at all: the transaction ends.

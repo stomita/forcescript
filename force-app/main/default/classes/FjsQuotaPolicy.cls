@@ -1,7 +1,7 @@
 /**
  * A quota policy: decides how much a run may use. The runtime calls begin once when a run starts (for rt.run and
- * rt.evaluate, before compiling), check at fixed points while it runs, checkResources before an external function
- * that declares what it uses (FjsUsage), and end once when the run finishes in any way.
+ * rt.evaluate, before compiling), check at fixed points while it runs, checkResources before every external function
+ * call, checkAfterCall right after an external function returns, and end once when the run finishes in any way.
  * To stop a run, throw the exception returned by FjsQuota.exceeded(...): the run ends with QuotaExceeded, which
  * scripts cannot catch. The default implementation is FjsLimitsQuota (it reads the Apex governor limits).
  *
@@ -22,10 +22,17 @@ public interface FjsQuotaPolicy {
      */
     void check(Integer instructions);
     /**
-     * Called before an external function that implements FjsUsage. needs maps each resource name to the amount the
-     * call needs. Throws the exception returned by FjsQuota.exceeded(...) if any is not left.
+     * Called before every external function call. needs maps each resource name to the amount the call declares
+     * (FjsUsage); it is empty for a function that does not implement FjsUsage. Throws the exception returned by
+     * FjsQuota.exceeded(...) if the call may not go ahead.
      */
     void checkResources(String functionName, Map<String, Integer> needs);
+    /**
+     * Called right after an external function returns normally (not when it throws), in program and expression mode.
+     * A function can use more than it declares, or declare nothing, so this is where a policy sees what the call
+     * actually used. Throws the exception returned by FjsQuota.exceeded(...) to stop the run.
+     */
+    void checkAfterCall();
     /**
      * Called once when the run finishes, whether it returns a result or ends with an error (a script error, the quota,
      * an error of the host). instructions is the exact number of instructions the run executed. What end throws after

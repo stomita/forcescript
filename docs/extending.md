@@ -46,6 +46,9 @@ public class FindAccounts implements FjsFunction, FjsUsage {
   it again. Arrays and plain objects are passed as new collections.
 - A function that uses governor limits (queries, DML, callouts and so on) declares what it uses by also implementing
   `FjsUsage`, so that the run stops before the call when not enough is left (see [FjsUsage in Quota](quota.md#fjsusage)).
+  Without the declaration, the quota sees what the function used only after the call.
+- What a function changes stays when the run later ends with an error, unless the host rolls it back (see
+  [Transactions in Host API](host-api.md#transactions)).
 
 ### FjsSignature
 

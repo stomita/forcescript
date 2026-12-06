@@ -123,11 +123,22 @@ public with sharing class FjsQuota {
         }
     }
 
-    /** Checks that what an external function needs is left (see FjsUsage). */
+    /** Checks, before an external function call, that the call may go ahead (needs: what it declares in FjsUsage). */
     public static void checkResources(String functionName, Map<String, Integer> needs) {
-        if (current != null && current.policy != null && !needs.isEmpty()) {
+        if (current != null && current.policy != null) {
             try {
                 current.policy.checkResources(functionName, needs);
+            } catch (Exception e) {
+                throw policyError(e);
+            }
+        }
+    }
+
+    /** Checks right after an external function returns normally. */
+    public static void checkAfterCall() {
+        if (current != null && current.policy != null) {
+            try {
+                current.policy.checkAfterCall();
             } catch (Exception e) {
                 throw policyError(e);
             }

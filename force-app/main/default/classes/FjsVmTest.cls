@@ -199,6 +199,8 @@ private class FjsVmTest {
         }
         public void checkResources(String functionName, Map<String, Integer> needs) {
         }
+        public void checkAfterCall() {
+        }
     }
 
     // Counts how often the runtime begins the quota
@@ -214,6 +216,8 @@ private class FjsVmTest {
             maxInstructions = Math.max(maxInstructions, instructions);
         }
         public void checkResources(String functionName, Map<String, Integer> needs) {
+        }
+        public void checkAfterCall() {
         }
     }
 
@@ -242,6 +246,11 @@ private class FjsVmTest {
         public void checkResources(String functionName, Map<String, Integer> needs) {
             if (wrapped != null) {
                 wrapped.checkResources(functionName, needs);
+            }
+        }
+        public void checkAfterCall() {
+            if (wrapped != null) {
+                wrapped.checkAfterCall();
             }
         }
         public void end(Integer instructions) {
@@ -1106,6 +1115,8 @@ private class FjsVmTest {
         }
         public void checkResources(String functionName, Map<String, Integer> needs) {
         }
+        public void checkAfterCall() {
+        }
     }
 
     @IsTest
@@ -1255,6 +1266,8 @@ private class FjsVmTest {
             throw new ListException('policy broke');
         }
         public void checkResources(String functionName, Map<String, Integer> needs) {
+        }
+        public void checkAfterCall() {
         }
     }
 
