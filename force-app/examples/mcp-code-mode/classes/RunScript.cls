@@ -6,15 +6,22 @@
  * act with the running user's permissions.
  *
  * Paths (all POST):
- * - /run-script: the script can read and update data.
- * - /run-script/read-only: the script gets query() and describe(), not update().
+ * - /run-script: the script can read and update data. Its changes are kept only when it finishes without an error.
+ * - /run-script/read-only: the script gets query() and describe(), not update(), and the quota allows no DML. A
+ *   failed run throws out of the request (HTTP 500, APEX_ERROR), so Salesforce rolls the request back; the error
+ *   message is the error as JSON.
  * - /run-script/dry-run: the script can update data, and every change is rolled back when it ends.
+ * runScript and dry runs are inside a savepoint: ForceScript leaves transactions to the host.
  *
  * Request body: { "script": "...", "inputs": { ... } }
  * Response body: { "result": <the value the script returned> } or { "error": { "name", "message", "line" } }
  */
 @RestResource(urlMapping='/run-script/*')
 global with sharing class RunScript {
+    /** Thrown out of the request when a read-only run fails; the message is the error as JSON. */
+    public class ScriptFailedException extends Exception {
+    }
+
     // CPU time one script may use, counted from the start of the run
     @TestVisible
     private static Integer maxCpuMs = 3000;
@@ -23,12 +30,23 @@ global with sharing class RunScript {
     global static void run() {
         String path = RestContext.request.requestURI.substringAfter('/run-script').removeEnd('/');
         Map<String, Object> body;
-        if (path == '') {
+        if (path == '/read-only') {
+            // No savepoint: a failed read-only run throws out of the request, and Salesforce rolls the whole request back
             body = handle(RestContext.request.requestBody, true);
-        } else if (path == '/read-only') {
-            body = handle(RestContext.request.requestBody, false);
-        } else if (path == '/dry-run') {
-            body = dryRun();
+            if (body.containsKey('error')) {
+                throw new ScriptFailedException(JSON.serialize(body.get('error')));
+            }
+        } else if (path == '' || path == '/dry-run') {
+            Savepoint sp = Database.setSavepoint();
+            try {
+                body = handle(RestContext.request.requestBody, false);
+            } finally {
+                // A failed run changes nothing, and a dry run never does
+                if (body == null || body.containsKey('error') || path == '/dry-run') {
+                    Database.rollback(sp);
+                }
+                Database.releaseSavepoint(sp);
+            }
         } else {
             RestContext.response.statusCode = 404;
             body = error('NotFound', 'No endpoint at /run-script' + path, null);
@@ -38,17 +56,7 @@ global with sharing class RunScript {
         response.responseBody = Blob.valueOf(JSON.serialize(body));
     }
 
-    /** Runs the script after a savepoint and always rolls back to it, also when the script fails. */
-    private static Map<String, Object> dryRun() {
-        Savepoint sp = Database.setSavepoint();
-        try {
-            return handle(RestContext.request.requestBody, true);
-        } finally {
-            Database.rollback(sp);
-        }
-    }
-
-    private static Map<String, Object> handle(Blob requestBody, Boolean canUpdate) {
+    private static Map<String, Object> handle(Blob requestBody, Boolean readOnly) {
         Map<String, Object> body;
         try {
             body = (Map<String, Object>) JSON.deserializeUntyped(requestBody == null ? '' : requestBody.toString());
@@ -64,10 +72,15 @@ global with sharing class RunScript {
             return error('InputError', 'inputs must be a JSON object', null);
         }
         try {
-            FjsRuntime rt = new FjsRuntime(new FjsLimitsQuota(new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => maxCpuMs }))
+            Map<String, Object> quota = new Map<String, Object>{ FjsLimitsQuota.MAX_CPU_MS => maxCpuMs };
+            if (readOnly) {
+                quota.put(FjsLimitsQuota.MAX_DML_STATEMENTS, 0);
+                quota.put(FjsLimitsQuota.MAX_DML_ROWS, 0);
+            }
+            FjsRuntime rt = new FjsRuntime(new FjsLimitsQuota(quota))
                 .register('query', new QueryFunction())
                 .register('describe', new DescribeFunction());
-            if (canUpdate) {
+            if (!readOnly) {
                 rt.register('update', new UpdateFunction());
             }
             Object result = rt.run((String) script, inputs == null ? new Map<String, Object>() : (Map<String, Object>) inputs);

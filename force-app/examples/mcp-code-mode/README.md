@@ -12,6 +12,15 @@ The sample has three tools, all served by the Apex REST class `RunScript`:
 | `runScriptReadOnly` | `POST /services/apexrest/run-script/read-only` | `query`, `describe` | Tasks that only read data |
 | `runScriptDryRun` | `POST /services/apexrest/run-script/dry-run` | `query`, `describe`, `update` | Checking what a script that changes data would do |
 
+ForceScript leaves transactions to the host, so `RunScript` handles them:
+
+- `runScript` runs the script inside a savepoint and keeps its changes only when it finishes without an error; a
+  failed script changes nothing.
+- `runScriptReadOnly` does not register `update`, and runs with a quota that allows no DML (`MAX_DML_STATEMENTS` and
+  `MAX_DML_ROWS` set to 0). It sets no savepoint: when the script fails, `RunScript` throws out of the request, so
+  Salesforce rolls the whole request back. The response is then HTTP 500 with Salesforce's `APEX_ERROR` body, whose
+  message carries the error as JSON (`{"name", "message", "line"}`).
+
 `runScriptDryRun` runs the script like `runScript` and always rolls back at the end, also when the script fails, so the agent can see
 validation errors, the values after triggers and flows run, and how many records change, before running the script
 with `runScript`. Asynchronous work that triggers or flows start during a dry run, such as queueable jobs, is rolled

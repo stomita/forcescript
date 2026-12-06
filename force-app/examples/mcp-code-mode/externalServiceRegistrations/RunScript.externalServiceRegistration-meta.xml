@@ -16,7 +16,8 @@ paths:
       summary: Run a ForceScript script
       description: |-
         Runs a ForceScript script inside Salesforce and returns the value it returns. The script can read and
-        change data. When the task only reads data, use runScriptReadOnly instead. To check what a script that
+        change data. Its changes are kept only when it finishes without an error; if it fails, nothing is changed.
+        When the task only reads data, use runScriptReadOnly instead. To check what a script that
         changes data would do before running it, run it first with runScriptDryRun.
         See the script property for the language and the functions the script can call.
       operationId: runScript
@@ -100,6 +101,8 @@ paths:
       description: |-
         Runs a ForceScript script inside Salesforce and returns the value it returns. The script can only read
         data: it cannot change any record. Use this tool when the task only reads data; use runScript to change data.
+        If the script fails, the call itself fails, and its error message is the script's error as JSON
+        ({"name", "message", "line"}).
         See the script property for the language and the functions the script can call.
       operationId: runScriptReadOnly
       requestBody:

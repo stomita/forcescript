@@ -123,16 +123,41 @@ private class RunScriptTest {
     }
 
     @IsTest
+    static void keepsNoChangesWhenTheScriptFails() {
+        Map<String, Object> error = errorOf(postScript('', RENAME_ACME + 'throw new Error("stop");'));
+        System.assertEquals('Error', error.get('name'));
+        System.assertEquals(0, [SELECT COUNT() FROM Account WHERE Name = 'Acme Corp']);
+    }
+
+    @IsTest
     static void readOnlyReads() {
         Object result = resultOf(postScript('/read-only', 'return [query("SELECT Name FROM Account ORDER BY Name").records.map(a => a.Name), describe("Account").length > 0]'));
         System.assertEquals(new List<Object>{ new List<Object>{ 'Acme', 'Globex' }, true }, result);
     }
 
+    // A failed read-only run throws out of the request; the message is the error as JSON
+    private static Map<String, Object> readOnlyError(String script) {
+        try {
+            postScript('/read-only', script);
+        } catch (RunScript.ScriptFailedException e) {
+            return (Map<String, Object>) JSON.deserializeUntyped(e.getMessage());
+        }
+        System.assert(false, 'Expected the request to fail');
+        return null;
+    }
+
     @IsTest
     static void readOnlyCannotUpdate() {
-        Map<String, Object> error = errorOf(postScript('/read-only', RENAME_ACME + 'return 1;'));
+        Map<String, Object> error = readOnlyError(RENAME_ACME + 'return 1;');
         System.assertEquals('ReferenceError', error.get('name'), '' + error.get('message'));
         System.assertEquals(0, [SELECT COUNT() FROM Account WHERE Name = 'Acme Corp']);
+    }
+
+    @IsTest
+    static void readOnlyFailuresThrowOutOfTheRequest() {
+        Map<String, Object> error = readOnlyError('const x = 1;\nreturn x.a.b;');
+        System.assertEquals('TypeError', error.get('name'));
+        System.assertEquals(2, error.get('line'));
     }
 
     @IsTest
