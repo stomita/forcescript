@@ -18,7 +18,7 @@
     </tools>
     <tools>
         <apiDefinition>
-            <apiIdentifier>ar:RunScriptReadOnly</apiIdentifier>
+            <apiIdentifier>ar:RunScript</apiIdentifier>
             <apiSource>API_CATALOG</apiSource>
             <operation>runScriptReadOnly</operation>
         </apiDefinition>

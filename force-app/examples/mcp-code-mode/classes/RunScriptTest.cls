@@ -1,9 +1,9 @@
 @IsTest
 private class RunScriptTest {
-    /** Posts a request body to the endpoint and returns the response body as an untyped map. */
-    private static Map<String, Object> post(String body) {
+    /** Posts a request body to a path of the endpoint and returns the response body as an untyped map. */
+    private static Map<String, Object> postTo(String path, String body) {
         RestRequest req = new RestRequest();
-        req.requestURI = '/services/apexrest/run-script';
+        req.requestURI = '/services/apexrest/run-script' + path;
         req.httpMethod = 'POST';
         req.requestBody = body == null ? null : Blob.valueOf(body);
         RestContext.request = req;
@@ -12,9 +12,21 @@ private class RunScriptTest {
         return (Map<String, Object>) JSON.deserializeUntyped(RestContext.response.responseBody.toString());
     }
 
+    private static Map<String, Object> post(String body) {
+        return postTo('', body);
+    }
+
     private static Map<String, Object> post(String script, Map<String, Object> inputs) {
         return post(JSON.serialize(new Map<String, Object>{ 'script' => script, 'inputs' => inputs }));
     }
+
+    private static Map<String, Object> postScript(String path, String script) {
+        return postTo(path, JSON.serialize(new Map<String, Object>{ 'script' => script }));
+    }
+
+    private static final String RENAME_ACME =
+        'const a = query("SELECT Id FROM Account WHERE Name = \'Acme\'").records[0];\n' +
+        'update([new SObject.Account({ Id: a.Id, Name: "Acme Corp" })]);\n';
 
     private static Object resultOf(Map<String, Object> res) {
         System.assertEquals(null, res.get('error'), '' + res.get('error'));
@@ -108,6 +120,25 @@ private class RunScriptTest {
         System.assertEquals('InputError', errorOf(post('{"inputs": {}}')).get('name'));
         System.assertEquals('InputError', errorOf(post('{"script": "return 1", "inputs": [1, 2]}')).get('name'));
         System.assertEquals('InputError', errorOf(post(null)).get('name'));
+    }
+
+    @IsTest
+    static void readOnlyReads() {
+        Object result = resultOf(postScript('/read-only', 'return [query("SELECT Name FROM Account ORDER BY Name").records.map(a => a.Name), describe("Account").length > 0]'));
+        System.assertEquals(new List<Object>{ new List<Object>{ 'Acme', 'Globex' }, true }, result);
+    }
+
+    @IsTest
+    static void readOnlyCannotUpdate() {
+        Map<String, Object> error = errorOf(postScript('/read-only', RENAME_ACME + 'return 1;'));
+        System.assertEquals('ReferenceError', error.get('name'), '' + error.get('message'));
+        System.assertEquals(0, [SELECT COUNT() FROM Account WHERE Name = 'Acme Corp']);
+    }
+
+    @IsTest
+    static void reportsUnknownPaths() {
+        System.assertEquals('NotFound', errorOf(postScript('/no-such-mode', 'return 1')).get('name'));
+        System.assertEquals(404, RestContext.response.statusCode);
     }
 
     @IsTest

@@ -4,16 +4,15 @@ This sample lets an AI agent use ForceScript as server-side code mode through a 
 sends one script; the script queries, joins, filters and aggregates records inside Salesforce, and only its result goes
 back to the agent.
 
-The sample has two tools, both Apex REST endpoints:
+The sample has two tools, both served by the Apex REST class `RunScript`:
 
 | Tool | Endpoint | Functions | Use |
 |---|---|---|---|
-| `runScript` | `RunScript`, `POST /services/apexrest/run-script` | `query`, `describe`, `update` | Tasks that change data |
-| `runScriptReadOnly` | `RunScriptReadOnly`, `POST /services/apexrest/run-script-read-only` | `query`, `describe` | Tasks that only read data |
+| `runScript` | `POST /services/apexrest/run-script` | `query`, `describe`, `update` | Tasks that change data |
+| `runScriptReadOnly` | `POST /services/apexrest/run-script/read-only` | `query`, `describe` | Tasks that only read data |
 
-The read-only tool is marked read-only on the MCP server, so an MCP client can treat it differently, for example call it
-without asking the user first. Each tool's description tells the agent to use the read-only one when the task only
-reads.
+`runScriptReadOnly` is marked read-only on the MCP server, so an MCP client can treat it differently, for example call
+it without asking the user first. The tools' descriptions tell the agent when to use each.
 
 The scripts can call these external functions:
 
@@ -30,9 +29,9 @@ read. The response body is `{ "result": <the value the script returned> }`, or
 `{ "error": { "name", "message", "line" } }` when the script fails. Both come back with status 200, so the hosted MCP
 server passes either one to the agent as the tool's structured result.
 
-The OpenAPI documents in the `RunScript` and `RunScriptReadOnly` external service registrations register the endpoints
-in the API Catalog and describe the tools to agents: the language, the functions, how records look in a script, and an
-example. When you change the functions in `RunScript.cls`, change the documents with them.
+The OpenAPI document in the `RunScript` external service registration registers the two endpoints in the API
+Catalog and describes the tools to agents: the language, the functions, how records look in a script, and an example.
+When you change the functions in `RunScript.cls`, change the document with them.
 
 ## Prerequisites
 
@@ -46,7 +45,7 @@ sf project deploy start --source-dir force-app/examples/mcp-code-mode
 
 Besides the Apex classes, this deploys:
 
-- The external service registrations `RunScript` and `RunScriptReadOnly`, which put the endpoints in the API Catalog.
+- The external service registration `RunScript`, which puts the endpoints in the API Catalog.
 - The custom MCP server `forcescript` ("ForceScript"), with the tools `runScript` and `runScriptReadOnly`.
 - The External Client App `ForceScript_MCP`, the OAuth client that MCP clients sign in with. It allows the scopes
   `mcp_api` and `refresh_token`, needs no client secret, and its callback URL is Claude's
@@ -62,7 +61,7 @@ Besides the Apex classes, this deploys:
    client secret. For Claude, see
    [Connect Claude with Salesforce Hosted MCP Servers](https://developer.salesforce.com/blogs/2026/05/connect-claude-with-salesforce-hosted-mcp-servers).
 
-The tool's description and the description of its `script` input tell the agent the language, the functions and an
+The tools' descriptions and the descriptions of their `script` inputs tell the agent the language, the functions and an
 example, so a prompt in plain words is enough.
 
 ## Example

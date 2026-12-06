@@ -1,14 +1,18 @@
 /**
  * A sample MCP tool: runs a ForceScript script sent by an AI agent and returns its result.
  * The endpoint is registered in the API Catalog by the RunScript external service registration, whose OpenAPI
- * document describes the tool to agents, and is added as a tool on a custom Salesforce hosted MCP server.
- * The script reaches Salesforce data only through the external functions registered below, all of which act with the
- * running user's permissions. RunScriptReadOnly runs scripts the same way without update().
+ * document describes the two tools to agents, and its operations are added as tools on a custom Salesforce hosted
+ * MCP server. The script reaches Salesforce data only through the external functions registered below, all of which
+ * act with the running user's permissions.
+ *
+ * Paths (all POST):
+ * - /run-script: the script can read and update data.
+ * - /run-script/read-only: the script gets query() and describe(), not update().
  *
  * Request body: { "script": "...", "inputs": { ... } }
  * Response body: { "result": <the value the script returned> } or { "error": { "name", "message", "line" } }
  */
-@RestResource(urlMapping='/run-script')
+@RestResource(urlMapping='/run-script/*')
 global with sharing class RunScript {
     // CPU time one script may use, counted from the start of the run
     @TestVisible
@@ -16,14 +20,19 @@ global with sharing class RunScript {
 
     @HttpPost
     global static void run() {
-        respond(true);
-    }
-
-    /** Runs the script in the current REST request and writes the response. update() is registered only if canUpdate. */
-    public static void respond(Boolean canUpdate) {
+        String path = RestContext.request.requestURI.substringAfter('/run-script').removeEnd('/');
+        Map<String, Object> body;
+        if (path == '') {
+            body = handle(RestContext.request.requestBody, true);
+        } else if (path == '/read-only') {
+            body = handle(RestContext.request.requestBody, false);
+        } else {
+            RestContext.response.statusCode = 404;
+            body = error('NotFound', 'No endpoint at /run-script' + path, null);
+        }
         RestResponse response = RestContext.response;
         response.addHeader('Content-Type', 'application/json');
-        response.responseBody = Blob.valueOf(JSON.serialize(handle(RestContext.request.requestBody, canUpdate)));
+        response.responseBody = Blob.valueOf(JSON.serialize(body));
     }
 
     private static Map<String, Object> handle(Blob requestBody, Boolean canUpdate) {
