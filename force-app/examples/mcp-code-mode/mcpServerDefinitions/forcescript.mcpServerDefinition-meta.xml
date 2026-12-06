@@ -4,16 +4,16 @@
     <masterLabel>ForceScript Code Mode</masterLabel>
     <tools>
         <apiDefinition>
-            <apiIdentifier>aa:apex-CodeModeAction</apiIdentifier>
+            <apiIdentifier>ar:RunScript</apiIdentifier>
             <apiSource>API_CATALOG</apiSource>
-            <operation>CodeModeAction</operation>
+            <operation>runScript</operation>
         </apiDefinition>
         <destructive>false</destructive>
         <idempotent>false</idempotent>
         <openWorld>false</openWorld>
         <readOnly>false</readOnly>
         <returnDirect>false</returnDirect>
-        <toolName>CodeModeActionapex_CodeModeAction</toolName>
-        <toolTitle>CodeModeAction</toolTitle>
+        <toolName>runScriptRunScript</toolName>
+        <toolTitle>runScript</toolTitle>
     </tools>
 </McpServerDefinition>

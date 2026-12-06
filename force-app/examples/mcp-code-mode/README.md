@@ -4,7 +4,7 @@ This sample lets an AI agent use ForceScript as server-side code mode through a 
 sends one script; the script queries, joins, filters and aggregates records inside Salesforce, and only its result goes
 back to the agent.
 
-It consists of one invocable action, `CodeModeAction` ("Run a ForceScript script"), which runs the script with three
+The tool is an Apex REST endpoint, `RunScript` (`POST /services/apexrest/run-script`), which runs the script with three
 external functions:
 
 | Function | What it does |
@@ -13,8 +13,16 @@ external functions:
 | `describe(objectName)` | Returns the fields of an object that the user can read, as `[{ name, label, type }]`. |
 | `update(records)` | Updates the records in user mode and returns how many were updated. This changes data. |
 
-A script may use up to 3,000 ms of CPU time; past that it stops with `QuotaExceeded`. The action returns the result as
-JSON, or the error's name, message and line.
+A script may use up to 3,000 ms of CPU time; past that it stops with `QuotaExceeded`.
+
+The request body is `{ "script": "...", "inputs": { ... } }`, where `inputs` holds optional variables the script can
+read. The response body is `{ "result": <the value the script returned> }`, or
+`{ "error": { "name", "message", "line" } }` when the script fails. Both come back with status 200, so the hosted MCP
+server passes either one to the agent as the tool's structured result.
+
+The OpenAPI document in the `RunScript` external service registration registers the endpoint in the API Catalog and
+describes the tool to agents: the language, the functions, how records look in a script, and an example. When you change
+the functions in `RunScript.cls`, change the document with them.
 
 ## Prerequisites
 
@@ -26,9 +34,11 @@ ForceScript in the org: deploy `force-app/main` from this repository, or install
 sf project deploy start --source-dir force-app/examples/mcp-code-mode
 ```
 
-Besides the action, this deploys:
+Besides the Apex class, this deploys:
 
-- The custom MCP server `forcescript` ("ForceScript Code Mode"), with the action as its only tool.
+- The external service registration `RunScript`, which puts the endpoint in the API Catalog.
+- The custom MCP server `forcescript` ("ForceScript Code Mode"), with the endpoint's `runScript` operation as its only
+  tool.
 - The External Client App `ForceScript_MCP`, the OAuth client that MCP clients sign in with. It allows the scopes
   `mcp_api` and `refresh_token`, needs no client secret, and its callback URL is Claude's
   (`https://claude.ai/api/mcp/auth_callback`). For another MCP client, change the callback URL in Setup.
@@ -43,8 +53,8 @@ Besides the action, this deploys:
    client secret. For Claude, see
    [Connect Claude with Salesforce Hosted MCP Servers](https://developer.salesforce.com/blogs/2026/05/connect-claude-with-salesforce-hosted-mcp-servers).
 
-The tool's description and its input descriptions tell the agent the language, the functions and an example, so a
-prompt in plain words is enough.
+The tool's description and the description of its `script` input tell the agent the language, the functions and an
+example, so a prompt in plain words is enough.
 
 ## Example
 
@@ -65,10 +75,10 @@ return accounts
   .map(a => ({ name: a.Name, contacts: counts[a.Id] }));
 ```
 
-The agent receives only the resulting list, for example `[{"name":"Acme","contacts":2}]`.
+The agent receives only the result, for example `{"result":[{"name":"Acme","contacts":2}]}`.
 
 ## Security
 
 A script reaches Salesforce only through the three functions above, and each of them acts with the permissions of the
-user running the action (user mode for queries and updates, and only the fields that user can read for `describe`).
-`update` changes data: remove it from `CodeModeAction` if the tool should only read.
+user calling the tool (user mode for queries and updates, and only the fields that user can read for `describe`).
+`update` changes data: remove it from `RunScript.cls` and from the OpenAPI document if the tool should only read.
