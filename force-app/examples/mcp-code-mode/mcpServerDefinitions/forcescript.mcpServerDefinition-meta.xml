@@ -8,7 +8,7 @@
             <apiSource>API_CATALOG</apiSource>
             <operation>runScript</operation>
         </apiDefinition>
-        <destructive>false</destructive>
+        <destructive>true</destructive>
         <idempotent>false</idempotent>
         <openWorld>false</openWorld>
         <readOnly>false</readOnly>
