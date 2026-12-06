@@ -46,10 +46,6 @@ public class FindAccounts implements FjsFunction, FjsUsage {
   it again. Arrays and plain objects are passed as new collections.
 - A function that uses governor limits (queries, DML, callouts and so on) declares what it uses by also implementing
   `FjsUsage`, so that the run stops before the call when not enough is left (see [FjsUsage in Quota](quota.md#fjsusage)).
-  A function that makes callouts declares them (`CALLOUTS`): the run releases its savepoint before calling it, since an
-  active savepoint makes callouts fail.
-- In program mode, DML done by external functions is rolled back if the run ends with an error (see
-  [Rolling back DML in Host API](host-api.md#rolling-back-dml)).
 
 ### FjsSignature
 

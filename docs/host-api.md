@@ -114,7 +114,7 @@ Everything that ends a run without a result is thrown to the host as an `FjsExce
 | `formatStack()` | The message followed by the stack trace |
 | `thrownValue` | For a value the script threw and did not catch, the value |
 | `getCause()` | For `ExternalError` and `InternalError`, the original Apex exception |
-| `externalCalled` | Whether the run passed control to an external function at least once. If true, side effects of external functions other than DML in program mode (callouts, and DML in expression mode) may already have happened, so running the script again is not necessarily safe |
+| `externalCalled` | Whether the run passed control to an external function at least once. If true, side effects of external functions (DML, callouts and so on) may already have happened, so running the script again is not necessarily safe |
 
 | `name` | Meaning |
 |---|---|
@@ -132,31 +132,6 @@ The script's `catch` and `finally` do not run for `QuotaExceeded`, `HostContract
 
 An `FjsException` without a `name` reports a mistake in how the host uses the API, such as an invalid name given
 to `register`.
-
-### Rolling back DML
-
-In program mode (`rt.run`, and programs from `rt.compile`), a run that ends with an `FjsException` leaves no DML
-behind: the DML that external functions did during the run is rolled back before the exception reaches the host. A run
-that produces its result keeps its DML, and so does an error the script catches.
-
-- The run sets a savepoint just before its first external function call, and releases it when the run ends. Setting,
-  rolling back to and releasing a savepoint each count as a DML statement, so a program-mode run that calls an
-  external function uses two DML statements when it succeeds and three when it fails, besides what its functions do.
-  The quota checks that they are left before each call.
-- An active savepoint makes callouts fail. Before calling an external function that declares callouts in its
-  `FjsUsage`, the run releases its savepoint unless a function that may do DML has been called since it was set, and
-  sets it again before the next function that does not declare callouts. A function may do DML unless its `FjsUsage`
-  declares its usage with no DML statements and no DML rows; a function without `FjsUsage` may. When such a function
-  has been called, the savepoint is kept and the callout fails, which Apex would require after DML in any case, and
-  the run's DML can still be rolled back. DML done by a function that declares callouts is not rolled back unless the
-  savepoint was kept before it.
-- What a rollback does not undo: static variables keep their values, records inserted during the run keep the Ids
-  they were given, and callouts and anything sent outside Salesforce are not taken back.
-- An external function that rolls back to, or releases, a savepoint that the host set before the run also removes the
-  run's savepoint, and the run's DML can then no longer be rolled back.
-- A savepoint the host set before the run stays valid: the run rolls back only to its own.
-- Expression mode (`rt.evaluate`, and programs from `rt.compileExpression`) sets no savepoint, uses no DML statements
-  for it, and does not roll back DML.
 
 A run can also end the whole transaction instead of throwing an `FjsException`: when it reaches an Apex governor limit
 before the quota stops it, Apex throws `System.LimitException`, which nobody can catch. The quota normally prevents

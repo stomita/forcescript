@@ -28,9 +28,8 @@ When the policy decides that the run has used up its quota, the run stops with a
 external function was running, the message names that function.
 
 The exception's `externalCalled` is true if the run had passed control to an external function at least once before it
-stopped. In program mode the run's DML is rolled back (see [Rolling back DML in Host API](host-api.md#rolling-back-dml)),
-but other side effects of external functions, such as callouts, may already have happened, so running the script again
-is not necessarily safe.
+stopped. Side effects of external functions (DML, callouts and so on) may then already have happened, so running the
+script again is not necessarily safe.
 
 Compiling is within the quota too. For `rt.run` and `rt.evaluate`, the run includes compiling: the policy begins
 once, before compiling, so a budget such as `MAX_CPU_MS` covers compiling and running together. A program that is
@@ -139,7 +138,7 @@ A host that needs other limits implements `FjsQuotaPolicy`:
 |---|---|---|
 | `void begin()` | Once at the start of each run (for `rt.run` and `rt.evaluate`, before compiling), and once for each `rt.compile` or `rt.compileExpression` | Records where the run starts (for example the CPU time now, to count a budget from) |
 | `void check(Integer instructions)` | At every check point listed in [How a run stops](#how-a-run-stops) | Decides whether the run may go on. `instructions` is the number of instructions the run has executed, as of the virtual machine's last check point: up to 1,024 behind, and 0 while compiling |
-| `void checkResources(String functionName, Map<String, Integer> needs)` | Before each call to an external function that implements `FjsUsage` and returns something to check, and in program mode before every call to an external function, with the DML statements of the run's savepoint added under `FjsLimitsQuota.DML_STATEMENTS` | Decides whether what the function needs is left |
+| `void checkResources(String functionName, Map<String, Integer> needs)` | Before each call to an external function that implements `FjsUsage` and returns something to check | Decides whether what the function needs is left |
 | `void end(Integer instructions)` | Once when the run finishes, whether it returns a result or ends with an error | Records what the run used. `instructions` is the exact number of instructions the run executed |
 
 ### Instructions

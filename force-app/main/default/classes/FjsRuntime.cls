@@ -224,7 +224,6 @@ public with sharing class FjsRuntime {
     private Object runWithinQuota(FjsProgram program, Map<String, Object> inputs, FjsSignature io) {
         Boolean previousStrictReads = FjsRecords.strictReads;
         FjsRecords.strictReads = strictRecordReads;
-        FjsQuota.undoesDml = program.mode == 'program';
         try {
             if (hostNames == null) {
                 hostNames = new Map<String, Object>();
