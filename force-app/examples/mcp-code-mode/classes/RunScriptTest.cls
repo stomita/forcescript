@@ -136,6 +136,21 @@ private class RunScriptTest {
     }
 
     @IsTest
+    static void dryRunRollsBackUpdates() {
+        Object result = resultOf(postScript('/dry-run', RENAME_ACME + 'return query("SELECT COUNT() FROM Account WHERE Name = \'Acme Corp\'").totalSize;'));
+        System.assertEquals(1, result, 'the script sees its own update');
+        System.assertEquals(0, [SELECT COUNT() FROM Account WHERE Name = 'Acme Corp']);
+        System.assertEquals(1, [SELECT COUNT() FROM Account WHERE Name = 'Acme']);
+    }
+
+    @IsTest
+    static void dryRunRollsBackWhenTheScriptFails() {
+        Map<String, Object> error = errorOf(postScript('/dry-run', RENAME_ACME + 'return null.x;'));
+        System.assertEquals('TypeError', error.get('name'));
+        System.assertEquals(0, [SELECT COUNT() FROM Account WHERE Name = 'Acme Corp']);
+    }
+
+    @IsTest
     static void reportsUnknownPaths() {
         System.assertEquals('NotFound', errorOf(postScript('/no-such-mode', 'return 1')).get('name'));
         System.assertEquals(404, RestContext.response.statusCode);

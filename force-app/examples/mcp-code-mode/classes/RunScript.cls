@@ -1,13 +1,14 @@
 /**
  * A sample MCP tool: runs a ForceScript script sent by an AI agent and returns its result.
  * The endpoint is registered in the API Catalog by the RunScript external service registration, whose OpenAPI
- * document describes the two tools to agents, and its operations are added as tools on a custom Salesforce hosted
+ * document describes the three tools to agents, and its operations are added as tools on a custom Salesforce hosted
  * MCP server. The script reaches Salesforce data only through the external functions registered below, all of which
  * act with the running user's permissions.
  *
  * Paths (all POST):
  * - /run-script: the script can read and update data.
  * - /run-script/read-only: the script gets query() and describe(), not update().
+ * - /run-script/dry-run: the script can update data, and every change is rolled back when it ends.
  *
  * Request body: { "script": "...", "inputs": { ... } }
  * Response body: { "result": <the value the script returned> } or { "error": { "name", "message", "line" } }
@@ -26,6 +27,8 @@ global with sharing class RunScript {
             body = handle(RestContext.request.requestBody, true);
         } else if (path == '/read-only') {
             body = handle(RestContext.request.requestBody, false);
+        } else if (path == '/dry-run') {
+            body = dryRun();
         } else {
             RestContext.response.statusCode = 404;
             body = error('NotFound', 'No endpoint at /run-script' + path, null);
@@ -33,6 +36,16 @@ global with sharing class RunScript {
         RestResponse response = RestContext.response;
         response.addHeader('Content-Type', 'application/json');
         response.responseBody = Blob.valueOf(JSON.serialize(body));
+    }
+
+    /** Runs the script after a savepoint and always rolls back to it, also when the script fails. */
+    private static Map<String, Object> dryRun() {
+        Savepoint sp = Database.setSavepoint();
+        try {
+            return handle(RestContext.request.requestBody, true);
+        } finally {
+            Database.rollback(sp);
+        }
     }
 
     private static Map<String, Object> handle(Blob requestBody, Boolean canUpdate) {

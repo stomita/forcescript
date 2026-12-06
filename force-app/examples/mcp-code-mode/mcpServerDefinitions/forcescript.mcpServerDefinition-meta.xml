@@ -30,4 +30,18 @@
         <toolName>runScriptReadOnly</toolName>
         <toolTitle>Run Script (Read Only)</toolTitle>
     </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>ar:RunScript</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>runScriptDryRun</operation>
+        </apiDefinition>
+        <destructive>false</destructive>
+        <idempotent>true</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>true</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>runScriptDryRun</toolName>
+        <toolTitle>Run Script (Dry Run)</toolTitle>
+    </tools>
 </McpServerDefinition>

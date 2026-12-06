@@ -16,7 +16,8 @@ paths:
       summary: Run a ForceScript script
       description: |-
         Runs a ForceScript script inside Salesforce and returns the value it returns. The script can read and
-        change data. When the task only reads data, use runScriptReadOnly instead.
+        change data. When the task only reads data, use runScriptReadOnly instead. To check what a script that
+        changes data would do before running it, run it first with runScriptDryRun.
         See the script property for the language and the functions the script can call.
       operationId: runScript
       requestBody:
@@ -172,6 +173,90 @@ paths:
                       line:
                         type: integer
                         description: The line in the script where it failed, when known.
+  /run-script/dry-run:
+    description: Runs a ForceScript script and rolls back every change it makes.
+    post:
+      summary: Run a ForceScript script as a dry run
+      description: |-
+        Runs a ForceScript script inside Salesforce like runScript, then rolls back every change it made, also
+        when the script fails, and returns the value it returns. Use it to check what a script that changes data
+        would do before running it with runScript: validation errors, the values after triggers and flows run, and
+        how many records change. Governor limits such as CPU time, queries and DML statements are still used.
+        See the script property for the language and the functions the script can call.
+      operationId: runScriptDryRun
+      requestBody:
+        description: The script and the variables it can read.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                script:
+                  type: string
+                  description: |-
+                    ForceScript source: a subset of JavaScript, run as the body of a function. It must end with a
+                    return statement; the returned value is the result of the tool.
+                    Language reference: https://github.com/stomita/forcescript/blob/main/docs/language.md
+
+                    Functions the script can call, all with the permissions of the running user:
+                    - query(soql: string) runs a SOQL query and returns { totalSize, records }. For SELECT COUNT(),
+                      totalSize is the count and records is empty. Rows count toward the Salesforce query row limit,
+                      so add a LIMIT where results may be large.
+                    - describe(objectName: string) returns the fields of an object as [{ name, label, type }].
+                    - update(records: record[]) updates the records and returns how many were updated. The script
+                      sees the changes, and they are rolled back when the script ends.
+
+                    Records:
+                    - The child records of a parent-child subquery are an array, for example
+                      SELECT Name, (SELECT LastName FROM Contacts) FROM Account gives a.Contacts as an array of records.
+                    - Date and datetime fields are date values, not strings. To compare one with a literal, write the
+                      literal as Date.parse("2026-01-31").
+                    - Records are read-only. To update, build new records, for example
+                      new SObject.Account({ Id: a.Id, Name: "New name" }).
+
+                    Example:
+                    const accounts = query("SELECT Id, Name FROM Account LIMIT 200").records;
+                    const contacts = query("SELECT AccountId FROM Contact LIMIT 2000").records;
+                    const counts = {};
+                    for (const c of contacts) counts[c.AccountId] = (counts[c.AccountId] ?? 0) + 1;
+                    return accounts.map(a => ({ name: a.Name, contacts: counts[a.Id] ?? 0 }));
+                inputs:
+                  type: object
+                  description: 'Optional. Variables the script can read by name, for example {"threshold": 1000}.'
+              required:
+                - script
+      responses:
+        "200":
+          description: The value the script returned, or the error the script stopped with.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    description: The value the script returned. Any JSON value. Absent when the script failed.
+                    nullable: true
+                    oneOf:
+                      - type: object
+                      - type: array
+                        items: {}
+                      - type: string
+                      - type: number
+                      - type: boolean
+                  error:
+                    type: object
+                    description: The error the script stopped with. Absent when the script succeeded.
+                    properties:
+                      name:
+                        type: string
+                        description: The kind of error, such as TypeError, SyntaxError, QueryError or QuotaExceeded.
+                      message:
+                        type: string
+                        description: The message, including the line and column in the script when known.
+                      line:
+                        type: integer
+                        description: The line in the script where it failed, when known.
 </schema>
     <schemaType>OpenApi3</schemaType>
     <schemaUploadFileExtension>yaml</schemaUploadFileExtension>
@@ -184,6 +269,10 @@ paths:
     </operations>
     <operations>
         <name>runScriptReadOnly</name>
+        <active>true</active>
+    </operations>
+    <operations>
+        <name>runScriptDryRun</name>
         <active>true</active>
     </operations>
     <registrationProviderAsset>RunScript</registrationProviderAsset>
