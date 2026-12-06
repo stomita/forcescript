@@ -176,9 +176,11 @@ public with sharing class FjsMarshal {
         Map<String, Integer> needs = fn.usage == null ? null : needs(fn, converted, info);
         // In program mode, a savepoint set before the run's first external function makes the run's DML undoable.
         // An active savepoint makes callouts fail, so it is released (or not set) before a function that declares
-        // callouts, as long as no DML has happened since it was set
+        // callouts, as long as no function that may do DML has been called since it was set. A function may do DML
+        // unless it declares its usage without DML
         Boolean undoesDml = FjsQuota.undoesDml;
         Boolean declaresCallouts = needs != null && positive(needs, FjsLimitsQuota.CALLOUTS);
+        Boolean mayDoDml = needs == null || positive(needs, FjsLimitsQuota.DML_STATEMENTS) || positive(needs, FjsLimitsQuota.DML_ROWS);
         Boolean savepoint = undoesDml && !declaresCallouts;
         if (savepoint) {
             needs = needs == null ? new Map<String, Integer>() : new Map<String, Integer>(needs);
@@ -192,6 +194,9 @@ public with sharing class FjsMarshal {
         }
         if (savepoint) {
             FjsQuota.ensureSavepoint();
+        }
+        if (undoesDml && mayDoDml) {
+            FjsQuota.noteMayDoDml();
         }
         FjsQuota.externalCalled = true;
         FjsQuota.currentExternal = fn.name;

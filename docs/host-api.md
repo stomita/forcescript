@@ -144,10 +144,12 @@ that produces its result keeps its DML, and so does an error the script catches.
   external function uses two DML statements when it succeeds and three when it fails, besides what its functions do.
   The quota checks that they are left before each call.
 - An active savepoint makes callouts fail. Before calling an external function that declares callouts in its
-  `FjsUsage`, the run releases its savepoint if no DML has happened since it was set, and sets it again before the
-  next function that does not declare callouts. DML done by a function that declares callouts is therefore not rolled
-  back unless the run had already done DML before it. After DML, Apex does not allow callouts in the same transaction
-  in any case.
+  `FjsUsage`, the run releases its savepoint unless a function that may do DML has been called since it was set, and
+  sets it again before the next function that does not declare callouts. A function may do DML unless its `FjsUsage`
+  declares its usage with no DML statements and no DML rows; a function without `FjsUsage` may. When such a function
+  has been called, the savepoint is kept and the callout fails, which Apex would require after DML in any case, and
+  the run's DML can still be rolled back. DML done by a function that declares callouts is not rolled back unless the
+  savepoint was kept before it.
 - What a rollback does not undo: static variables keep their values, records inserted during the run keep the Ids
   they were given, and callouts and anything sent outside Salesforce are not taken back.
 - An external function that rolls back to, or releases, a savepoint that the host set before the run also removes the

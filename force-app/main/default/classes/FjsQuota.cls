@@ -19,8 +19,8 @@ public with sharing class FjsQuota {
         Boolean undoesDml = false;
         // Set before the run's first external function in program mode; rolled back if the run fails
         Savepoint savepoint;
-        // DML statements used when the savepoint was set
-        Integer dmlStatementsAtSavepoint;
+        // Whether an external function that may do DML has been called since the savepoint was set
+        Boolean mayHaveDml = false;
     }
 
     // DML statements a savepoint costs: setting it, rolling back to it and releasing it
@@ -98,16 +98,28 @@ public with sharing class FjsQuota {
     public static void ensureSavepoint() {
         if (current != null && current.savepoint == null) {
             current.savepoint = Database.setSavepoint();
-            current.dmlStatementsAtSavepoint = Limits.getDmlStatements();
+            current.mayHaveDml = false;
         }
     }
 
     /**
-     * Releases the run's savepoint if no DML has happened since it was set. An active savepoint makes callouts fail,
-     * so this is done before an external function that declares callouts.
+     * Records that an external function that may do DML is about to be called. Decided from what the function
+     * declares (see FjsMarshal), so that the runtime itself does not read governor limits.
+     */
+    public static void noteMayDoDml() {
+        if (current != null && current.savepoint != null) {
+            current.mayHaveDml = true;
+        }
+    }
+
+    /**
+     * Releases the run's savepoint if no external function that may do DML has been called since it was set. An
+     * active savepoint makes callouts fail, so this is done before an external function that declares callouts. When
+     * DML may have happened, the savepoint is kept: Apex does not allow the callout after DML anyway, and the run's
+     * DML can still be rolled back.
      */
     public static void releaseUnusedSavepoint() {
-        if (current != null && current.savepoint != null && Limits.getDmlStatements() == current.dmlStatementsAtSavepoint) {
+        if (current != null && current.savepoint != null && !current.mayHaveDml) {
             releaseSavepoint();
         }
     }

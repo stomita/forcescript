@@ -81,9 +81,17 @@ private class FjsRollbackTest {
 
     @IsTest
     static void releasesAnUnusedSavepointBeforeCallouts() {
-        // The savepoint set before upper() is released before the callout, since no DML happened
+        // The savepoint set before upper() is released before the callout, since upper() declares no DML
         System.assertEquals(null, errorNameOf(runtime(), 'upper("a"); callout()'));
         System.assertEquals(false, savepointWasActive);
+    }
+
+    @IsTest
+    static void keepsTheSavepointBeforeCalloutsAfterAFunctionThatMayDoDml() {
+        // saveUndeclared() has no FjsUsage, so it may do DML: the savepoint stays, and the run can still roll back
+        System.assertEquals('Error', errorNameOf(runtime(), 'saveUndeclared("Rollback A"); callout(); throw new Error("x")'));
+        System.assertEquals(true, savepointWasActive);
+        System.assertEquals(0, saved());
     }
 
     @IsTest
@@ -155,9 +163,13 @@ private class FjsRollbackTest {
         }
     }
 
-    private class Upper implements FjsFunction {
+    // Declares its usage without DML, so it does not keep the savepoint before a callout
+    private class Upper implements FjsFunction, FjsUsage {
         public FjsSignature signature() {
             return new FjsSignature().param('s', FjsType.STRING_VALUE).returns(FjsType.STRING_VALUE);
+        }
+        public Map<String, Integer> estimate(List<Object> args, FjsCallInfo info) {
+            return new Map<String, Integer>();
         }
         public Object call(List<Object> args, FjsCallInfo info) {
             return ((String) args[0]).toUpperCase();
